@@ -35,6 +35,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import org.hp.hpslib.render.vfx.HpsShaderCompat;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -53,29 +54,20 @@ final class VfxBatch {
     };
     private static final RenderPipeline[][] PIPELINES = new RenderPipeline[BLENDS.length][2];
     private static final Map<TypeKey, RenderType> TYPES = new HashMap<>();
-    private static boolean irisChecked;
-    private static Object irisApi;
-    private static Method irisInUse;
-    private static final Function<Identifier, RenderType> SHADER_ADD = Util.memoize(t -> RenderType.create(
-            ThermalShockReforged.MOD_ID + "_shader_add",
-            RenderSetup.builder(RenderPipelines.EYES)
-                    .withTexture("Sampler0", t)
-                    .useLightmap()
-                    .useOverlay()
-                    .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
-                    .sortOnUpload()
-                    .bufferSize(16384)
-                    .createRenderSetup()));
-    private static final Function<Identifier, RenderType> SHADER_ALPHA = Util.memoize(t -> RenderType.create(
-            ThermalShockReforged.MOD_ID + "_shader_alpha",
-            RenderSetup.builder(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE)
-                    .withTexture("Sampler0", t)
-                    .useLightmap()
-                    .useOverlay()
-                    .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
-                    .sortOnUpload()
-                    .bufferSize(16384)
-                    .createRenderSetup()));
+    private static final RenderPipeline SHADER_ADDITIVE_PIPELINE = RenderPipelines.TRANSLUCENT_PARTICLE.toBuilder()
+            .withLocation(Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "pipeline/vfx_shader_particle_additive"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withCull(false)
+            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .build();
+    private static final RenderPipeline SHADER_TRANSLUCENT_PIPELINE = RenderPipelines.TRANSLUCENT_PARTICLE.toBuilder()
+            .withLocation(Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "pipeline/vfx_shader_particle_translucent"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+            .build();
+    private static final Map<Identifier, RenderType> SHADER_ADDITIVE_TYPES = new HashMap<>();
+    private static final Map<Identifier, RenderType> SHADER_TRANSLUCENT_TYPES = new HashMap<>();
 
     static {
         for (int mode = 0; mode < BLENDS.length; mode++) {
@@ -113,6 +105,8 @@ final class VfxBatch {
 
     static void registerPipelines(RegisterRenderPipelinesEvent event) {
         for (RenderPipeline[] modes : PIPELINES) for (RenderPipeline pipeline : modes) event.registerPipeline(pipeline);
+        event.registerPipeline(SHADER_ADDITIVE_PIPELINE);
+        event.registerPipeline(SHADER_TRANSLUCENT_PIPELINE);
         ThermalShockReforged.LOGGER.debug("Registered VFX pipelines with legacy alpha cutoff: cutoff=0.1, pipelines={}", BLENDS.length * 2);
     }
 
@@ -141,23 +135,7 @@ final class VfxBatch {
     }
 
     static boolean shaderActive() {
-        if (!irisChecked) {
-            irisChecked = true;
-            try {
-                Class<?> apiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-                irisApi = apiClass.getMethod("getInstance").invoke(null);
-                irisInUse = apiClass.getMethod("isShaderPackInUse");
-            } catch (Throwable ignored) {
-                irisApi = null;
-                irisInUse = null;
-            }
-        }
-        if (irisApi == null || irisInUse == null) return false;
-        try {
-            return Boolean.TRUE.equals(irisInUse.invoke(irisApi));
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return HpsShaderCompat.isShaderPackActive();
     }
 
     void begin(Vector3fc cameraLook, Matrix4f pose) {
@@ -201,7 +179,11 @@ final class VfxBatch {
             if (shaderVc != null && node.texture.equals(texture) && node.blend == blend) return;
             texture = node.texture;
             blend = node.blend;
-            RenderType type = blend == 2 ? SHADER_ADD.apply(texture) : SHADER_ALPHA.apply(texture);
+            RenderType type = blend == 2
+                    ? SHADER_ADDITIVE_TYPES.computeIfAbsent(texture, t -> RenderType.create("thermal_shock_shader_additive",
+                            RenderSetup.builder(SHADER_ADDITIVE_PIPELINE).withTexture("Sampler0", t).useLightmap().setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET).sortOnUpload().bufferSize(8192).createRenderSetup()))
+                    : SHADER_TRANSLUCENT_TYPES.computeIfAbsent(texture, t -> RenderType.create("thermal_shock_shader_translucent",
+                            RenderSetup.builder(SHADER_TRANSLUCENT_PIPELINE).withTexture("Sampler0", t).useLightmap().setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET).sortOnUpload().bufferSize(8192).createRenderSetup()));
             shaderUsed.add(type);
             shaderVc = shaderSource.getBuffer(type);
             return;
@@ -238,11 +220,9 @@ final class VfxBatch {
         int a = channel(color[3] * tint[3]);
         if (shaderMode) {
             shaderVc.addVertex(shaderMatrix, position.x + offsetX, position.y + offsetY, position.z + offsetZ)
-                    .setColor(r, g, b, a)
                     .setUv(u, v)
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(0xF000F0)
-                    .setNormal(0.0F, 1.0F, 0.0F);
+                    .setColor(r, g, b, a)
+                    .setLight(0xF000F0);
             return;
         }
         builder.addVertex(position.x + offsetX, position.y + offsetY, position.z + offsetZ).setUv(u, v).setColor(r, g, b, a);
