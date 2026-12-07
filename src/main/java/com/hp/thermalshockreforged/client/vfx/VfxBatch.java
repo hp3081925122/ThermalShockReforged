@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import org.hp.hpslib.render.vfx.HpsShaderCompat;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL14;
@@ -31,31 +32,27 @@ import org.lwjgl.opengl.GL14;
 final class VfxBatch {
     private static final float[][] DEFAULT_POSITIONS = { { -.5F, -.5F }, { .5F, -.5F }, { -.5F, .5F }, { .5F, .5F } };
     private static final float[] WHITE = { 255, 255, 255, 255 };
-    private static boolean irisChecked;
-    private static Object irisApi;
-    private static Method irisInUse;
-    private static final Function<ResourceLocation, RenderType> SHADER_ADD = Util.memoize(t -> RenderType.create(
-            "thermalshock_shader_add", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 16384, false, true,
+    private static final RenderStateShard.ShaderStateShard PARTICLE_VFX_SHADER = new RenderStateShard.ShaderStateShard(GameRenderer::getParticleShader);
+    private static final Function<ResourceLocation, RenderType> SHADER_ADDITIVE = Util.memoize(t -> RenderType.create(
+            "thermal_shock_shader_additive", DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 8192, false, true,
             RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                    .setShaderState(PARTICLE_VFX_SHADER)
                     .setTextureState(new RenderStateShard.TextureStateShard(t, false, false))
                     .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
                     .setCullState(RenderStateShard.NO_CULL)
                     .setLightmapState(RenderStateShard.LIGHTMAP)
-                    .setOverlayState(RenderStateShard.OVERLAY)
                     .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                     .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
                     .setOutputState(RenderStateShard.PARTICLES_TARGET)
                     .createCompositeState(false)));
-    private static final Function<ResourceLocation, RenderType> SHADER_ALPHA = Util.memoize(t -> RenderType.create(
-            "thermalshock_shader_alpha", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 16384, false, true,
+    private static final Function<ResourceLocation, RenderType> SHADER_TRANSLUCENT = Util.memoize(t -> RenderType.create(
+            "thermal_shock_shader_translucent", DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 8192, false, true,
             RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                    .setShaderState(PARTICLE_VFX_SHADER)
                     .setTextureState(new RenderStateShard.TextureStateShard(t, false, false))
                     .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
                     .setCullState(RenderStateShard.NO_CULL)
                     .setLightmapState(RenderStateShard.LIGHTMAP)
-                    .setOverlayState(RenderStateShard.OVERLAY)
                     .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                     .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
                     .setOutputState(RenderStateShard.PARTICLES_TARGET)
@@ -77,23 +74,7 @@ final class VfxBatch {
     private boolean depthTest;
 
     static boolean shaderActive() {
-        if (!irisChecked) {
-            irisChecked = true;
-            try {
-                Class<?> apiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-                irisApi = apiClass.getMethod("getInstance").invoke(null);
-                irisInUse = apiClass.getMethod("isShaderPackInUse");
-            } catch (Throwable ignored) {
-                irisApi = null;
-                irisInUse = null;
-            }
-        }
-        if (irisApi == null || irisInUse == null) return false;
-        try {
-            return Boolean.TRUE.equals(irisInUse.invoke(irisApi));
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return HpsShaderCompat.isShaderPackActive();
     }
 
     void begin(Vector3f cameraLook, Matrix4f pose) {
@@ -149,7 +130,7 @@ final class VfxBatch {
             if (shaderVc != null && node.texture.equals(texture) && node.blend == blend) return;
             texture = node.texture;
             blend = node.blend;
-            RenderType type = blend == 2 ? SHADER_ADD.apply(texture) : SHADER_ALPHA.apply(texture);
+            RenderType type = blend == 2 ? SHADER_ADDITIVE.apply(texture) : SHADER_TRANSLUCENT.apply(texture);
             shaderUsed.add(type);
             shaderVc = shaderSource.getBuffer(type);
             return;
@@ -192,11 +173,9 @@ final class VfxBatch {
         int a = channel(color[3] * tint[3]);
         if (shaderMode) {
             shaderVc.addVertex(shaderMatrix, position.x + offsetX, position.y + offsetY, position.z + offsetZ)
-                    .setColor(r, g, b, a)
                     .setUv(u, v)
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(LightTexture.FULL_BRIGHT)
-                    .setNormal(0.0F, 1.0F, 0.0F);
+                    .setColor(r, g, b, a)
+                    .setLight(LightTexture.FULL_BRIGHT);
             return;
         }
         builder.addVertex(position.x + offsetX, position.y + offsetY, position.z + offsetZ).setUv(u, v).setColor(r, g, b, a);
