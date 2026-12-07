@@ -59,7 +59,20 @@ public final class VfxManager {
     }
 
     @SubscribeEvent
+    public static void renderParticles(RenderLevelStageEvent.AfterTranslucentParticles event) {
+        if (VfxBatch.shaderActive()) {
+            renderCommon(event.getPoseStack().last().pose());
+        }
+    }
+
+    @SubscribeEvent
     public static void render(RenderLevelStageEvent.AfterWeather event) {
+        if (!VfxBatch.shaderActive()) {
+            renderCommon(event.getPoseStack().last().pose());
+        }
+    }
+
+    private static void renderCommon(org.joml.Matrix4f pose) {
         Minecraft minecraft = Minecraft.getInstance();
         long now = System.nanoTime();
         float frames = 0;
@@ -78,7 +91,7 @@ public final class VfxManager {
         Vec3 position = camera.position();
         List<VfxEmitter> sorted = new ArrayList<>(EMITTERS);
         sorted.sort((first, second) -> Double.compare(distance(second, position), distance(first, position)));
-        BATCH.begin(camera.forwardVector());
+        BATCH.begin(camera.forwardVector(), pose);
         for (VfxEmitter emitter : sorted) {
             BATCH.origin(emitter.x - position.x, emitter.y - position.y, emitter.z - position.z);
             emitter.render(BATCH);

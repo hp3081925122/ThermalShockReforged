@@ -17,15 +17,23 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import java.lang.reflect.Method;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -45,6 +53,29 @@ final class VfxBatch {
     };
     private static final RenderPipeline[][] PIPELINES = new RenderPipeline[BLENDS.length][2];
     private static final Map<TypeKey, RenderType> TYPES = new HashMap<>();
+    private static boolean irisChecked;
+    private static Object irisApi;
+    private static Method irisInUse;
+    private static final Function<Identifier, RenderType> SHADER_ADD = Util.memoize(t -> RenderType.create(
+            ThermalShockReforged.MOD_ID + "_shader_add",
+            RenderSetup.builder(RenderPipelines.EYES)
+                    .withTexture("Sampler0", t)
+                    .useLightmap()
+                    .useOverlay()
+                    .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                    .sortOnUpload()
+                    .bufferSize(16384)
+                    .createRenderSetup()));
+    private static final Function<Identifier, RenderType> SHADER_ALPHA = Util.memoize(t -> RenderType.create(
+            ThermalShockReforged.MOD_ID + "_shader_alpha",
+            RenderSetup.builder(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE)
+                    .withTexture("Sampler0", t)
+                    .useLightmap()
+                    .useOverlay()
+                    .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                    .sortOnUpload()
+                    .bufferSize(16384)
+                    .createRenderSetup()));
 
     static {
         for (int mode = 0; mode < BLENDS.length; mode++) {
@@ -66,6 +97,11 @@ final class VfxBatch {
     private record TypeKey(Identifier texture, int mode, boolean linear, boolean depthTest) { }
 
     private final Vector3f front = new Vector3f();
+    private final Set<RenderType> shaderUsed = new LinkedHashSet<>();
+    private boolean shaderMode;
+    private Matrix4f shaderMatrix;
+    private MultiBufferSource.BufferSource shaderSource;
+    private VertexConsumer shaderVc;
     private float offsetX;
     private float offsetY;
     private float offsetZ;
@@ -104,8 +140,35 @@ final class VfxBatch {
         TYPES.clear();
     }
 
-    void begin(Vector3fc cameraLook) {
+    static boolean shaderActive() {
+        if (!irisChecked) {
+            irisChecked = true;
+            try {
+                Class<?> apiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                irisApi = apiClass.getMethod("getInstance").invoke(null);
+                irisInUse = apiClass.getMethod("isShaderPackInUse");
+            } catch (Throwable ignored) {
+                irisApi = null;
+                irisInUse = null;
+            }
+        }
+        if (irisApi == null || irisInUse == null) return false;
+        try {
+            return Boolean.TRUE.equals(irisInUse.invoke(irisApi));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    void begin(Vector3fc cameraLook, Matrix4f pose) {
         front.set(cameraLook).negate().normalize();
+        shaderMode = shaderActive();
+        if (shaderMode) {
+            shaderMatrix = pose;
+            shaderSource = Minecraft.getInstance().renderBuffers().bufferSource();
+            shaderUsed.clear();
+            shaderVc = null;
+        }
     }
 
     void origin(double x, double y, double z) {
@@ -115,12 +178,34 @@ final class VfxBatch {
     }
 
     void end() {
+        if (shaderMode) {
+            if (shaderSource != null) {
+                for (RenderType type : shaderUsed) shaderSource.endBatch(type);
+            }
+            shaderUsed.clear();
+            shaderVc = null;
+            shaderSource = null;
+            shaderMatrix = null;
+            shaderMode = false;
+            texture = null;
+            blend = -1;
+            return;
+        }
         flush();
         texture = null;
         blend = -1;
     }
 
     private void state(Node node) {
+        if (shaderMode) {
+            if (shaderVc != null && node.texture.equals(texture) && node.blend == blend) return;
+            texture = node.texture;
+            blend = node.blend;
+            RenderType type = blend == 2 ? SHADER_ADD.apply(texture) : SHADER_ALPHA.apply(texture);
+            shaderUsed.add(type);
+            shaderVc = shaderSource.getBuffer(type);
+            return;
+        }
         if (builder != null && node.texture.equals(texture) && node.blend == blend && node.linear == linear && node.depthTest == depthTest) return;
         flush();
         texture = node.texture;
@@ -147,8 +232,20 @@ final class VfxBatch {
     }
 
     private void vertex(Vector3f position, float u, float v, float[] color, float[] tint) {
-        builder.addVertex(position.x + offsetX, position.y + offsetY, position.z + offsetZ).setUv(u, v)
-                .setColor(channel(color[0] * tint[0]), channel(color[1] * tint[1]), channel(color[2] * tint[2]), channel(color[3] * tint[3]));
+        int r = channel(color[0] * tint[0]);
+        int g = channel(color[1] * tint[1]);
+        int b = channel(color[2] * tint[2]);
+        int a = channel(color[3] * tint[3]);
+        if (shaderMode) {
+            shaderVc.addVertex(shaderMatrix, position.x + offsetX, position.y + offsetY, position.z + offsetZ)
+                    .setColor(r, g, b, a)
+                    .setUv(u, v)
+                    .setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(0xF000F0)
+                    .setNormal(0.0F, 1.0F, 0.0F);
+            return;
+        }
+        builder.addVertex(position.x + offsetX, position.y + offsetY, position.z + offsetZ).setUv(u, v).setColor(r, g, b, a);
     }
 
     private static int channel(float value) { return Math.max(0, Math.min(255, Math.round(value / 255F))); }
