@@ -60,7 +60,8 @@ public final class VfxManager {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
+        RenderLevelStageEvent.Stage stage = VfxBatch.shaderActive() ? RenderLevelStageEvent.Stage.AFTER_PARTICLES : RenderLevelStageEvent.Stage.AFTER_WEATHER;
+        if (event.getStage() != stage) return;
         Minecraft minecraft = Minecraft.getInstance();
         long now = System.nanoTime();
         float frames = 0;
@@ -79,7 +80,7 @@ public final class VfxManager {
         Vec3 position = camera.getPosition();
         List<VfxEmitter> sorted = new ArrayList<>(EMITTERS);
         sorted.sort((first, second) -> Double.compare(distance(second, position), distance(first, position)));
-        BATCH.begin(camera.getLookVector());
+        BATCH.begin(camera.getLookVector(), event.getPoseStack().last().pose());
         for (VfxEmitter emitter : sorted) {
             BATCH.origin(emitter.x - position.x, emitter.y - position.y, emitter.z - position.z);
             emitter.render(BATCH);

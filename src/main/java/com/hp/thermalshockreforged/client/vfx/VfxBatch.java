@@ -9,9 +9,20 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import java.lang.reflect.Method;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.function.Function;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -20,8 +31,42 @@ import org.lwjgl.opengl.GL14;
 final class VfxBatch {
     private static final float[][] DEFAULT_POSITIONS = { { -.5F, -.5F }, { .5F, -.5F }, { -.5F, .5F }, { .5F, .5F } };
     private static final float[] WHITE = { 255, 255, 255, 255 };
+    private static boolean irisChecked;
+    private static Object irisApi;
+    private static Method irisInUse;
+    private static final Function<ResourceLocation, RenderType> SHADER_ADD = Util.memoize(t -> RenderType.create(
+            "thermalshock_shader_add", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 16384, false, true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                    .setTextureState(new RenderStateShard.TextureStateShard(t, false, false))
+                    .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.LIGHTMAP)
+                    .setOverlayState(RenderStateShard.OVERLAY)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+                    .setOutputState(RenderStateShard.PARTICLES_TARGET)
+                    .createCompositeState(false)));
+    private static final Function<ResourceLocation, RenderType> SHADER_ALPHA = Util.memoize(t -> RenderType.create(
+            "thermalshock_shader_alpha", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 16384, false, true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                    .setTextureState(new RenderStateShard.TextureStateShard(t, false, false))
+                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.LIGHTMAP)
+                    .setOverlayState(RenderStateShard.OVERLAY)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
+                    .setOutputState(RenderStateShard.PARTICLES_TARGET)
+                    .createCompositeState(false)));
 
     private final Vector3f front = new Vector3f();
+    private final Set<RenderType> shaderUsed = new LinkedHashSet<>();
+    private boolean shaderMode;
+    private Matrix4f shaderMatrix;
+    private MultiBufferSource.BufferSource shaderSource;
+    private VertexConsumer shaderVc;
     private float offsetX;
     private float offsetY;
     private float offsetZ;
@@ -31,8 +76,36 @@ final class VfxBatch {
     private boolean linear;
     private boolean depthTest;
 
-    void begin(Vector3f cameraLook) {
+    static boolean shaderActive() {
+        if (!irisChecked) {
+            irisChecked = true;
+            try {
+                Class<?> apiClass = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                irisApi = apiClass.getMethod("getInstance").invoke(null);
+                irisInUse = apiClass.getMethod("isShaderPackInUse");
+            } catch (Throwable ignored) {
+                irisApi = null;
+                irisInUse = null;
+            }
+        }
+        if (irisApi == null || irisInUse == null) return false;
+        try {
+            return Boolean.TRUE.equals(irisInUse.invoke(irisApi));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    void begin(Vector3f cameraLook, Matrix4f pose) {
         front.set(cameraLook).negate().normalize();
+        shaderMode = shaderActive();
+        if (shaderMode) {
+            shaderMatrix = pose;
+            shaderSource = Minecraft.getInstance().renderBuffers().bufferSource();
+            shaderUsed.clear();
+            shaderVc = null;
+            return;
+        }
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.enableBlend();
         RenderSystem.disableCull();
@@ -47,6 +120,19 @@ final class VfxBatch {
     }
 
     void end() {
+        if (shaderMode) {
+            if (shaderSource != null) {
+                for (RenderType type : shaderUsed) shaderSource.endBatch(type);
+            }
+            shaderUsed.clear();
+            shaderVc = null;
+            shaderSource = null;
+            shaderMatrix = null;
+            shaderMode = false;
+            texture = null;
+            blend = -1;
+            return;
+        }
         flush();
         RenderSystem.blendEquation(GL14.GL_FUNC_ADD);
         RenderSystem.defaultBlendFunc();
@@ -59,6 +145,15 @@ final class VfxBatch {
     }
 
     private void state(Node node) {
+        if (shaderMode) {
+            if (shaderVc != null && node.texture.equals(texture) && node.blend == blend) return;
+            texture = node.texture;
+            blend = node.blend;
+            RenderType type = blend == 2 ? SHADER_ADD.apply(texture) : SHADER_ALPHA.apply(texture);
+            shaderUsed.add(type);
+            shaderVc = shaderSource.getBuffer(type);
+            return;
+        }
         if (builder != null && node.texture.equals(texture) && node.blend == blend && node.linear == linear && node.depthTest == depthTest) return;
         flush();
         texture = node.texture;
@@ -91,8 +186,20 @@ final class VfxBatch {
     }
 
     private void vertex(Vector3f position, float u, float v, float[] color, float[] tint) {
-        builder.addVertex(position.x + offsetX, position.y + offsetY, position.z + offsetZ).setUv(u, v)
-                .setColor(channel(color[0] * tint[0]), channel(color[1] * tint[1]), channel(color[2] * tint[2]), channel(color[3] * tint[3]));
+        int r = channel(color[0] * tint[0]);
+        int g = channel(color[1] * tint[1]);
+        int b = channel(color[2] * tint[2]);
+        int a = channel(color[3] * tint[3]);
+        if (shaderMode) {
+            shaderVc.addVertex(shaderMatrix, position.x + offsetX, position.y + offsetY, position.z + offsetZ)
+                    .setColor(r, g, b, a)
+                    .setUv(u, v)
+                    .setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(LightTexture.FULL_BRIGHT)
+                    .setNormal(0.0F, 1.0F, 0.0F);
+            return;
+        }
+        builder.addVertex(position.x + offsetX, position.y + offsetY, position.z + offsetZ).setUv(u, v).setColor(r, g, b, a);
     }
 
     private static int channel(float value) { return Math.max(0, Math.min(255, Math.round(value / 255F))); }
