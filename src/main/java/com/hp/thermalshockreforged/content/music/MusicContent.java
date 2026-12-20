@@ -35,6 +35,12 @@ public final class MusicContent {
     public static final DeferredItem<Item> STRANGERS_THEME = disc("strangers_theme");
     public static final DeferredItem<Item> THE_ORGAN_ORGAN = disc("the_organ_organ");
     public static final DeferredItem<Item> THREE_THREE_DISC = disc("three_three_disc");
+    public static final ResourceKey<JukeboxSong> SOMEPLACE_LEGACY_SONG = ResourceKey.create(Registries.JUKEBOX_SONG, Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "someplace_legacy"));
+    public static final DeferredItem<Item> SOMEPLACE_LEGACY = ITEMS.register("someplace_legacy", () -> new Item(com.hp.thermalshockreforged.ModRegistration.item().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(SOMEPLACE_LEGACY_SONG)));
+    public static final ResourceKey<JukeboxSong> FOUR_FOUR_DISC_SONG = ResourceKey.create(Registries.JUKEBOX_SONG, Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "four_four_disc"));
+    public static final DeferredItem<Item> FOUR_FOUR_DISC = ITEMS.register("four_four_disc", () -> new Item(com.hp.thermalshockreforged.ModRegistration.item().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(FOUR_FOUR_DISC_SONG)));
+    public static final ResourceKey<JukeboxSong> FROSTBITE_HYPERDRIVE_SONG = ResourceKey.create(Registries.JUKEBOX_SONG, Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "frostbite_hyperdrive"));
+    public static final DeferredItem<Item> FROSTBITE_HYPERDRIVE = ITEMS.register("frostbite_hyperdrive", () -> new Item(com.hp.thermalshockreforged.ModRegistration.item().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(FROSTBITE_HYPERDRIVE_SONG)));
     private MusicContent() { }
     private static DeferredItem<Item> disc(String id) {
         ResourceKey<JukeboxSong> song = ResourceKey.create(Registries.JUKEBOX_SONG, Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, id));

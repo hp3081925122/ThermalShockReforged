@@ -59,6 +59,7 @@ public final class TsrGameTests {
         add("sitting_retains_damage_and_persists_color_owner_and_pose", ProboskerMigrationTests::sittingRetainsDamageAndPersistsColorOwnerAndPose, 30);
         add("taming_keeps_both_random_outcomes_and_food_set", ProboskerMigrationTests::tamingKeepsBothRandomOutcomesAndFoodSet, 100);
         add("dump_wiki_data", WikiDumpGameTests::dumpWikiData, 100);
+        Beta09MigrationTests.register();
         PlayerInteractionTests.register();
         add("network_payload_byte_codecs_preserve_all_fields", NetworkCodecServerTests::allPayloadsPreserveFields, 100);
         add("network_payload_byte_codecs_reject_malformed_data", NetworkCodecServerTests::malformedPayloadsAreRejected, 100);

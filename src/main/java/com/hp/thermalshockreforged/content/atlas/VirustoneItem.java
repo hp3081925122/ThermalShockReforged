@@ -10,5 +10,6 @@ import net.minecraft.world.item.*;
 final class VirustoneItem extends KeystoneItem {
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipAdder, TooltipFlag flag) {
         tooltipAdder.accept(Component.translatable("item.thermal_shock_reforged.virustone.description_0"));
+        tooltipAdder.accept(Component.translatable("item.thermal_shock_reforged.virustone.description_1"));
     }
 }

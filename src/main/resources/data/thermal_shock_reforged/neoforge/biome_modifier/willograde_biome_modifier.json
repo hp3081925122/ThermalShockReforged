@@ -6,7 +6,7 @@
   ],
   "spawners": {
     "type": "thermal_shock_reforged:willograde",
-    "weight": 45,
+    "weight": 8,
     "minCount": 2,
     "maxCount": 3
   }

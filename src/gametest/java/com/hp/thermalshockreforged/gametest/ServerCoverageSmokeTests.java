@@ -27,6 +27,11 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 public final class ServerCoverageSmokeTests {
     private static final String MOD_ID = ThermalShockReforged.MOD_ID;
+    private static final java.util.Set<String> BETA09_UNCOLORED = java.util.Set.of(
+            "helion_tuner", "slick_trail", "really_big_yolk", "really_big_albumen", "ooey_gooey_block", "slaughter_stripes", "flowering_loque_leaves",
+            "combinite_block", "combinite_slab", "combinite_stairs", "combinite_wall", "combinite_panel", "combinite_panel_slab", "combinite_panel_stairs",
+            "combinite_panel_wall", "combinite_glass", "combinite_glass_pane", "combinite_door",
+            "cryonic_candleflower", "resplendent_candleflower", "pyrogenic_candleflower", "inexorable_candleflower");
     private static final java.util.Set<String> MAP_COLOR_EXEMPTIONS = java.util.Set.of("fabricator_constructor", "light_blocking_barrier", "large_jellercell_collision");
     private static final java.util.Set<String> INVISIBLE_COMPONENT_BLOCKS = java.util.Set.of("decor_part", "maw_door_part");
 
@@ -56,6 +61,8 @@ public final class ServerCoverageSmokeTests {
                     state.getShape(helper.getLevel(), pos);
                     if (INVISIBLE_COMPONENT_BLOCKS.contains(id.getPath())) {
                         if (state.getRenderShape() != RenderShape.INVISIBLE) failures.add("component-render-shape:" + id);
+                    } else if (BETA09_UNCOLORED.contains(id.getPath())) {
+                        if (state.getMapColor(helper.getLevel(), pos).col != 0) failures.add("unexpected-map-color:" + id);
                     } else if (state.getMapColor(helper.getLevel(), pos).col == 0 && !MAP_COLOR_EXEMPTIONS.contains(id.getPath())) failures.add("map-color:" + id);
                 }
             } catch (Throwable error) {

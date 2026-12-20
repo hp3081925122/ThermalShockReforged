@@ -65,7 +65,7 @@ public final class GeoDecorContent {
                 case PATHIOLITE_OUTCROP -> new PathioliteOutcropBlock();
                 case SUSPICIOUS_CAVEBLOOMER -> new SuspiciousCavebloomerBlock();
                 case CRYONIC_LAMP, GLAUKO_BLOOM -> new GeoDecorBlock.Waterlogged(kind);
-                case STATUE_OF_LITANY, ITTY_BITTY, GUNNER_TROPHY, BURNER_TROPHY, CAVEBLOOMER_TROPHY, CRYSTAL_SOPEL_TROPHY, AMALGEL_TROPHY, WORLD_TOUR_TROPHY -> new GeoDecorBlock.Directional(kind);
+                case STATUE_OF_LITANY, ITTY_BITTY, GUNNER_TROPHY, BURNER_TROPHY, CAVEBLOOMER_TROPHY, SOPEL_TROPHY, CRYSTAL_SOPEL_TROPHY, AMALGEL_TROPHY, WORLD_TOUR_TROPHY -> new GeoDecorBlock.Directional(kind);
                 default -> new GeoDecorBlock(kind);
             });
             BLOCK_VALUES.put(kind, block);

@@ -61,7 +61,8 @@ public abstract class DimensionSkyTexturesMixin {
     private void thermalShockReforged$prepareMoon(MoonPhase phase, float rainBrightness, PoseStack poseStack, CallbackInfo callback) {
         int dimension = thermalShockReforged$dimension();
         if (dimension == 0) return;
-        thermalShockReforged$moonAsset = Minecraft.getInstance().getTextureManager().getTexture(dimension == 1 ? THERMAL_SHOCK_REFORGED_AQERON_PHASES : THERMAL_SHOCK_REFORGED_LOQENDIA_PHASES);
+        thermalShockReforged$moonAsset = Minecraft.getInstance().getTextureManager().getTexture(dimension == 2 && com.hp.thermalshockreforged.client.atlas.AtlasScreen.palaceSky(Minecraft.getInstance().level)
+                ? THERMAL_SHOCK_REFORGED_LOQENDIA_PHASES : THERMAL_SHOCK_REFORGED_AQERON_PHASES);
         thermalShockReforged$prepareMoonPhases();
     }
 

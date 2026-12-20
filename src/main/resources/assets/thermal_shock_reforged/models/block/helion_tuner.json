@@ -1,0 +1,9 @@
+{
+  "parent": "thermal_shock_reforged:custom/helion_tuner",
+  "textures": {
+    "all": "thermal_shock_reforged:block/helion_tuner",
+    "particle": "thermal_shock_reforged:block/helion_tuner",
+    "0": "thermal_shock_reforged:block/helion_tuner"
+  },
+  "render_type": "solid"
+}

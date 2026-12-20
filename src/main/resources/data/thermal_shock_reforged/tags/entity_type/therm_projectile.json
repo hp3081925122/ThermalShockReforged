@@ -14,6 +14,22 @@
     "thermal_shock_reforged:thermoblaster_bullet",
     "thermal_shock_reforged:thermoblaster_shotgun_bullet",
     "thermal_shock_reforged:volcano_bullet",
-    "thermal_shock_reforged:whistler_note"
+    "thermal_shock_reforged:whistler_note",
+    "thermal_shock_reforged:liteprism_disk_projectile",
+    "thermal_shock_reforged:epsilon_bomb",
+    "thermal_shock_reforged:magnetic_bomb",
+    "thermal_shock_reforged:mortar_bomb",
+    "thermal_shock_reforged:poison_bomb",
+    "thermal_shock_reforged:blood_bullet",
+    "thermal_shock_reforged:gelshooter_bullet",
+    "thermal_shock_reforged:grenade_bullet",
+    "thermal_shock_reforged:ice_bullet",
+    "thermal_shock_reforged:net_bullet",
+    "thermal_shock_reforged:sunbeam_bullet",
+    "thermal_shock_reforged:bloodysuckle_beam",
+    "thermal_shock_reforged:liteprism_beam",
+    "thermal_shock_reforged:thistle_beam",
+    "thermal_shock_reforged:speedy_tracer_orb",
+    "thermal_shock_reforged:tracer_orb"
   ]
 }

@@ -1,0 +1,455 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "idle": {
+      "loop": true,
+      "animation_length": 1.75,
+      "bones": {
+        "body": {
+          "scale": {
+            "0.0": {
+              "vector": [
+                1,
+                1,
+                0.975
+              ]
+            },
+            "0.875": {
+              "vector": [
+                1,
+                0.9,
+                1.025
+              ],
+              "easing": "easeInOutElastic"
+            },
+            "1.75": {
+              "vector": [
+                1,
+                1,
+                0.975
+              ],
+              "easing": "easeInOutElastic"
+            }
+          }
+        },
+        "anten1": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                42.5,
+                0,
+                0
+              ],
+              "easing": "easeOutSine"
+            },
+            "0.5833": {
+              "vector": [
+                -5,
+                0,
+                0
+              ],
+              "easing": "easeOutSine"
+            },
+            "1.1667": {
+              "vector": [
+                17.5,
+                0,
+                0
+              ]
+            },
+            "1.75": {
+              "vector": [
+                42.5,
+                0,
+                0
+              ],
+              "easing": "easeOutSine"
+            }
+          }
+        },
+        "anten2": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                17.5,
+                0,
+                0
+              ]
+            },
+            "0.5833": {
+              "vector": [
+                42.5,
+                0,
+                0
+              ],
+              "easing": "easeOutSine"
+            },
+            "1.1667": {
+              "vector": [
+                -5,
+                0,
+                0
+              ],
+              "easing": "easeOutSine"
+            },
+            "1.75": {
+              "vector": [
+                17.5,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "leg2": {
+          "scale": {
+            "vector": [
+              0.99,
+              1,
+              1
+            ]
+          }
+        },
+        "leg1": {
+          "scale": {
+            "vector": [
+              0.99,
+              1,
+              1
+            ]
+          }
+        }
+      }
+    },
+    "walk": {
+      "loop": true,
+      "animation_length": 0.75,
+      "bones": {
+        "body": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                2.5,
+                0,
+                0
+              ]
+            },
+            "0.375": {
+              "vector": [
+                0,
+                0,
+                0
+              ]
+            },
+            "0.75": {
+              "vector": [
+                2.5,
+                0,
+                0
+              ]
+            }
+          },
+          "position": {
+            "0.0": {
+              "vector": [
+                0,
+                -0.25,
+                6
+              ],
+              "easing": "linear"
+            },
+            "0.2917": {
+              "vector": [
+                0,
+                0,
+                0
+              ],
+              "easing": "easeOutQuad"
+            },
+            "0.75": {
+              "vector": [
+                0,
+                -0.25,
+                6
+              ],
+              "easing": "linear"
+            }
+          },
+          "scale": {
+            "0.0": {
+              "vector": [
+                1,
+                1,
+                1
+              ],
+              "easing": "easeInOutQuad"
+            },
+            "0.375": {
+              "vector": [
+                1,
+                0.9,
+                1.2
+              ],
+              "easing": "easeOutQuart"
+            },
+            "0.75": {
+              "vector": [
+                1,
+                1,
+                1
+              ],
+              "easing": "easeInOutQuad"
+            }
+          }
+        },
+        "anten1": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -3.3353,
+                -7.618,
+                -8.6524
+              ]
+            },
+            "0.2083": {
+              "vector": [
+                -20.1554,
+                -7.8794,
+                -13.6916
+              ],
+              "easing": "easeOutQuint"
+            },
+            "0.375": {
+              "vector": [
+                -17.6554,
+                -7.8794,
+                -13.6916
+              ],
+              "easing": "easeOutQuint"
+            },
+            "0.75": {
+              "vector": [
+                -3.3353,
+                -7.618,
+                -8.6524
+              ],
+              "easing": "easeOutBack"
+            }
+          }
+        },
+        "anten2": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -3.3353,
+                7.618,
+                8.6524
+              ]
+            },
+            "0.2083": {
+              "vector": [
+                -20.1554,
+                7.8794,
+                13.6916
+              ],
+              "easing": "easeOutQuint"
+            },
+            "0.375": {
+              "vector": [
+                -17.6554,
+                7.8794,
+                13.6916
+              ],
+              "easing": "easeOutQuint"
+            },
+            "0.75": {
+              "vector": [
+                -3.3353,
+                7.618,
+                8.6524
+              ],
+              "easing": "easeOutBack"
+            }
+          }
+        },
+        "leg1": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -2.5,
+                0,
+                0
+              ]
+            },
+            "0.375": {
+              "vector": [
+                2.5,
+                0,
+                0
+              ]
+            },
+            "0.75": {
+              "vector": [
+                -2.5,
+                0,
+                0
+              ]
+            }
+          },
+          "position": {
+            "0.0": {
+              "vector": [
+                0,
+                0.25,
+                0
+              ]
+            },
+            "0.375": {
+              "vector": [
+                0,
+                0.25,
+                0
+              ]
+            },
+            "0.75": {
+              "vector": [
+                0,
+                0.25,
+                0
+              ]
+            }
+          },
+          "scale": {
+            "vector": [
+              0.99,
+              1,
+              1
+            ]
+          }
+        },
+        "leg2": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                -2.5,
+                0,
+                0
+              ]
+            },
+            "0.375": {
+              "vector": [
+                2.5,
+                0,
+                0
+              ]
+            },
+            "0.75": {
+              "vector": [
+                -2.5,
+                0,
+                0
+              ]
+            }
+          },
+          "position": {
+            "0.0": {
+              "vector": [
+                0,
+                0.25,
+                0
+              ]
+            },
+            "0.375": {
+              "vector": [
+                0,
+                0.25,
+                0
+              ]
+            },
+            "0.75": {
+              "vector": [
+                0,
+                0.25,
+                0
+              ]
+            }
+          },
+          "scale": {
+            "vector": [
+              0.99,
+              1,
+              1
+            ]
+          }
+        },
+        "body2": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                0,
+                0,
+                1
+              ]
+            },
+            "0.0833": {
+              "vector": [
+                0,
+                0,
+                -1
+              ]
+            },
+            "0.1667": {
+              "vector": [
+                0,
+                0,
+                1
+              ]
+            },
+            "0.2917": {
+              "vector": [
+                0,
+                0,
+                -1
+              ]
+            },
+            "0.375": {
+              "vector": [
+                0,
+                0,
+                1
+              ]
+            },
+            "0.5": {
+              "vector": [
+                0,
+                0,
+                -1
+              ]
+            },
+            "0.5833": {
+              "vector": [
+                0,
+                0,
+                1
+              ]
+            },
+            "0.6667": {
+              "vector": [
+                0,
+                0,
+                -1
+              ]
+            },
+            "0.75": {
+              "vector": [
+                0,
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

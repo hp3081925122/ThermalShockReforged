@@ -17,6 +17,13 @@ public final class FabricatedArmorPayloads {
         @Override public Type<Launch> type() { return TYPE; }
     }
 
+    public record Jump() implements CustomPacketPayload {
+        public static final Jump INSTANCE = new Jump();
+        public static final Type<Jump> TYPE = new Type<>(FabricatedArmorContent.id("goopack_jump"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Jump> CODEC = StreamCodec.unit(INSTANCE);
+        @Override public Type<Jump> type() { return TYPE; }
+    }
+
     public record Visual(int entityId, UUID uuid, int color, boolean active) implements CustomPacketPayload {
         public static final Type<Visual> TYPE = new Type<>(FabricatedArmorContent.id("propulsion_boots_visual"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Visual> CODEC = new StreamCodec<>() {
@@ -29,6 +36,7 @@ public final class FabricatedArmorPayloads {
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
         registrar.playToServer(Launch.TYPE, Launch.CODEC, (payload, context) -> FabricatedArmorEvents.launch(context.player()));
+        registrar.playToServer(Jump.TYPE, Jump.CODEC, (payload, context) -> FabricatedArmorEvents.jump(context.player()));
         registrar.playToClient(Visual.TYPE, Visual.CODEC, (payload, context) -> { if (clientVisuals != null) clientVisuals.accept(payload); });
     }
 }

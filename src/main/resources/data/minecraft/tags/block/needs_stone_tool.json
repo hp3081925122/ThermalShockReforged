@@ -129,6 +129,17 @@
     "thermal_shock_reforged:shale_pillar_var_5",
     "thermal_shock_reforged:shale_pillar_var_6",
     "thermal_shock_reforged:shale_pillar_var_7",
-    "thermal_shock_reforged:shale_pillar_var_8"
+    "thermal_shock_reforged:shale_pillar_var_8",
+    "thermal_shock_reforged:combinite_panel_wall",
+    "thermal_shock_reforged:combinite_panel_stairs",
+    "thermal_shock_reforged:combinite_panel_slab",
+    "thermal_shock_reforged:combinite_wall",
+    "thermal_shock_reforged:combinite_stairs",
+    "thermal_shock_reforged:combinite_slab",
+    "thermal_shock_reforged:combinite_glass_pane",
+    "thermal_shock_reforged:combinite_door",
+    "thermal_shock_reforged:combinite_glass",
+    "thermal_shock_reforged:combinite_panel",
+    "thermal_shock_reforged:combinite_block"
   ]
 }

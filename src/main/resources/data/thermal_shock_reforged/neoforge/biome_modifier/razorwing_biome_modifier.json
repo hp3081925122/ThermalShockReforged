@@ -6,7 +6,7 @@
   ],
   "spawners": {
     "type": "thermal_shock_reforged:razorwing",
-    "weight": 65,
+    "weight": 20,
     "minCount": 1,
     "maxCount": 3
   }

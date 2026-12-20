@@ -267,7 +267,7 @@ public final class PlayerInteractionTests {
             }
             var portrait = helper.spawn(PortraitContent.PORTRAIT.get(), NPC);
             interact(player, portrait);
-            helper.assertTrue(player.containerMenu instanceof PortraitMenu menu && !menu.ibex, "Default portrait must open the default portrait dialogue");
+            helper.assertTrue(player.containerMenu instanceof PortraitMenu menu && menu.page == 1, "Default portrait must open the default portrait dialogue");
             player.closeContainer();
             player.setGameMode(GameType.CREATIVE);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AtlasContent.KEYSTONE.get()));
@@ -561,9 +561,15 @@ public final class PlayerInteractionTests {
             float health = player.getHealth();
             player.causeFallDamage(30, 1, player.damageSources().fall());
             helper.assertTrue(player.getHealth() == health, "Carborundum set must cancel fall damage");
+            player.setShiftKeyDown(true);
+            player.doTick();
+            helper.assertTrue(!gravity.hasModifier(gravityId), "Sneaking must immediately remove the gravity reduction");
+            player.setShiftKeyDown(false);
+            player.doTick();
+            helper.assertTrue(gravity.hasModifier(gravityId), "Releasing sneak must restore the full set bonus");
             strip(player);
-            for (int tick = 0; tick < 9; tick++) player.doTick();
-            helper.assertTrue(gravity.hasModifier(gravityId), "Gravity reduction must linger for ten ticks after removing the set");
+            for (int tick = 0; tick < 2; tick++) player.doTick();
+            helper.assertTrue(gravity.hasModifier(gravityId), "Gravity reduction must persist until the third tick after removing the set");
             player.doTick();
             helper.assertTrue(!gravity.hasModifier(gravityId), "Gravity reduction must clear after the linger window");
             player.causeFallDamage(30, 1, player.damageSources().fall());

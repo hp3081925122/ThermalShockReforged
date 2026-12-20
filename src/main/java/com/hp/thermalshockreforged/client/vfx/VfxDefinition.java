@@ -386,7 +386,16 @@ public final class VfxDefinition {
         final float[][] end;
         final float[] params;
 
+        private static float[][] kindMatrix(JsonObject json, String key) {
+            return json.has(key) ? Node.matrix(json, key) : null;
+        }
+
+        final float[][] rgb;
+        final float[][] alpha;
+
         ColorSource(JsonObject json) {
+            rgb = kindMatrix(json, "rgb");
+            alpha = kindMatrix(json, "alpha");
             kind = json.get("k").getAsInt();
             if (json.has("c")) fixed = floats(json.get("c"));
             else fixed = null;

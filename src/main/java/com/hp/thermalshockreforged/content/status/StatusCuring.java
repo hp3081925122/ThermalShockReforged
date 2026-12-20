@@ -32,7 +32,8 @@ public final class StatusCuring {
     }
 
     private static boolean canCure(Holder<MobEffect> effect, Source source) {
-        if (effect.equals(FabricatedArmorContent.COOLDOWN_VISUAL)) return false;
+        if (effect.equals(FabricatedArmorContent.COOLDOWN_VISUAL) || effect.equals(StatusContent.COOLDOWN)
+                || effect.equals(com.hp.thermalshockreforged.entity.sopel.SopelEntityContent.VULNER)) return false;
         if (effect.equals(StatusContent.INFECTED) || effect.equals(AuraContent.DAMAGING_AURA)) return true;
         if (effect.equals(StatusContent.STUNNED) || effect.equals(StatusContent.TREMORS)
                 || effect.equals(RemainingCombatContent.CRYO_VISUAL)) return source == Source.TOTEM;

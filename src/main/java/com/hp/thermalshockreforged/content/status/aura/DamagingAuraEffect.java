@@ -43,6 +43,7 @@ final class DamagingAuraEffect extends MobEffect {
             if (caster instanceof ProtoiEpsilonEntity) raw = damageLevel * caster.getAttributeValue(Attributes.ATTACK_DAMAGE) * CombatConfig.EPSILON_AURA_MULTIPLIER.get() / 6;
             if (caster instanceof com.hp.thermalshockreforged.entity.gaze.SpiritEntity) raw = damageLevel * caster.getAttributeValue(Attributes.ATTACK_DAMAGE) / 2;
             if (caster instanceof com.hp.thermalshockreforged.entity.beetles.BeetleCrasherEntity crasher) raw = crasher.auraDamage(damageLevel);
+            if (caster instanceof com.hp.thermalshockreforged.entity.sopel.HighDirectorSopelEntity) raw = damageLevel * caster.getAttributeValue(Attributes.ATTACK_DAMAGE) / 3;
             target.hurt(source, Double.isFinite(raw) ? (float)Math.max(0, raw - armor * armorFactor) : 0);
         }
         return true;

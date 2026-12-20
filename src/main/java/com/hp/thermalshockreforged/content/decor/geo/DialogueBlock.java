@@ -17,7 +17,7 @@ import net.minecraft.world.level.material.*;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class DialogueBlock extends GeoDecorBlock.Directional implements SimpleWaterloggedBlock {
-    public static final IntegerProperty VARIANT = IntegerProperty.create("blockstate", 0, 7);
+    public static final IntegerProperty VARIANT = IntegerProperty.create("blockstate", 0, 8);
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public DialogueBlock(GeoDecorKind kind) { super(kind); registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false)); }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { super.createBlockStateDefinition(builder); builder.add(WATERLOGGED); }
@@ -31,6 +31,7 @@ public class DialogueBlock extends GeoDecorBlock.Directional implements SimpleWa
     private void interact(BlockState state, Level level, BlockPos pos, Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
         if (kind == GeoDecorKind.CIVILIAN && player.getAbilities().instabuild) { level.setBlock(pos, state.cycle(VARIANT), 3); return; }
+        if (kind == GeoDecorKind.CIVILIAN && state.getValue(VARIANT) == 8) return;
         var page = kind == GeoDecorKind.CIVILIAN ? DialoguePage.civilian(state.getValue(VARIANT)) : DialoguePage.RADIO;
         serverPlayer.openMenu(new SimpleMenuProvider((id, inventory, owner) -> new DialogueMenu(page, id, inventory, pos), Component.empty()), pos);
     }

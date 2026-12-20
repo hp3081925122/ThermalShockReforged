@@ -21,6 +21,10 @@ final class SpiceItem extends Item {
         this.description = description;
     }
 
+    @Override public int getBurnTime(ItemStack stack, net.minecraft.world.item.crafting.RecipeType<?> type, net.minecraft.world.level.block.entity.FuelValues values) {
+        return this == NativeDecorContent.BLACKPOWDER_SPICE.get() ? 1000 : super.getBurnTime(stack, type, values);
+    }
+
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
         return 10;

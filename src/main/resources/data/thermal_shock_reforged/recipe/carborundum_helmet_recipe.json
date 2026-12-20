@@ -3,10 +3,12 @@
   "category": "misc",
   "pattern": [
     "aaa",
-    "a a"
+    "a a",
+    "bbb"
   ],
   "key": {
-    "a": "thermal_shock_reforged:carborundum"
+    "a": "thermal_shock_reforged:carborundum",
+    "b": "thermal_shock_reforged:malachite"
   },
   "result": {
     "count": 1,

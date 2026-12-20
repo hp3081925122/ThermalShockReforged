@@ -46,8 +46,14 @@ public final class ArmorContent {
     private static final Holder<ArmorMaterial> RUSTSILK_MATERIAL = Holder.direct(ArmorMaterialFactory.create(5, Map.of(ArmorType.HELMET, 1, ArmorType.CHESTPLATE, 1), 9, SoundEvents.ARMOR_EQUIP_LEATHER, 0, 0, "none", "rustsilk_armour"));
     private static final Holder<ArmorMaterial> SENTRY_MATERIAL = Holder.direct(ArmorMaterialFactory.create(23, Map.of(ArmorType.HELMET, 7, ArmorType.CHESTPLATE, 7), 50, SoundEvents.ARMOR_EQUIP_LEATHER, 0, 0, "silver_sentrapede_hide", "sentry"));
 
+    private static final Holder<ArmorMaterial> GOOPACK_MATERIAL = Holder.direct(ArmorMaterialFactory.create(35, Map.of(ArmorType.CHESTPLATE, 8), 12, SoundEvents.ARMOR_EQUIP_NETHERITE, 2, .2F, "stratus_alloy", "goopack"));
+    public static final DeferredItem<GeoSetArmorItem> SCOUT_HELMET = ITEMS.register("carborundum_scout_helmet_helmet", () ->
+            new GeoSetArmorItem(CARBORUNDUM_MATERIAL, ArmorType.HELMET, GeoSetArmorItem.Style.SCOUT, com.hp.thermalshockreforged.ModRegistration.item()));
+    public static final DeferredItem<GeoSetArmorItem> GOOPACK = ITEMS.register("goopack_chestplate", () ->
+            new GeoSetArmorItem(GOOPACK_MATERIAL, ArmorType.CHESTPLATE, GeoSetArmorItem.Style.GOOPACK, com.hp.thermalshockreforged.ModRegistration.item()));
+
     static {
-        ALL.addAll(List.of(CORRIAL_DIVING_HELMET, DEV_SCARF, STRANGESILK_HELMET, STRANGESILK_CHESTPLATE));
+        ALL.addAll(List.of(SCOUT_HELMET, GOOPACK, CORRIAL_DIVING_HELMET, DEV_SCARF, STRANGESILK_HELMET, STRANGESILK_CHESTPLATE));
         RUSTSILK.add(ITEMS.register("rustsilk_armour_helmet", () -> new GeoSetArmorItem(RUSTSILK_MATERIAL, ArmorType.HELMET, GeoSetArmorItem.Style.RUSTSILK, com.hp.thermalshockreforged.ModRegistration.item())));
         RUSTSILK.add(ITEMS.register("rustsilk_armour_chestplate", () -> new GeoSetArmorItem(RUSTSILK_MATERIAL, ArmorType.CHESTPLATE, GeoSetArmorItem.Style.RUSTSILK, com.hp.thermalshockreforged.ModRegistration.item())));
         ALL.addAll(RUSTSILK);
@@ -75,7 +81,7 @@ public final class ArmorContent {
     }
 
     private static ArmorMaterial zenithMaterial(boolean blood, String layer) {
-        return ArmorMaterialFactory.create(blood ? 32 : 35, Map.of(ArmorType.HELMET, blood ? 5 : 4, ArmorType.CHESTPLATE, blood ? 8 : 7, ArmorType.LEGGINGS, blood ? 3 : 4, ArmorType.BOOTS, 3), blood ? 6 : 9, SoundEvents.ARMOR_EQUIP_DIAMOND, blood ? 2.5F : 1.0F, blood ? 0.1F : 0.0F, blood ? "bloodstone" : "ruby", layer);
+        return ArmorMaterialFactory.create(layer.equals("blood_armor") ? 32 : 50, Map.of(ArmorType.HELMET, blood ? 5 : 4, ArmorType.CHESTPLATE, blood ? 8 : 7, ArmorType.LEGGINGS, blood ? 3 : 4, ArmorType.BOOTS, 3), blood ? 6 : 9, SoundEvents.ARMOR_EQUIP_DIAMOND, blood ? 2.5F : 1.0F, blood ? 0.1F : 0.0F, blood ? "bloodstone" : "ruby", layer);
     }
 
     public static void register(IEventBus bus) {

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "a a",
+    "bbb"
+  ],
+  "key": {
+    "a": "thermal_shock_reforged:carborundum",
+    "b": "thermal_shock_reforged:bismuth"
+  },
+  "result": {
+    "count": 1,
+    "id": "thermal_shock_reforged:carborundum_scout_helmet_helmet"
+  }
+}

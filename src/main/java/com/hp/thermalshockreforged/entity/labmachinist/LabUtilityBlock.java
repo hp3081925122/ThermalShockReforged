@@ -41,7 +41,10 @@ public abstract class LabUtilityBlock extends Block {
             return InteractionResult.SUCCESS;
         }
     }
-    public static final class Battery extends LabUtilityBlock {
+    public static final class Battery extends LabUtilityBlock implements com.hp.thermalshockreforged.content.BlockTooltips.Provider {
+        @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipAdder, TooltipFlag flag) {
+            tooltipAdder.accept(Component.translatable("block.thermal_shock_reforged.storm_battery.description_0"));
+        }
         public Battery() { super(com.hp.thermalshockreforged.ModRegistration.block().mapColor(MapColor.COLOR_GRAY).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.METAL).strength(2, 10).lightLevel(state -> 10).requiresCorrectToolForDrops()); registerDefaultState(defaultBlockState().setValue(FACE, AttachFace.WALL)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { super.createBlockStateDefinition(builder); builder.add(FACE); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext context) { var direction = context.getNearestLookingDirection(); return super.getStateForPlacement(context).setValue(FACE, direction.getAxis() == Direction.Axis.Y ? direction == Direction.UP ? AttachFace.CEILING : AttachFace.FLOOR : AttachFace.WALL); }

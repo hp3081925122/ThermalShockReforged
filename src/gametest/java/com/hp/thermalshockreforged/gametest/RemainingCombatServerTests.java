@@ -37,7 +37,7 @@ public final class RemainingCombatServerTests {
         TsrGameTests.add("piston_gauntlet_requires_offhand_and_preserves_parry_cost", RemainingCombatServerTests::pistonGauntlet, 100, "supernova_server");
         TsrGameTests.add("thistle_bow_switches_projectile_below_half_health_and_requires_ammo", RemainingCombatServerTests::thistleBow, 100, "supernova_server");
         TsrGameTests.add("sylvia_rifle_requires_four_charges_and_consumes_specialized_round", RemainingCombatServerTests::sylviaRifle, 100, "supernova_server");
-        TsrGameTests.add("hailfall_keeps_both_ammo_saving_outcomes_and_five_tick_cooldown", RemainingCombatServerTests::hailfall, 100, "supernova_server");
+        TsrGameTests.add("hailfall_keeps_both_ammo_saving_outcomes_and_two_tick_cooldown", RemainingCombatServerTests::hailfall, 100, "supernova_server");
     }
 
     public static void iceBomb(GameTestHelper helper) { bomb(helper, true); }
@@ -115,18 +115,22 @@ public final class RemainingCombatServerTests {
     public static void pistonGauntlet(GameTestHelper helper) {
         var player = PlayerInteractionTests.player(helper, GameType.SURVIVAL, 5, 3, 5);
         try {
-            var item = RemainingCombatContent.PISTON_GAUNTLET.get();
-            var main = new ItemStack(item);
-            player.setItemInHand(InteractionHand.MAIN_HAND, main);
-            item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-            helper.assertTrue(!player.hasEffect(StatusContent.PARRYING) && !player.getCooldowns().isOnCooldown(main), "Gauntlet requires the original offhand condition");
-            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(item));
-            item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-            var parry = player.getEffect(StatusContent.PARRYING);
-            helper.assertTrue(main.getDamageValue() == 1 && parry != null && parry.getDuration() == 15 && parry.getAmplifier() == 1, "Gauntlet must spend one durability and grant the original parry");
-            item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-            helper.assertTrue(main.getDamageValue() == 1, "Gauntlet retry must not spend durability during cooldown");
-            cooldown(helper, player, main, 60);
+            for (boolean corrial : new boolean[]{false, true}) {
+                var item = corrial ? RemainingCombatContent.CORRIAL_PISTON.get() : RemainingCombatContent.PISTON_GAUNTLET.get();
+                var main = new ItemStack(item);
+                player.setItemInHand(InteractionHand.MAIN_HAND, main);
+                item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(!player.hasEffect(StatusContent.PARRYING) && !player.getCooldowns().isOnCooldown(main), "Gauntlet requires the original offhand condition");
+                player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(item));
+                item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+                var parry = player.getEffect(StatusContent.PARRYING);
+                helper.assertTrue(main.getDamageValue() == 1 && parry != null && parry.getDuration() == 15 && parry.getAmplifier() == (corrial ? 6 : 4), "Gauntlet must spend one durability and grant the original parry");
+                item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(main.getDamageValue() == 1, "Gauntlet retry must not spend durability during cooldown");
+                cooldown(helper, player, main, corrial ? 40 : 60);
+                player.removeEffect(StatusContent.PARRYING);
+                player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            }
         } finally { PlayerInteractionTests.release(helper, player); }
         helper.succeed();
     }
@@ -140,14 +144,17 @@ public final class RemainingCombatServerTests {
             player.setXRot(-90);
             item.onEntitySwing(stack, player, InteractionHand.MAIN_HAND);
             helper.assertTrue(!player.getCooldowns().isOnCooldown(stack), "Dry Thistle bow must not spend its cooldown");
-            var ammo = MaterialContent.items().get("specialized_round").get();
+            player.getInventory().setItem(1, new ItemStack(MaterialContent.items().get("specialized_round").get(), 3));
+            item.onEntitySwing(stack, player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(!player.getCooldowns().isOnCooldown(stack) && player.getInventory().getItem(1).getCount() == 3, "Thistle bow must reject specialized rounds");
+            var ammo = MaterialContent.items().get("light_round").get();
             player.getInventory().setItem(1, new ItemStack(ammo, 3));
             for (boolean lowHealth : new boolean[]{false, true}) {
                 player.setHealth(lowHealth ? 9 : 10);
                 item.onEntitySwing(stack, player, InteractionHand.MAIN_HAND);
                 var shots = ownedBeams(helper, player);
                 helper.assertTrue(!shots.isEmpty() && shots.stream().allMatch(shot -> lowHealth ? shot instanceof ThistleBeamEntity : shot instanceof LiteprismBeamEntity), "Thistle projectile must switch strictly below half health");
-                helper.assertTrue(player.getInventory().getItem(1).getCount() == (lowHealth ? 1 : 2), "Thistle bow must consume one specialized round per successful line");
+                helper.assertTrue(player.getInventory().getItem(1).getCount() == (lowHealth ? 1 : 2), "Thistle bow must consume one light round per successful line");
                 shots.forEach(Entity::discard);
                 cooldown(helper, player, stack, 11);
             }
@@ -205,7 +212,7 @@ public final class RemainingCombatServerTests {
                 saved |= spent == 0;
                 consumed |= spent == 1;
                 shots.forEach(Entity::discard);
-                cooldown(helper, player, stack, 5);
+                cooldown(helper, player, stack, 2);
             }
             helper.assertTrue(saved && consumed, "Hailfall must retain both ammo-saving and ammo-consuming outcomes");
         } finally { PlayerInteractionTests.release(helper, player); }

@@ -69,7 +69,10 @@ public abstract class LivingEntityStatusMixin {
 
     @Inject(method = "onEffectsRemoved", at = @At("TAIL"))
     private void thermalShockReforged$infectionRemoved(java.util.Collection<MobEffectInstance> instances, CallbackInfo callback) {
-        for (MobEffectInstance instance : instances) if (instance.is(StatusContent.INFECTED)) InfectionStatus.onRemoved((LivingEntity) (Object) this);
+        for (MobEffectInstance instance : instances) {
+            if (instance.is(StatusContent.INFECTED)) InfectionStatus.onRemoved((LivingEntity) (Object) this);
+            if (instance.is(StatusContent.TIMED_HEAL)) StatusEvents.onTimedHealRemoved((LivingEntity) (Object) this);
+        }
     }
 
     @Inject(method = "onEffectAdded", at = @At("TAIL"))

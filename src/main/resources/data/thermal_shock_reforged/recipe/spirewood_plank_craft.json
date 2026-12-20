@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "a"
+  ],
+  "key": {
+    "a": "thermal_shock_reforged:spirewood_log"
+  },
+  "result": {
+    "count": 4,
+    "id": "thermal_shock_reforged:spirewood_planks"
+  }
+}

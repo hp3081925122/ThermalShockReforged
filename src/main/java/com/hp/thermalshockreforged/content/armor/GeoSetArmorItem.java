@@ -59,6 +59,8 @@ public final class GeoSetArmorItem extends Item implements GeoItem {
         RUSTSILK("stranger_armor", "dweller_armor", ""),
         RUBY("rubyarmor", "rubyarmor", "tooltip.thermal_shock_reforged.armor.ruby"),
         CARBORUNDUM("carborundum_armor", "carborundum_armor", "tooltip.thermal_shock_reforged.armor.carborundum"),
+        SCOUT("carborundum_armor", "carborundum_scout_helmet", "item.thermal_shock_reforged.carborundum_scout_helmet_helmet.description_0"),
+        GOOPACK("goopack", "goopack_alt", "item.thermal_shock_reforged.goopack_chestplate.description_0"),
         RUBY_ZENITH("rubyarmor", "rubyarmorzenith", "tooltip.thermal_shock_reforged.armor.ruby_zenith"),
         BLOOD_ZENITH("bloodarmor", "bloodarmorzenith", "tooltip.thermal_shock_reforged.armor.blood_zenith"),
         BLOOD("bloodarmor", "bloodarmor", "tooltip.thermal_shock_reforged.armor.blood"),
@@ -125,7 +127,9 @@ public final class GeoSetArmorItem extends Item implements GeoItem {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipAdder, TooltipFlag flag) {
         super.appendHoverText(stack, context, display, tooltipAdder, flag);
-        if (!style.tooltipKey.isEmpty()) tooltipAdder.accept(Component.translatable(style.tooltipKey));
+        if (style == Style.CARBORUNDUM && type != ArmorType.HELMET) {
+            tooltipAdder.accept(Component.translatable("tooltip.thermal_shock_reforged.armor.carborundum_body"));
+        } else if (!style.tooltipKey.isEmpty()) tooltipAdder.accept(Component.translatable(style.tooltipKey));
     }
 
     private Playback playback(LegacyAnimationController.LegacyAnimationState<GeoSetArmorItem> state) {

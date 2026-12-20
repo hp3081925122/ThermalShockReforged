@@ -63,11 +63,12 @@ public final class KofoniServerBehaviorTests {
     public static void eachOfTheNineTabletsTradesThroughTheRealMenuAndAwardsTwentyXp(GameTestHelper h){
         var f=fixture(h);
         for(int i=1;i<=9;i++){
-            int before=xp(h),old=muck(h).size();
+            int before=xp(h),old=muckCount(h),stacks=muck(h).size();
             f.menu.getSlot(0).set(tablet(i,1));
             h.assertTrue(f.menu.clickMenuButton(f.player,0)&&f.menu.getSlot(0).getItem().isEmpty(),"Each tagged tablet must be consumed by a successful real exchange");
-            int added=muck(h).size()-old;
-            h.assertTrue(xp(h)-before==20&&added>=9&&added<=28,"Every tablet exchange must add exactly twenty XP and nine to twenty-eight individual reward entities");
+            int added=muckCount(h)-old;
+            h.assertTrue(xp(h)-before==20,"每张磁盘应奖励 20 点经验");
+            h.assertTrue(added>=9 && added<=28 && muck(h).size()==stacks+1,"每张磁盘应产生一组 9 至 28 件奖励");
         }
         h.assertTrue(f.player.getAdvancements().getOrStartProgress(advancement(h)).isDone(),"A successful exchange must complete whisper_advancement");
         h.succeed();
@@ -76,21 +77,36 @@ public final class KofoniServerBehaviorTests {
         var f=fixture(h);
         long seed=9081726L;
         var random=RandomSource.create(seed);
-        int expected=0;for(int index=0;index<(int)Math.ceil(Mth.nextDouble(random,9,28));index++)expected++;
+        int expected=0;
+        for(int index=0;index<64;index++) expected+=(int)Math.ceil(Mth.nextDouble(random,9,28));
         f.player.getRandom().setSeed(seed);
         f.menu.getSlot(0).set(tablet(1,64));h.assertTrue(f.menu.getSlot(0).getItem().getCount()==64,"A legal max-stack-size component fixture must actually retain all sixty-four inputs before exchange");
         h.assertTrue(f.menu.clickMenuButton(f.player,0)&&f.menu.getSlot(0).getItem().isEmpty(),"The original exchange cost must consume the complete stack of sixty-four tablets");
-        h.assertTrue(muck(h).size()==expected&&xp(h)==20,"Reward count must preserve condition resampling rather than sampling a single total");
-        for(var item:muck(h))h.assertTrue(item.getItem().getCount()==1&&save(item).getShortOr("PickupDelay", (short)-1)==10,"Every reward must remain an individual one-item entity with ten-tick pickup delay");
+        var rewards=muck(h);
+        int limit=new ItemStack(NativeDecorContent.SPARKLY_MUCK.get()).getMaxStackSize();
+        ThermalShockReforged.LOGGER.debug("Kofoni stack probe: expected={}, actual={}, stacks={}, xp={}",expected,muckCount(h),rewards.size(),xp(h));
+        h.assertTrue(xp(h)==64*20 && muckCount(h)==expected,"应为 64 张磁盘逐张抽取奖励并按张计算经验");
+        h.assertTrue(rewards.size()==Math.ceilDiv(expected,limit),"奖励应按物品的堆叠上限分组");
+        int partial=0;
+        for(var item:rewards){
+            int count=item.getItem().getCount();
+            if(count!=limit){
+                partial++;
+                h.assertTrue(count>0 && count==expected%limit,"未满的一组必须等于剩余奖励数");
+            }
+            h.assertTrue(save(item).getShortOr("PickupDelay", (short)-1)==10,"每组奖励均须保留 10 刻拾取延迟");
+        }
+        h.assertTrue(partial==(expected%limit==0?0:1),"不应出现多个未满的奖励堆叠");
         h.succeed();
     }
     public static void repeatedExchangeAndRemovalCannotDuplicateCommittedRewards(GameTestHelper h){
         var f=fixture(h);f.menu.getSlot(0).set(tablet(2,3));
         h.assertTrue(f.menu.clickMenuButton(f.player,0),"Initial exchange must succeed");
-        int reward=muck(h).size();
+        int reward=muckCount(h),stacks=muck(h).size();
+        h.assertTrue(xp(h)==60 && reward>=27 && reward<=84,"三张磁盘首次兑换应获得 60 点经验和三份奖励");
         for(int i=0;i<5;i++)h.assertTrue(!f.menu.clickMenuButton(f.player,0),"Repeated empty exchange must be rejected");
         f.menu.removed(f.player);f.menu.removed(f.player);
-        h.assertTrue(xp(h)==20&&muck(h).size()==reward&&inventoryCount(f.player,tablet(2,1).getItem())==0,"Retries and repeated close must not add rewards or refund already consumed payment");
+        h.assertTrue(xp(h)==60&&muckCount(h)==reward&&muck(h).size()==stacks&&inventoryCount(f.player,tablet(2,1).getItem())==0,"Retries and repeated close must not add rewards or refund already consumed payment");
         h.succeed();
     }
     public static void menuRejectsForeignOwnerDetachedMenuAndUnknownButtons(GameTestHelper h){
@@ -201,6 +217,7 @@ public final class KofoniServerBehaviorTests {
     private static ItemStack tablet(int i,int count){var stack=new ItemStack(BuiltInRegistries.ITEM.getOptional(KofoniContent.id("diskette_"+i)).orElseThrow(),count);if(count>1)stack.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE,64);return stack;}
     private static AABB box(GameTestHelper h){return new AABB(h.absolutePos(new BlockPos(8,3,8))).inflate(4);}
     private static List<ItemEntity> muck(GameTestHelper h){return h.getLevel().getEntitiesOfClass(ItemEntity.class,box(h),e->e.getItem().is(NativeDecorContent.SPARKLY_MUCK.get().asItem()));}
+    private static int muckCount(GameTestHelper h){return muck(h).stream().mapToInt(e->e.getItem().getCount()).sum();}
     private static int xp(GameTestHelper h){return h.getLevel().getEntitiesOfClass(ExperienceOrb.class,box(h)).stream().mapToInt(ExperienceOrb::getValue).sum();}
     private static int inventoryCount(ServerPlayer p,Item item){return p.getInventory().getNonEquipmentItems().stream().filter(s->s.is(item)).mapToInt(ItemStack::getCount).sum();}
     private static CompoundTag save(Entity e){var output=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,e.registryAccess());e.saveWithoutId(output);return output.buildResult();}

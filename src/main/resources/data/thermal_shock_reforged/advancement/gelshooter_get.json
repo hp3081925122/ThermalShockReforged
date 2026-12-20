@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "thermal_shock_reforged:gelshooter_seed"
+    },
+    "title": {
+      "translate": "advancements.gelshooter_get.title"
+    },
+    "description": {
+      "translate": "advancements.gelshooter_get.descr"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "gelshooter_get_0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 30
+  },
+  "parent": "thermal_shock_reforged:biofuser_get"
+}

@@ -1,0 +1,33 @@
+{
+  "type": "thermal_shock_reforged:fabrication",
+  "materials": [
+    {
+      "item": "thermal_shock_reforged:carborundum_armor_chestplate",
+      "count": 1
+    },
+    {
+      "item": "thermal_shock_reforged:stratus_alloy",
+      "count": 2
+    },
+    {
+      "item": "thermal_shock_reforged:resplendent_energy",
+      "count": 16
+    },
+    {
+      "item": "thermal_shock_reforged:ooey_gooey",
+      "count": 30
+    },
+    {
+      "item": "thermal_shock_reforged:slick_trail",
+      "count": 64
+    }
+  ],
+  "energy": {
+    "item": "thermal_shock_reforged:cryonic_energy",
+    "count": 1
+  },
+  "result": {
+    "id": "thermal_shock_reforged:goopack_chestplate",
+    "count": 1
+  }
+}

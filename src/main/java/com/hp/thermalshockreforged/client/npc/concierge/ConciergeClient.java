@@ -1,7 +1,5 @@
 package com.hp.thermalshockreforged.client.npc.concierge;
 import com.hp.thermalshockreforged.client.geo.*;
-import com.geckolib.renderer.base.GeoRenderState;
-import com.geckolib.renderer.base.BoneSnapshots;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -15,7 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.*;
 
 public final class ConciergeClient {
-    public static void renderers(EntityRenderersEvent.RegisterRenderers event) { event.registerEntityRenderer(ConciergeContent.CONCIERGE.get(), Renderer::new); }
+    public static void renderers(EntityRenderersEvent.RegisterRenderers event) { event.registerEntityRenderer(ConciergeContent.CONCIERGE.get(), Renderer::new); event.registerEntityRenderer(ConciergeContent.SHALESPRING.get(), Renderer::new); }
     public static void screens(RegisterMenuScreensEvent event) { for (var page : ConciergePage.values()) event.register(ConciergeContent.menu(page), ConciergeScreen::new); }
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path); }
     private static final class Renderer extends TsrGeoEntityRenderer<ConciergeEntity> {
@@ -23,8 +21,8 @@ public final class ConciergeClient {
         @Override protected RenderType visibleRenderType(EntityRenderState state, Identifier texture) { return RenderTypes.entityTranslucent(texture); }
     }
     private static final class Model extends TsrGeoModel<ConciergeEntity> {
-        @Override public Identifier getModelResource(ConciergeEntity entity) { return id("concierge"); }
-        @Override public Identifier getAnimationResource(ConciergeEntity entity) { return id("concierge"); }
+        @Override public Identifier getModelResource(ConciergeEntity entity) { return id(entity.atShalespring() ? "conciergeshalespring" : "concierge"); }
+        @Override public Identifier getAnimationResource(ConciergeEntity entity) { return id(entity.atShalespring() ? "conciergeshalespring" : "concierge"); }
         @Override public Identifier getTextureResource(ConciergeEntity entity) { return id("textures/entities/" + entity.texture() + ".png"); }
     }
 }

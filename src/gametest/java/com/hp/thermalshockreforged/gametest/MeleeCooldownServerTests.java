@@ -17,13 +17,24 @@ public final class MeleeCooldownServerTests {
     public static void spearsKeepVanillaMeleeDuringItemCooldown(GameTestHelper helper) {
         var player = PlayerInteractionTests.player(helper, GameType.SURVIVAL, 3.5, 1, 3.5);
         try {
-            for (String id : List.of("speleothem", "ruby_spear", "carborundum_spear", "hi_volt_lance", "bloodstone_halberd", "carborundum_halberd")) {
+            for (String id : List.of("ruby_spear", "carborundum_spear", "hi_volt_lance", "bloodstone_halberd", "carborundum_halberd", "speleothem")) {
                 var item = BuiltInRegistries.ITEM.getValue(TsrGameTests.id(id));
                 helper.assertTrue(item != Items.AIR, "Missing melee regression weapon: " + id);
                 var stack = new ItemStack(item);
                 player.setItemSlot(EquipmentSlot.MAINHAND, stack);
                 item.inventoryTick(stack, helper.getLevel(), player, EquipmentSlot.MAINHAND);
                 item.onEntitySwing(stack, player, InteractionHand.MAIN_HAND);
+                if (id.equals("speleothem")) {
+                    item.inventoryTick(stack, helper.getLevel(), player, EquipmentSlot.MAINHAND);
+                    helper.assertTrue(com.hp.thermalshockreforged.content.weapons.HeldWeaponState.blocksMelee(player), "Speleothem must suppress melee during the swing");
+                    for (int tick = 0; tick < 35; tick++) {
+                        helper.assertTrue(player.getCooldowns().isOnCooldown(stack), "Speleothem cooldown ended early at " + tick);
+                        if (tick == 15) item.onEntitySwing(stack, player, InteractionHand.MAIN_HAND);
+                        player.getCooldowns().tick();
+                    }
+                    helper.assertTrue(!player.getCooldowns().isOnCooldown(stack), "Speleothem swing must cool down after 35 ticks");
+                    continue;
+                }
                 helper.assertTrue(!player.getCooldowns().isOnCooldown(stack), "Ordinary spear swing must not start an item cooldown: " + id);
                 var baseline = helper.spawnWithNoFreeWill(EntityType.COW, 3, 1, 5);
                 baseline.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);

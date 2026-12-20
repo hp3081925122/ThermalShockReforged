@@ -1,0 +1,14 @@
+{
+  "type": "thermal_shock_reforged:npc_trade",
+  "costs": [
+    {
+      "item": "thermal_shock_reforged:adamantine_spice",
+      "count": 64
+    }
+  ],
+  "levels": 35,
+  "result": {
+    "id": "thermal_shock_reforged:calling_card_blank",
+    "count": 1
+  }
+}

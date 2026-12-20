@@ -32,12 +32,14 @@ public final class RemainingCombatContent {
     public static final DeferredItem<UmbrellaItem> LEGENDARY_JELLY_UMBRELLA = ITEMS.register("legendary_jelly_umbrella", () -> new UmbrellaItem(true));
     public static final DeferredItem<RemainingGunItem> NET_LAUNCHER = ITEMS.register("net_launcher", () -> new RemainingGunItem(false));
     public static final DeferredItem<RemainingGunItem> THE_JUDGE = ITEMS.register("the_judge", () -> new RemainingGunItem(true));
-    public static final DeferredItem<PistonGauntletItem> PISTON_GAUNTLET = ITEMS.register("piston_gauntlet", PistonGauntletItem::new);
+    public static final DeferredItem<BloodysuckleItem> BLOODYSUCKLE = ITEMS.register("bloodysuckle", BloodysuckleItem::new);
+    public static final DeferredItem<PistonGauntletItem> CORRIAL_PISTON = ITEMS.register("corrial_piston", () -> new PistonGauntletItem(true));
+    public static final DeferredItem<PistonGauntletItem> PISTON_GAUNTLET = ITEMS.register("piston_gauntlet", () -> new PistonGauntletItem());
     public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, SimpleParticleType> ICE_BOMB_EFFECT = PARTICLES.register("ice_bomb_effect", () -> new SimpleParticleType(false));
     public static final DeferredHolder<net.minecraft.world.effect.MobEffect, CryoCooldownVisual> CRYO_VISUAL = EFFECTS.register("ice_bomb_cooldown_visual", CryoCooldownVisual::new);
     public static final DeferredHolder<EntityType<?>, EntityType<CombatItemTaskEntity>> TASK = TYPES.register("combat_item_task", () -> EntityType.Builder.<CombatItemTaskEntity>of(CombatItemTaskEntity::new, MobCategory.MISC)
             .noSummon().sized(.01F, .01F).clientTrackingRange(0).updateInterval(20).build(com.hp.thermalshockreforged.ThermalShockReforged.entityKey("combat_item_task")));
-    public static final List<DeferredItem<? extends Item>> ALL = List.of(ANTENNAE, CLAW_SICKLE, FLOWER_BOMB, ICE_BOMB, JELLY_UMBRELLA, LEGENDARY_JELLY_UMBRELLA, NET_LAUNCHER, THE_JUDGE, PISTON_GAUNTLET);
+    public static final List<DeferredItem<? extends Item>> ALL = List.of(ANTENNAE, CLAW_SICKLE, FLOWER_BOMB, ICE_BOMB, JELLY_UMBRELLA, LEGENDARY_JELLY_UMBRELLA, NET_LAUNCHER, THE_JUDGE, PISTON_GAUNTLET, CORRIAL_PISTON, BLOODYSUCKLE);
     private RemainingCombatContent() { }
     public static void register(IEventBus bus) {
         ITEMS.register(bus); TYPES.register(bus); PARTICLES.register(bus); EFFECTS.register(bus);

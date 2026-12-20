@@ -13,7 +13,7 @@ public final class RemainingUtilityContent {
     private static final DeferredRegister.Items ITEMS = com.hp.thermalshockreforged.ModRegistration.items(ThermalShockReforged.MOD_ID);
     public static final DeferredItem<DevCharacterToolItem> DEV_DELETOR = ITEMS.register("dev_deletor", () -> new DevCharacterToolItem(true));
     public static final DeferredItem<DevCharacterToolItem> DEV_ROTATOR = ITEMS.register("dev_rotator", () -> new DevCharacterToolItem(false));
-    public static final DeferredItem<SnowMelterItem> HPSM = ITEMS.register("hpsm", SnowMelterItem::new);
+    public static final DeferredItem<SnowMelterItem> HPSM = ITEMS.register("hpsm", () -> new SnowMelterItem());
     public static final DeferredItem<IgnitionDetectorItem> IGNITION_DETECTOR = ITEMS.register("ignition_detector", IgnitionDetectorItem::new);
     public static final DeferredItem<FixedStructureItem> MICRO_DOME = ITEMS.register("micro_dome", () -> new FixedStructureItem("shalespring_august", true));
     public static final DeferredItem<FixedStructureItem> MODEL_TRAIN = ITEMS.register("model_train", () -> new FixedStructureItem("shalespring_trainstation", false));

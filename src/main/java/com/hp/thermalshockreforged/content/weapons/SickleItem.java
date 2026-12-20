@@ -6,7 +6,6 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import com.hp.thermalshockreforged.content.MaterialContent;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -31,19 +30,28 @@ public final class SickleItem extends com.hp.thermalshockreforged.content.tools.
         this(id, new SickleTier(durability, speed, repair, damage, enchantmentValue));
     }
     private SickleItem(String id, Tier tier) {
-        super(tier, 0, -2, com.hp.thermalshockreforged.ModRegistration.item(new SickleProperties()));
+        super(tier, 0, id.equals("sweetspice_sickle") ? -1.2F : -2, com.hp.thermalshockreforged.ModRegistration.item(new SickleProperties()));
         this.id = id;
     }
     @Override public void hurtEnemy(ItemStack stack, LivingEntity victim, LivingEntity attacker) {
         super.hurtEnemy(stack, victim, attacker);
         if (!victim.level().isClientSide() && victim != attacker) {
+            boolean sweet = id.equals("sweetspice_sickle");
             var wound = victim.getEffect(WeaponContent.SICKLE_WOUND);
             int level = wound == null ? 0 : wound.getAmplifier() + 1;
-            victim.addEffect(new MobEffectInstance(WeaponContent.SICKLE_WOUND, 20, level));
+            victim.addEffect(new MobEffectInstance(WeaponContent.SICKLE_WOUND, sweet ? 30 : 20, level));
             var applied = victim.getEffect(WeaponContent.SICKLE_WOUND);
             if (applied != null && applied.getAmplifier() >= 2) {
                 victim.removeEffect(WeaponContent.SICKLE_WOUND);
                 ThermalShockReforged.LOGGER.debug("Sickle wound burst committed: attacker={}, victim={}, appliedAmplifier={}", attacker.getUUID(), victim.getUUID(), applied.getAmplifier());
+                if (sweet) {
+                    var drop = new net.minecraft.world.entity.item.ItemEntity(victim.level(), victim.getX(), victim.getY(), victim.getZ(),
+                            new ItemStack(com.hp.thermalshockreforged.content.hyper.HyperContent.GUMDROP.get()));
+                    drop.setPickUpDelay(4);
+                    victim.level().addFreshEntity(drop);
+                    victim.level().playSound(null, victim.blockPosition(), net.minecraft.sounds.SoundEvents.HONEY_BLOCK_PLACE, SoundSource.NEUTRAL, .5F, -3);
+                    return;
+                }
                 var sound = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "sickle_slash"));
                 victim.level().playSound(null, victim.blockPosition(), sound, SoundSource.NEUTRAL, 1, 1);
                 var credit = attacker instanceof net.minecraft.world.entity.player.Player ? attacker : null;
@@ -55,7 +63,7 @@ public final class SickleItem extends com.hp.thermalshockreforged.content.tools.
         super.appendHoverText(stack, context, display, tooltipAdder, flag);
         tooltipAdder.accept(Component.translatable("item." + ThermalShockReforged.MOD_ID + "." + id + ".description_0"));
         tooltipAdder.accept(Component.translatable("item." + ThermalShockReforged.MOD_ID + "." + id + ".description_1"));
-        if (id.equals("stratosilver_sickle")) tooltipAdder.accept(Component.translatable("item." + ThermalShockReforged.MOD_ID + "." + id + ".description_2"));
+        if (id.equals("stratosilver_sickle") || id.equals("sweetspice_sickle")) tooltipAdder.accept(Component.translatable("item." + ThermalShockReforged.MOD_ID + "." + id + ".description_2"));
     }
     private record SickleTier(int durability, float speed, String repair, float damage, int enchantmentValue) implements Tier {
         @Override public int getUses() { return durability; }

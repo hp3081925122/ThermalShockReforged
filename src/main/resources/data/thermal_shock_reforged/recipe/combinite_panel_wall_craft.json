@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "aaa"
+  ],
+  "key": {
+    "a": "thermal_shock_reforged:combinite_panel"
+  },
+  "result": {
+    "count": 3,
+    "id": "thermal_shock_reforged:combinite_panel_wall"
+  }
+}

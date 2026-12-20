@@ -35,7 +35,9 @@ public final class RecipeContent {
     public static final Kind<AssemblerRecipe> ASSEMBLER = kind("assembler", AssemblerRecipe.CODEC);
     public static final Kind<NpcTradeRecipe> NPC_TRADE = kind("npc_trade", NpcTradeRecipe.CODEC);
 
-    private static final List<Kind<?>> KINDS = List.of(TRANSMUTATION, EXTRACTION, CENTRIFUGE, LAPIDARY, ALTAR_CONVERSION, ASSEMBLER, NPC_TRADE);
+    public static final Kind<BiofusingRecipe> BIOFUSING = kind("biofusing_recipe_type", BiofusingRecipe.CODEC);
+
+    private static final List<Kind<?>> KINDS = List.of(TRANSMUTATION, EXTRACTION, CENTRIFUGE, LAPIDARY, ALTAR_CONVERSION, ASSEMBLER, NPC_TRADE, BIOFUSING);
     private static volatile RecipeMap clientRecipes = RecipeMap.EMPTY;
 
     private RecipeContent() { }

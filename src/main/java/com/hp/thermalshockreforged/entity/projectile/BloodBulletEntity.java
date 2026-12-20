@@ -2,7 +2,12 @@ package com.hp.thermalshockreforged.entity.projectile;
 
 import com.hp.thermalshockreforged.content.MaterialContent;
 import com.hp.thermalshockreforged.entity.cavebloomer.CavebloomerContent;
+import com.hp.thermalshockreforged.entity.sopel.HighDirectorSopelEntity;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -15,6 +20,13 @@ public final class BloodBulletEntity extends LegacyArrowEntity {
     public void setSkillKnockback(double value) { setImpactKnockback(value); }
     @Override protected int lifetimeTicks() { return 40; }
     @Override protected ItemStack projectileItem() { return new ItemStack(MaterialContent.items().get("gore_projectile").get()); }
+    @Override public void playerTouch(Player player) {
+        super.playerTouch(player);
+        if (!level().isClientSide() && !level().getEntitiesOfClass(HighDirectorSopelEntity.class,
+                AABB.ofSize(position(), 32, 32, 32), boss -> true).isEmpty()) {
+            player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 240, 1));
+        }
+    }
     @Override public void tick() {
         super.tick();
         if (level() instanceof net.minecraft.server.level.ServerLevel server) server.sendParticles(CavebloomerContent.RED_ORB.get(), getX(), getY(), getZ(), 1, .0001, .0001, .0001, 0);

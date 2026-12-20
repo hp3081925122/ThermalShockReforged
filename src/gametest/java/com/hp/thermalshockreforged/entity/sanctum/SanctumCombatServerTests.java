@@ -48,7 +48,7 @@ public final class SanctumCombatServerTests {
         owner.getRandom().setSeed(seedFor(0));
         owner.beginAttack(target);
         ValueInput data = save(h, owner);
-        h.assertTrue(owner.hasEffect(StatusContent.PARRYING) && owner.getEffect(StatusContent.PARRYING).getDuration() == 20 && owner.getEffect(StatusContent.PARRYING).getAmplifier() == 1, "The deterministic 42-percent parry branch must apply PARRYING for twenty ticks at amplifier one");
+        h.assertTrue(owner.hasEffect(StatusContent.PARRYING) && owner.getEffect(StatusContent.PARRYING).getDuration() == 20 && owner.getEffect(StatusContent.PARRYING).getAmplifier() == 7, "The deterministic 42-percent parry branch must apply PARRYING for twenty ticks at amplifier seven");
         h.assertTrue(data.getIntOr("ErrantCooldown", 0) == 45 && data.getIntOr("ErrantMovementLock", 0) == 30 && data.getIntOr("ErrantStrikeRemaining", 0) == 0, "Parry must start its forty-five-tick cooldown and thirty-tick movement lock without a strike task");
         h.succeed();
     }

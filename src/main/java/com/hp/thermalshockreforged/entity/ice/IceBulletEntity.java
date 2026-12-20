@@ -6,7 +6,6 @@ import com.hp.thermalshockreforged.entity.fauna.FaunaEntities;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTask;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
 import java.util.UUID;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
@@ -31,6 +30,12 @@ public final class IceBulletEntity extends AbstractArrow implements ItemSupplier
         setBaseDamage(Double.isFinite(damage) ? Math.max(0, damage) : 0);
         impactKnockback = Double.isFinite(knockback) ? Math.max(0, Math.min(2, knockback)) : 0;
         setSilent(true); setCritArrow(false);
+    }
+    public void configureServitor(LivingEntity source) {
+        configureUnowned(source.getUUID(), source.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        setOwner(source);
+        impactKnockback = .6;
+        ((com.hp.thermalshockreforged.mixin.ArrowPiercingAccess)(Object)this).thermalShockReforged$setPierceLevel((byte)5);
     }
     public void configureUnowned(UUID source, double damage) {
         caster = source;

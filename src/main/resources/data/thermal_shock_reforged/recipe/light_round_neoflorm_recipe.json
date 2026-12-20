@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "a",
+    "a",
+    "b"
+  ],
+  "key": {
+    "a": "thermal_shock_reforged:neoflorm_crystal",
+    "b": "minecraft:gunpowder"
+  },
+  "result": {
+    "count": 4,
+    "id": "thermal_shock_reforged:light_round"
+  }
+}

@@ -8,6 +8,10 @@ import net.minecraft.server.level.ServerPlayer;
 
 final class CameraCatalog {
     private static final List<Entry> ENTRIES = List.of(
+        new Entry(Set.of(id("butterbug")), "camera.thermal_shock_reforged.catalog.butterbug", false),
+        new Entry(Set.of(id("slickpede")), "camera.thermal_shock_reforged.catalog.slickpede", false),
+        new Entry(Set.of(id("mistake")), "camera.thermal_shock_reforged.catalog.mistake", false),
+        new Entry(Set.of(id("dormant_havenling"), id("havenling")), "camera.thermal_shock_reforged.catalog.havenling", false),
         new Entry(Set.of(id("maiden")), "camera.thermal_shock_reforged.catalog.maiden", false),
         new Entry(Set.of(id("probosker")), "camera.thermal_shock_reforged.catalog.probosker", false),
         new Entry(Set.of(id("snobol")), "camera.thermal_shock_reforged.catalog.snobol", false),
@@ -21,8 +25,9 @@ final class CameraCatalog {
         new Entry(Set.of(id("chilloo")), "camera.thermal_shock_reforged.catalog.chilloo", false),
         new Entry(Set.of(id("louse")), "camera.thermal_shock_reforged.catalog.louse", false),
         new Entry(Set.of(id("glastrekker"), id("armoured_glastrekker")), "camera.thermal_shock_reforged.catalog.glastrekker", false),
-        new Entry(Set.of(id("pixie")), "camera.thermal_shock_reforged.catalog.pixie", false),
+        new Entry(Set.of(id("pixie"), id("summoned_pixie")), "camera.thermal_shock_reforged.catalog.pixie", false),
         new Entry(Set.of(id("pillbud")), "camera.thermal_shock_reforged.catalog.pillbud", false),
+        new Entry(Set.of(id("flytrap")), "camera.thermal_shock_reforged.catalog.flytrap", false),
         new Entry(Set.of(id("gelshooter")), "camera.thermal_shock_reforged.catalog.gelshooter", false),
         new Entry(Set.of(id("tesla_reed")), "camera.thermal_shock_reforged.catalog.tesla_reed", false),
         new Entry(Set.of(id("gardenling")), "camera.thermal_shock_reforged.catalog.gardenling", false),
@@ -89,7 +94,7 @@ final class CameraCatalog {
         new Entry(Set.of(id("florist")), "camera.thermal_shock_reforged.catalog.florist", false),
         new Entry(Set.of(id("kofoni")), "camera.thermal_shock_reforged.catalog.kofoni", false),
         new Entry(Set.of(id("benzor")), "camera.thermal_shock_reforged.catalog.benzor", false),
-        new Entry(Set.of(id("concierge")), "camera.thermal_shock_reforged.catalog.concierge", false),
+        new Entry(Set.of(id("concierge"), id("concierge_shalespring")), "camera.thermal_shock_reforged.catalog.concierge", false),
         new Entry(Set.of(id("defector_machinist"), id("lab_machinist")), "camera.thermal_shock_reforged.catalog.defector_machinist", false),
         new Entry(Set.of(id("huntress"), id("huntress_boss")), "camera.thermal_shock_reforged.catalog.huntress", false),
         new Entry(Set.of(id("ly")), "camera.thermal_shock_reforged.catalog.ly", false),

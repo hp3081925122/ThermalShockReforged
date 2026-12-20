@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "misc",
+  "experience": 0,
+  "cookingtime": 100,
+  "ingredient": "thermal_shock_reforged:raw_slickpede",
+  "result": {
+    "id": "thermal_shock_reforged:cokked_sentrapede"
+  }
+}

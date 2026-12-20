@@ -20,7 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
+import com.hp.thermalshockreforged.content.MaterialContent;
 import net.minecraft.world.level.block.state.BlockState;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -33,17 +33,19 @@ public final class SentrariusEntity extends PathfinderMob implements GeoEntity {
     private int feeding;
     private boolean experiencePending;
     private UUID experienceAttacker;
-    public SentrariusEntity(EntityType<? extends SentrariusEntity> type, Level level) { super(type, level); xpReward = 3; }
+    public SentrariusEntity(EntityType<? extends SentrariusEntity> type, Level level) { super(type, level); xpReward = 3; setPersistenceRequired(); }
+    @Override public boolean removeWhenFarAway(double distance) { return false; }
     public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.TEMPT_RANGE, 10).add(Attributes.MAX_HEALTH, 20).add(Attributes.ARMOR, 8).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.MOVEMENT_SPEED, .15).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, .5).add(Attributes.STEP_HEIGHT, 1); }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "sentariusmouth"); }
     public String texture() { return entityData.get(TEXTURE); }
     public void setTexture(String texture) { entityData.set(TEXTURE, texture); }
-    @Override protected void registerGoals() { goalSelector.addGoal(1, new TemptGoal(this, 1, Ingredient.of(Items.BONE), false)); goalSelector.addGoal(2, new TemptGoal(this, 1, Ingredient.of(Blocks.BONE_BLOCK.asItem()), false)); goalSelector.addGoal(3, new FollowMobGoal(this, 1, 10, 5)); goalSelector.addGoal(4, new RandomStrollGoal(this, 1)); goalSelector.addGoal(5, new PanicGoal(this, 1.2)); goalSelector.addGoal(6, new FloatGoal(this)); }
+    @Override protected void registerGoals() { goalSelector.addGoal(1, new TemptGoal(this, 1, Ingredient.of(MaterialContent.items().get("starfruit_item").get()), false)); goalSelector.addGoal(2, new TemptGoal(this, 1, Ingredient.of(MaterialContent.items().get("lunalemon_item").get()), false)); goalSelector.addGoal(3, new FollowMobGoal(this, 1, 10, 5)); goalSelector.addGoal(4, new RandomStrollGoal(this, 1)); goalSelector.addGoal(5, new PanicGoal(this, 1.2)); goalSelector.addGoal(6, new FloatGoal(this)); }
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         var parent = super.mobInteract(player, hand);
         if (parent.consumesAction() || !isAlive() || isRemoved()) return parent;
         var held = player.getItemInHand(hand);
-        if (feeding != 0 || !held.is(Items.BONE)) return parent;
+        if (feeding != 0 || !held.is(MaterialContent.items().get("starfruit_item").get())
+                && !held.is(MaterialContent.items().get("lunalemon_item").get())) return parent;
         if (!level().isClientSide()) {
             feeding = 30;
             if (!player.getAbilities().instabuild) held.shrink(1);

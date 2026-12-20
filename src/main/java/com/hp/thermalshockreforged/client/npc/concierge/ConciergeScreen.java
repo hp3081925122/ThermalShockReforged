@@ -2,7 +2,6 @@ package com.hp.thermalshockreforged.client.npc.concierge;
 
 import com.hp.thermalshockreforged.client.dialogue.DialogueText;
 import com.hp.thermalshockreforged.content.npc.concierge.*;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -17,7 +16,9 @@ import net.minecraft.world.entity.player.Inventory;
 
 public final class ConciergeScreen extends AbstractContainerScreen<ConciergeMenu> {
     private final Clock clock;
-    private ImageButton vilebath;
+    private ImageButton vilebath, bonus;
+    private int previousTrades;
+    private int spiceSoundTicks, levelSoundTicks;
     public ConciergeScreen(ConciergeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, menu.page.width, menu.page.height);
         clock = Minecraft.getInstance().screen instanceof ConciergeScreen previous && previous.menu.npcUuid.equals(menu.npcUuid) ? previous.clock : new Clock();
@@ -30,11 +31,29 @@ public final class ConciergeScreen extends AbstractContainerScreen<ConciergeMenu
         super.init();
         for (var button : menu.page.buttons) {
             var widget = addRenderableWidget(new ImageButton(button));
+            if (menu.page == ConciergePage.MAIN && button.action() == 3) { bonus = widget; widget.visible = menu.bonusAllowed(); }
             if (menu.page == ConciergePage.INFO && button.action() == 3) { vilebath = widget; widget.visible = menu.vilebathAllowed(); }
         }
     }
     @Override protected void containerTick() {
         if (menu.page.trade == null) clock.frame = clock.frame > 12 ? 0 : clock.frame + 1;
+        if (bonus != null) bonus.visible = menu.bonusAllowed();
+        if (menu.page.trade != null && menu.transactionCount() != previousTrades) {
+            previousTrades = menu.transactionCount();
+            purchaseSound(ConciergeContent.id("npcbuy"), 1, 1);
+            var recipe = com.hp.thermalshockreforged.content.recipe.NpcTradeRecipe.get(minecraft.level, menu.page.trade);
+            if (recipe != null && (menu.page.bonus() || menu.page == ConciergePage.BIOFUSER || menu.page == ConciergePage.BIOSAMPLER)) {
+                int spice = recipe.cost(BuiltInRegistries.ITEM.getValue(ConciergeContent.id("adamantine_spice")));
+                spiceSoundTicks = spice > 1 ? Math.min(120, spice * 2) : 0;
+                levelSoundTicks = Math.min(120, recipe.levels() * 2);
+            }
+        }
+        if (spiceSoundTicks > 0 && spiceSoundTicks-- % 2 == 0) purchaseSound(Identifier.withDefaultNamespace("block.dispenser.fail"), .5F, 5);
+        if (levelSoundTicks > 0 && levelSoundTicks-- % 2 == 0) purchaseSound(Identifier.withDefaultNamespace("entity.experience_orb.pickup"), .5F, 5);
+    }
+    private void purchaseSound(Identifier id, float volume, float pitch) {
+        var level = Minecraft.getInstance().level;
+        if (level != null) level.playLocalSound(menu.anchor.getX(), menu.anchor.getY(), menu.anchor.getZ(), BuiltInRegistries.SOUND_EVENT.getValue(id), SoundSource.NEUTRAL, volume, pitch, false);
         if (vilebath != null) vilebath.visible = menu.vilebathAllowed();
     }
     @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
@@ -42,9 +61,9 @@ public final class ConciergeScreen extends AbstractContainerScreen<ConciergeMenu
         if (menu.page == ConciergePage.ERRAND_3 && mouseX >= leftPos + 229 && mouseX <= leftPos + 253 && mouseY >= topPos + 25 && mouseY <= topPos + 49) graphics.setTooltipForNextFrame(font, Component.translatable("gui.thermal_shock_reforged.conc_errand_1_epl_3.tooltip_primordial_blood"), mouseX, mouseY);
     }
     @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        
+
         for (var image : menu.page.images) if (!com.hp.thermalshockreforged.client.npc.NpcIcons.draw(graphics, image.texture(), leftPos + image.x(), topPos + image.y(), image.width(), image.height())) graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture(image.texture()), leftPos + image.x(), topPos + image.y(), 0, image.animated() ? Mth.clamp(clock.frame * 128, 0, 1408) : 0, image.width(), image.height(), image.textureWidth(), image.textureHeight());
-        
+
     }
     @Override protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (menu.page == ConciergePage.MAIN) DialogueText.draw(graphics, font, Component.translatable("gui.thermal_shock_reforged.concierge.intro_" + (menu.intro == 1 ? "1" : menu.intro == 2 ? "2" : "fallback")), 9, 112, -1, imageWidth, 0);
@@ -60,7 +79,7 @@ public final class ConciergeScreen extends AbstractContainerScreen<ConciergeMenu
         }
         @Override public void onPress(net.minecraft.client.input.InputWithModifiers input) { if (action >= 0 && minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action); }
         @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), 0, isHoveredOrFocused() ? height : 0, width, height, width, height * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, texture, getX(), getY(), width, height, isHoveredOrFocused()); 
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), 0, isHoveredOrFocused() ? height : 0, width, height, width, height * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, texture, getX(), getY(), width, height, isHoveredOrFocused());
         }
         @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
     }

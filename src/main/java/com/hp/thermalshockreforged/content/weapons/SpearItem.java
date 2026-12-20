@@ -81,18 +81,23 @@ public final class SpearItem extends Item implements GeoItem {
             player.hurtMarked = true;
             player.addEffect(new MobEffectInstance(AuraContent.DAMAGING_AURA, 17, kind.halberd() ? 3 : 2, true, false));
             level.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 1, 1);
-            SpeleothemSoundEntity.submit((net.minecraft.server.level.ServerLevel) level, player.getX(), player.getY(), player.getZ(), 26, 55);
+            SpeleothemSoundEntity.submit((net.minecraft.server.level.ServerLevel) level, player.getX(), player.getY(), player.getZ(), 26, 29);
         }
         if (level instanceof net.minecraft.server.level.ServerLevel server) triggerAnim(player, GeoItem.getOrAssignId(stack, server), "procedure", "1");
         return InteractionResult.SUCCESS;
     }
     @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder, InteractionHand hand) {
+        if (kind == Kind.SPELEOTHEM && wielder instanceof Player player) {
+            if (player.getCooldowns().isOnCooldown(stack)) return false;
+            player.getCooldowns().addCooldown(stack, 35);
+        }
         if (!wielder.level().isClientSide()) {
             wielder.level().playSound(null, wielder.blockPosition(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 1, kind.halberd() ? 1 : 3);
             if (kind == Kind.HI_VOLT) {
                 wielder.level().playSound(null, wielder.blockPosition(), net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "galvanitehurt")), SoundSource.NEUTRAL, .5F, 8);
                 HiVoltPulseEntity.submit((net.minecraft.server.level.ServerLevel) wielder.level(), wielder, false);
             } else if (kind.halberd()) SpeleothemSoundEntity.submitSingle((net.minecraft.server.level.ServerLevel) wielder.level(), wielder.getX(), wielder.getY(), wielder.getZ(), 20, .7F, 3);
+            else if (kind == Kind.SPELEOTHEM) SpeleothemSoundEntity.follow((net.minecraft.server.level.ServerLevel) wielder.level(), wielder, kind.first, kind.last);
             else SpeleothemSoundEntity.submit((net.minecraft.server.level.ServerLevel) wielder.level(), wielder.getX(), wielder.getY(), wielder.getZ(), kind.first, kind.last);
         }
         if (wielder.level() instanceof net.minecraft.server.level.ServerLevel server) triggerAnim(wielder, GeoItem.getOrAssignId(stack, server), "procedure", kind.halberd() && wielder.getRandom().nextBoolean() ? "2" : "1");
@@ -114,7 +119,9 @@ public final class SpearItem extends Item implements GeoItem {
     @Override public void inventoryTick(ItemStack stack, net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.Entity entity, net.minecraft.world.entity.EquipmentSlot slot) {
         super.inventoryTick(stack, level, entity, slot);
         if (slot == net.minecraft.world.entity.EquipmentSlot.MAINHAND && entity instanceof LivingEntity living && !level.isClientSide()) {
-            HeldWeaponState.refreshReach(living, kind.reach);
+            if (kind == Kind.SPELEOTHEM && living instanceof Player player && player.getCooldowns().isOnCooldown(stack)) {
+                HeldWeaponState.refreshNoMelee(living, 3, 20);
+            } else HeldWeaponState.refreshReach(living, kind.reach);
         }
         if (level instanceof net.minecraft.server.level.ServerLevel server) GeoItem.getOrAssignId(stack, server);
     }

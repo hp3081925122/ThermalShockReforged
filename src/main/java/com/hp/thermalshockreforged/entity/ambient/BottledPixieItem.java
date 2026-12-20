@@ -9,6 +9,9 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 
 public final class BottledPixieItem extends Item {
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display, java.util.function.Consumer<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+        lines.accept(net.minecraft.network.chat.Component.translatable("item.thermal_shock_reforged.bottled_pixie.description_0"));
+    }
     public BottledPixieItem() { super(com.hp.thermalshockreforged.ModRegistration.item().stacksTo(16)); }
     @Override
     public ItemUseAnimation getUseAnimation(ItemStack stack) { return ItemUseAnimation.BOW; }

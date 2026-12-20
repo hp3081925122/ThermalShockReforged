@@ -41,6 +41,9 @@
     "thermal_shock_reforged:ferrum_plating_slab",
     "thermal_shock_reforged:kyaneos_slab",
     "thermal_shock_reforged:muck_brick_slab",
-    "thermal_shock_reforged:dark_frostrock_slab"
+    "thermal_shock_reforged:dark_frostrock_slab",
+    "thermal_shock_reforged:combinite_panel_slab",
+    "thermal_shock_reforged:combinite_slab",
+    "thermal_shock_reforged:really_big_albumen"
   ]
 }

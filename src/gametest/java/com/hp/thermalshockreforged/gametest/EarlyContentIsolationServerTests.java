@@ -34,7 +34,7 @@ public final class EarlyContentIsolationServerTests {
         TsrGameTests.add("history_early_content_isolation_server_tests_shale_pot_player_break_uses_the_original_two_point_five_percent_spawn_chance", EarlyContentIsolationServerTests::shalePotPlayerBreakUsesTheOriginalTwoPointFivePercentSpawnChance, 40, "supernova_server");
         TsrGameTests.add("history_early_content_isolation_server_tests_shale_pot_explosion_does_not_use_player_break_spawn_hook", EarlyContentIsolationServerTests::shalePotExplosionDoesNotUsePlayerBreakSpawnHook, 50, "supernova_server");
         TsrGameTests.add("history_early_content_isolation_server_tests_pesticide_completion_consumes_one_survival_item_and_starts_cooldown", EarlyContentIsolationServerTests::pesticideCompletionConsumesOneSurvivalItemAndStartsCooldown, 40, "supernova_server");
-        TsrGameTests.add("history_early_content_isolation_server_tests_pesticide_completion_retains_original_creative_consumption", EarlyContentIsolationServerTests::pesticideCompletionRetainsOriginalCreativeConsumption, 40, "supernova_server");
+        TsrGameTests.add("history_early_content_isolation_server_tests_pesticide_completion_preserves_creative_stack", EarlyContentIsolationServerTests::pesticideCompletionPreservesCreativeStack, 40, "supernova_server");
         TsrGameTests.add("history_early_content_isolation_server_tests_uncompleted_pesticide_use_has_no_consumption_or_cooldown", EarlyContentIsolationServerTests::uncompletedPesticideUseHasNoConsumptionOrCooldown, 40, "supernova_server");
         TsrGameTests.add("history_early_content_isolation_server_tests_pesticide_completion_consumes_the_using_offhand_stack", EarlyContentIsolationServerTests::pesticideCompletionConsumesTheUsingOffhandStack, 40, "supernova_server");
         TsrGameTests.add("history_early_content_isolation_server_tests_rejected_non_player_pesticide_use_does_not_consume_or_cool_down", EarlyContentIsolationServerTests::rejectedNonPlayerPesticideUseDoesNotConsumeOrCoolDown, 40, "supernova_server");
@@ -231,14 +231,14 @@ public final class EarlyContentIsolationServerTests {
         helper.assertTrue(!player.getCooldowns().isOnCooldown(stack), "Pesticide cooldown must expire at tick eighty");
         helper.succeed();
     }
-    public static void pesticideCompletionRetainsOriginalCreativeConsumption(GameTestHelper helper) {
+    public static void pesticideCompletionPreservesCreativeStack(GameTestHelper helper) {
         var player = helper.makeMockPlayer(GameType.CREATIVE);
         player.getAbilities().instabuild = true;
         var item = UtilityContent.PESTICIDE.get();
         var stack = new ItemStack(item, 2);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         item.finishUsingItem(stack, helper.getLevel(), player);
-        helper.assertTrue(stack.getCount() == 1 && player.getMainHandItem().getCount() == 1, "Creative completion must preserve the original one-item consumption behavior");
+        helper.assertTrue(stack.getCount() == 2 && player.getMainHandItem().getCount() == 2 && player.getCooldowns().isOnCooldown(stack), "Creative pesticide use must start cooldown without consuming the stack");
         helper.succeed();
     }
     public static void uncompletedPesticideUseHasNoConsumptionOrCooldown(GameTestHelper helper) {

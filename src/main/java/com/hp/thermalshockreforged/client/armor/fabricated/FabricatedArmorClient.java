@@ -6,6 +6,7 @@ import com.geckolib.renderer.base.BoneSnapshots;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
 
+import com.hp.thermalshockreforged.content.armor.ArmorContent;
 import com.hp.thermalshockreforged.content.armor.fabricated.FabricatedArmorContent;
 import com.hp.thermalshockreforged.content.armor.fabricated.FabricatedArmorItem;
 import com.hp.thermalshockreforged.content.armor.fabricated.FabricatedArmorPayloads;
@@ -43,13 +44,31 @@ public final class FabricatedArmorClient {
             wasDown = down;
             Minecraft client = Minecraft.getInstance();
             if (pressed && client.screen == null && client.player != null && client.getConnection() != null
-                    && client.player.isSprinting() && client.player.getItemBySlot(EquipmentSlot.FEET).is(FabricatedArmorContent.PROPULSION_BOOTS.get())) {
+                    && client.player.isSprinting() && (client.player.getItemBySlot(EquipmentSlot.FEET).is(FabricatedArmorContent.PROPULSION_BOOTS.get())
+                    || client.player.getItemBySlot(EquipmentSlot.HEAD).is(ArmorContent.SCOUT_HELMET.get()))) {
                 ClientPacketDistributor.sendToServer(FabricatedArmorPayloads.Launch.INSTANCE);
             }
         }
     };
 
-    public static void keys(RegisterKeyMappingsEvent event) { event.register(LAUNCH); }
+    private static final KeyMapping JUMP = new KeyMapping("key.thermal_shock_reforged.goopack_ability", 32, KeyMapping.Category.MOVEMENT) {
+        private boolean wasDown;
+        @Override public void setDown(boolean down) {
+            super.setDown(down);
+            boolean pressed = down && !wasDown;
+            wasDown = down;
+            Minecraft client = Minecraft.getInstance();
+            if (pressed && client.screen == null && client.player != null && client.getConnection() != null
+                    && client.player.getItemBySlot(EquipmentSlot.CHEST).is(ArmorContent.GOOPACK.get())) {
+                ClientPacketDistributor.sendToServer(FabricatedArmorPayloads.Jump.INSTANCE);
+            }
+        }
+    };
+
+    public static void keys(RegisterKeyMappingsEvent event) {
+        event.register(LAUNCH);
+        event.register(JUMP);
+    }
 
     public static void extensions(RegisterClientExtensionsEvent event) {
         var provider = TsrRenderProvider.armor(Renderer::new);
@@ -80,6 +99,7 @@ public final class FabricatedArmorClient {
     private static void tick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
         LAUNCH.consumeClick();
+        JUMP.consumeClick();
         prepareLevel(client.level);
         if (client.level == null || client.isPaused()) return;
         for (var item : FabricatedArmorContent.ALL) item.get().pruneInstances(client.level);

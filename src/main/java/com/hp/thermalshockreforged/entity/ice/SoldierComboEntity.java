@@ -72,7 +72,7 @@ public final class SoldierComboEntity extends Entity implements ServerEndTickTas
             sound(level, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 2); strike(level, .6);
         } else if (committed == 1) {
             sound(level, SoundEvents.SHIELD_BLOCK.value(), 1, 1);
-            if (owner != null) owner.addEffect(new MobEffectInstance(StatusContent.PARRYING, 6, 0));
+            if (owner != null) owner.addEffect(new MobEffectInstance(StatusContent.PARRYING, 6, 9));
         } else {
             sound(level, custom("magnet_bow_25"), 1, 1); sound(level, custom("propulsionbootsactivate"), .5F, 1);
             strike(level, .3);

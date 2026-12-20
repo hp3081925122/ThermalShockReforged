@@ -34,7 +34,7 @@ public final class ControlInfectionParryServerTests {
         TsrGameTests.add("history_control_infection_parry_server_tests_milk_removal_schedules_one_bounded_task_per_patient_tick", ControlInfectionParryServerTests::milkRemovalSchedulesOneBoundedTaskPerPatientTick, 100, "supernova_server");
         TsrGameTests.add("history_control_infection_parry_server_tests_purified_patient_suppresses_the_real_infection_removal_task", ControlInfectionParryServerTests::purifiedPatientSuppressesTheRealInfectionRemovalTask, 100, "supernova_server");
         TsrGameTests.add("history_control_infection_parry_server_tests_npc_infection_recovery_waits_twenty_ticks_then_bursts_once", ControlInfectionParryServerTests::npcInfectionRecoveryWaitsTwentyTicksThenBurstsOnce, 40, "supernova_server");
-        TsrGameTests.add("history_control_infection_parry_server_tests_knights_edge_uses_difficulty_window_and_one_hundred_tick_cooldown", ControlInfectionParryServerTests::knightsEdgeUsesDifficultyWindowAndOneHundredTickCooldown, 100, "supernova_server");
+        TsrGameTests.add("history_control_infection_parry_server_tests_knights_edge_uses_difficulty_window_and_thirty_tick_cooldown", ControlInfectionParryServerTests::knightsEdgeUsesDifficultyWindowAndThirtyTickCooldown, 100, "supernova_server");
         TsrGameTests.add("history_control_infection_parry_server_tests_living_parry_consumes_once_charges_the_sword_and_respects_stun_radius", ControlInfectionParryServerTests::livingParryConsumesOnceChargesTheSwordAndRespectsStunRadius, 100, "supernova_server");
         TsrGameTests.add("history_control_infection_parry_server_tests_player_parry_mixin_and_full_resistance_suppress_recoil_without_a_free_sword_charge", ControlInfectionParryServerTests::playerParryMixinAndFullResistanceSuppressRecoilWithoutAFreeSwordCharge, 100, "supernova_server");
     }
@@ -65,12 +65,17 @@ public final class ControlInfectionParryServerTests {
         Cow cow = cow(helper, 5, 8);
         cow.addEffect(new MobEffectInstance(StatusContent.STUNNED, 200, 0));
         cow.addEffect(new MobEffectInstance(StatusContent.TREMORS, 200, 0));
+        var vulner = com.hp.thermalshockreforged.entity.sopel.SopelEntityContent.VULNER;
+        cow.addEffect(new MobEffectInstance(vulner, 200, 0));
+        cow.addEffect(new MobEffectInstance(StatusContent.COOLDOWN, 200, 0));
         var milk = Items.MILK_BUCKET.getDefaultInstance();
         milk.get(DataComponents.CONSUMABLE).onConsume(helper.getLevel(), cow, milk);
         var honey = Items.HONEY_BOTTLE.getDefaultInstance();
         honey.get(DataComponents.CONSUMABLE).onConsume(helper.getLevel(), cow, honey);
         helper.assertTrue(cow.hasEffect(StatusContent.STUNNED) && cow.hasEffect(StatusContent.TREMORS), "Milk and honey must not cure either control effect");
+        helper.assertTrue(cow.hasEffect(StatusContent.COOLDOWN) && cow.hasEffect(vulner), "Milk and honey must not remove cooldown or vulnerability");
         DeathProtection.TOTEM_OF_UNDYING.applyEffects(Items.TOTEM_OF_UNDYING.getDefaultInstance(), cow);
+        helper.assertTrue(cow.hasEffect(StatusContent.COOLDOWN) && cow.hasEffect(vulner), "Totem must not remove cooldown or vulnerability");
         helper.assertTrue(!cow.hasEffect(StatusContent.STUNNED) && !cow.hasEffect(StatusContent.TREMORS), "Totem must cure both control effects");
         helper.succeed();
     }
@@ -138,22 +143,23 @@ public final class ControlInfectionParryServerTests {
         });
     }
 
-    public static void knightsEdgeUsesDifficultyWindowAndOneHundredTickCooldown(GameTestHelper helper) {
+    public static void knightsEdgeUsesDifficultyWindowAndThirtyTickCooldown(GameTestHelper helper) {
         ServerPlayer player = PlayerInteractionTests.player(helper, GameType.SURVIVAL, 5, 3, 8);
         var item = WeaponContent.KNIGHTS_EDGE.get();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
         player.setDeltaMovement(.3, .2, .1);
         item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         int expected = switch (helper.getLevel().getDifficulty()) { case NORMAL -> 18; case HARD -> 12; default -> 25; };
-        helper.assertTrue(player.getEffect(StatusContent.PARRYING).getDuration() == expected && player.getCooldowns().isOnCooldown(player.getMainHandItem()) && player.getDeltaMovement().equals(Vec3.ZERO), "Knight's Edge must stop motion and open the original difficulty-dependent parry window");
+        int amplifier = switch (helper.getLevel().getDifficulty()) { case NORMAL -> 8; case HARD -> 7; default -> 9; };
+        helper.assertTrue(player.getEffect(StatusContent.PARRYING).getDuration() == expected && player.getEffect(StatusContent.PARRYING).getAmplifier() == amplifier && player.getCooldowns().isOnCooldown(player.getMainHandItem()) && player.getDeltaMovement().equals(Vec3.ZERO), "Knight's Edge must stop motion and open the original difficulty-dependent parry window");
         player.removeEffect(StatusContent.PARRYING);
         player.setDeltaMovement(.3, .2, .1);
-        for (int tick = 0; tick < 99; tick++) player.getCooldowns().tick();
+        for (int tick = 0; tick < 29; tick++) player.getCooldowns().tick();
         item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(!player.hasEffect(StatusContent.PARRYING) && player.getCooldowns().isOnCooldown(player.getMainHandItem()) && player.getDeltaMovement().distanceTo(new Vec3(.3, .2, .1)) < 1.0E-8, "Cooldown retries must not reopen parry or stop movement on tick ninety-nine");
+        helper.assertTrue(!player.hasEffect(StatusContent.PARRYING) && player.getCooldowns().isOnCooldown(player.getMainHandItem()) && player.getDeltaMovement().distanceTo(new Vec3(.3, .2, .1)) < 1.0E-8, "Cooldown retries must not reopen parry or stop movement on tick twenty-nine");
         player.getCooldowns().tick();
         item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(player.hasEffect(StatusContent.PARRYING) && player.getCooldowns().isOnCooldown(player.getMainHandItem()), "The hundredth cooldown tick must permit the next legal parry");
+        helper.assertTrue(player.hasEffect(StatusContent.PARRYING) && player.getCooldowns().isOnCooldown(player.getMainHandItem()), "The thirtieth cooldown tick must permit the next legal parry");
         PlayerInteractionTests.release(helper, player);
         helper.succeed();
     }
@@ -168,7 +174,7 @@ public final class ControlInfectionParryServerTests {
         patient.setXRot(0);
         patient.setDeltaMovement(Vec3.ZERO);
         patient.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 1);
-        helper.assertTrue(!patient.hasEffect(StatusContent.PARRYING) && patient.getEffect(StatusContent.KNIGHTS_EDGE_CHARGE).getDuration() == 40 && patient.getEffect(MobEffects.REGENERATION).getDuration() == 20 && patient.getEffect(MobEffects.REGENERATION).getAmplifier() == 9 && patient.getEffect(MobEffects.SLOWNESS).getAmplifier() == 1, "The real damage path must consume parry and apply the original charged-sword aftermath");
+        helper.assertTrue(!patient.hasEffect(StatusContent.PARRYING) && patient.getEffect(StatusContent.KNIGHTS_EDGE_CHARGE).getDuration() == 40 && patient.getEffect(MobEffects.REGENERATION).getDuration() == 20 && patient.getEffect(MobEffects.REGENERATION).getAmplifier() == 0 && patient.getEffect(MobEffects.SLOWNESS).getAmplifier() == 1, "The real damage path must consume parry and apply the original charged-sword aftermath");
         helper.assertTrue(nearby.getEffect(StatusContent.STUNNED).getDuration() == 20 && nearby.getEffect(StatusContent.STUNNED).getAmplifier() == 9 && !outside.hasEffect(StatusContent.STUNNED) && !patient.hasEffect(StatusContent.STUNNED), "The parry stun must affect only other nearby living entities");
         helper.assertTrue(patient.getDeltaMovement().distanceTo(new Vec3(0, 0, -.6)) < 1.0E-6, "Zero-resistance parry recoil must retain its bounded original magnitude");
         patient.removeEffect(StatusContent.KNIGHTS_EDGE_CHARGE);

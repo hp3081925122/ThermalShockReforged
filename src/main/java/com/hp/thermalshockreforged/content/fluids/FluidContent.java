@@ -44,7 +44,7 @@ public final class FluidContent {
     private static BaseFlowingFluid.Properties flowProperties(boolean springelatin) {
         return new BaseFlowingFluid.Properties(springelatin ? SPRINGELATIN_TYPE : BLOOD_TYPE,
                 springelatin ? SPRINGELATIN : BLOOD, springelatin ? FLOWING_SPRINGELATIN : FLOWING_BLOOD)
-                .slopeFindDistance(4).levelDecreasePerBlock(2).explosionResistance(100).tickRate(springelatin ? 5 : 15)
+                .slopeFindDistance(4).levelDecreasePerBlock(2).explosionResistance(100).tickRate(springelatin ? 40 : 15)
                 .bucket(springelatin ? SPRINGELATIN_BUCKET : BLOOD_BUCKET).block(springelatin ? SPRINGELATIN_BLOCK : BLOOD_BLOCK);
     }
     private static BlockBehaviour.Properties blockProperties() {

@@ -58,8 +58,8 @@ public final class PurifierPulseEntity extends Entity implements ServerEndTickTa
     }
     private boolean valid(ServerLevel level) { return armed && dimension.equals(level.dimension().identifier().toString()); }
     private boolean areaLoaded(ServerLevel level) {
-        for (int x = (anchor.getX() - 15) >> 4; x <= (anchor.getX() + 15) >> 4; x++)
-            for (int z = (anchor.getZ() - 15) >> 4; z <= (anchor.getZ() + 15) >> 4; z++)
+        for (int x = (anchor.getX() - 11) >> 4; x <= (anchor.getX() + 11) >> 4; x++)
+            for (int z = (anchor.getZ() - 11) >> 4; z <= (anchor.getZ() + 11) >> 4; z++)
                 if (!level.hasChunk(x, z)) return false;
         return true;
     }
@@ -83,13 +83,13 @@ public final class PurifierPulseEntity extends Entity implements ServerEndTickTa
         Set<Block> bodies = Set.of(NativeDecorContent.SPIRE_BASE.get(), GeoDecorContent.block(GeoDecorKind.SPIRE_BLOSSOM), MaterialContent.blocks().get("thin_spire_bulb").get(), MaterialContent.blocks().get("spire_bulb").get());
         Set<Block> stems = Set.of(MaterialContent.blocks().get("spire_stem").get(), MaterialContent.blocks().get("spire_tendrils").get(), GrowthContent.SPIRE_BLOSSOM_STEM.get(), GrowthContent.SPIRE_BLOOM_RUBICON.get());
         int changed = 0;
-        for (int y = -15; y <= 15; y++) for (int x = -15; x <= 15; x++) for (int z = -15; z <= 15; z++) {
-            if (x * x / 225.0 + y * y / 225.0 + z * z / 225.0 > 1) continue;
+        for (int y = -11; y <= 11; y++) for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++) {
+            if (x * x / 121.0 + y * y / 121.0 + z * z / 121.0 > 1) continue;
             BlockPos pos = anchor.offset(x, y, z);
             BlockState state = level.getBlockState(pos);
             if (state.is(permafrost) || state.is(NativeDecorContent.SNOWY_PERMAFROST.get())) changed += replace(level, pos, soapstone);
-            if (level.getBlockState(pos).is(TerrainContent.GRASSY_SHALE.get()) && random.nextDouble() < .6) changed += replace(level, pos, NativeDecorContent.PURIFIED_GRASSY_SHALE.get());
-            if (level.getBlockState(pos).is(TerrainContent.SNOWY_SHALE.get()) && random.nextDouble() < .6) changed += replace(level, pos, TerrainContent.GRASSY_SHALE.get());
+            if (level.getBlockState(pos).is(TerrainContent.GRASSY_SHALE.get()) && random.nextDouble() < .8) changed += replace(level, pos, NativeDecorContent.PURIFIED_GRASSY_SHALE.get());
+            if (level.getBlockState(pos).is(TerrainContent.SNOWY_SHALE.get()) && random.nextDouble() < .8) changed += replace(level, pos, TerrainContent.GRASSY_SHALE.get());
             if (level.getBlockState(pos).is(TerrainContent.LOQUE_GRASS.get())) changed += replace(level, pos, PlantContent.PURIFIED_LOQUE_GRASS.get());
             if (level.getBlockState(pos).is(TerrainContent.LOQUE_LEAVES.get()) && random.nextDouble() < .6) changed += replace(level, pos, TerrainContent.PURIFIED_LOQUE_LEAVES.get());
             if (bodies.contains(level.getBlockState(pos).getBlock()) && random.nextDouble() < .6) changed += replace(level, pos, cobbledShale);

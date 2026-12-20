@@ -98,15 +98,19 @@ public final class BenzorServerBehaviorTests {
     }
     public static void deathRemovesBenzorAfterTwentyTicksWithoutExperience(GameTestHelper helper) {
         BenzorEntity benzor = helper.spawnWithNoFreeWill(BenzorContent.BENZOR.get(), 1, 2, 2);
-        var fatalSource = helper.getLevel().damageSources().genericKill();
+        var sources = helper.getLevel().damageSources();
+        float initialHealth = benzor.getHealth();
+        helper.assertTrue(!benzor.hurtServer(helper.getLevel(), sources.generic(), 1000) && benzor.getHealth() == initialHealth,
+                "普通致命伤害仍须受到角色保护");
+        var fatalSource = sources.genericKill();
+        helper.assertTrue(fatalSource.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY), "强制击杀必须带有绕过无敌标签");
         boolean fatalDamageAccepted = benzor.hurtServer(helper.getLevel(), fatalSource, 1000);
         ThermalShockReforged.LOGGER.debug("Benzor fatal character protection probe: accepted={}, health={}", fatalDamageAccepted, benzor.getHealth());
-        helper.assertTrue(!fatalDamageAccepted && benzor.getHealth() == benzor.getMaxHealth(), "Global character protection must also reject generic fatal damage");
-        benzor.setHealth(0);
-        benzor.die(fatalSource);
+        helper.assertTrue(fatalDamageAccepted && benzor.isDeadOrDying() && benzor.getHealth() == 0,
+                "绕过无敌的强制击杀应直接进入死亡流程");
         helper.runAfterDelay(19, () -> helper.assertTrue(!benzor.isRemoved(), "Benzor must remain during its 20-tick death period"));
         helper.runAfterDelay(20, () -> {
-            helper.assertTrue(benzor.isRemoved(), "Benzor must be removed after its 20-tick death period");
+            helper.assertTrue(benzor.isRemoved() && benzor.getRemovalReason() == Entity.RemovalReason.KILLED && benzor.deathTime == 20, "Benzor 应在第 20 刻因死亡移除");
             AABB area = new AABB(benzor.blockPosition()).inflate(4);
             helper.assertTrue(helper.getLevel().getEntitiesOfClass(ExperienceOrb.class, area).isEmpty(), "Benzor must not drop experience");
             helper.succeed();

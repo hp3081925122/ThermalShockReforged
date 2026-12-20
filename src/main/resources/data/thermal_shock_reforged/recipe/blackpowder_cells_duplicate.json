@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "aba",
+    "aaa"
+  ],
+  "key": {
+    "a": "thermal_shock_reforged:rotten_cells",
+    "b": "thermal_shock_reforged:blackpowder_spice"
+  },
+  "result": {
+    "count": 9,
+    "id": "thermal_shock_reforged:blackpowder_spice"
+  }
+}

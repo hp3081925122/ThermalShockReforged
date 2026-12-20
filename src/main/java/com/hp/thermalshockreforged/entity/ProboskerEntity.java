@@ -50,8 +50,11 @@ public final class ProboskerEntity extends TamableAnimal implements GeoEntity {
 
     public ProboskerEntity(EntityType<? extends ProboskerEntity> type, Level level) {
         super(type, level);
+        setPersistenceRequired();
         xpReward = 1;
     }
+
+    @Override public boolean removeWhenFarAway(double distance) { return false; }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.TEMPT_RANGE, 10).add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.MAX_HEALTH, 32)

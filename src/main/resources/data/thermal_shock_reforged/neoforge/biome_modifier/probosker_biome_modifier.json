@@ -7,7 +7,7 @@
   ],
   "spawners": {
     "type": "thermal_shock_reforged:probosker",
-    "weight": 75,
+    "weight": 20,
     "minCount": 1,
     "maxCount": 1
   }

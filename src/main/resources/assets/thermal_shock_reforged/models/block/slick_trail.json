@@ -1,0 +1,9 @@
+{
+  "parent": "thermal_shock_reforged:custom/slick_trail",
+  "textures": {
+    "all": "thermal_shock_reforged:block/slick_trail",
+    "particle": "thermal_shock_reforged:block/slick_trail",
+    "0": "thermal_shock_reforged:block/slick_trail"
+  },
+  "render_type": "translucent"
+}

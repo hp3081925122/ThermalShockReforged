@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.client.npc.florist;
 import com.hp.thermalshockreforged.client.dialogue.DialogueText;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.npc.florist.*;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -44,11 +44,11 @@ public final class FloristScreen extends AbstractContainerScreen<FloristMenu> {
     @Override protected void containerTick() { if (menu.page.trade == null) clock.frame = clock.frame > 12 ? 0 : clock.frame + 1; }
     @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (concierge != null) concierge.visible = menu.conciergeAllowed();
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);  if (menu.getCarried().isEmpty() && hoveredSlot == null) com.hp.thermalshockreforged.client.npc.NpcIcons.tooltip(graphics, font, menu.page.icon, leftPos + 47, topPos + 26, 16, 16, mouseX, mouseY); if (menu.getCarried().isEmpty()) for (var line : menu.page.lines) if (com.hp.thermalshockreforged.client.npc.NpcTradeLabels.tooltip(graphics, font, line.key(), leftPos + line.x(), topPos + line.y(), mouseX, mouseY)) break;
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick); if (menu.getCarried().isEmpty() && hoveredSlot == null) com.hp.thermalshockreforged.client.npc.NpcIcons.tooltip(graphics, font, menu.page.icon, leftPos + 47, topPos + 26, 16, 16, mouseX, mouseY); if (menu.getCarried().isEmpty()) for (var line : menu.page.lines) if (com.hp.thermalshockreforged.client.npc.NpcTradeLabels.tooltip(graphics, font, line.key(), leftPos + line.x(), topPos + line.y(), mouseX, mouseY)) break;
     }
-    private void blit(GuiGraphicsExtractor graphics, String texture, int x, int y, int width, int height) { graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id(texture), leftPos + x, topPos + y, 0, 0, width, height, width, height); }
-    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        
+    private void blit(GuiGraphicsExtractor graphics, String texture, int x, int y, int width, int height) { graphics.blit(RenderPipelines.GUI_TEXTURED, id(texture), leftPos + x, topPos + y, 0, 0, width, height, width, height); }
+    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
         if (menu.page.trade != null) {
             blit(graphics, "umabeltrademenu", -20, 0, 246, 180);
             if (!com.hp.thermalshockreforged.client.npc.NpcIcons.draw(graphics, menu.page.icon, leftPos + 47, topPos + 26, 16, 16)) blit(graphics, menu.page.icon, 47, 26, 16, 16);
@@ -57,9 +57,8 @@ public final class FloristScreen extends AbstractContainerScreen<FloristMenu> {
             if (menu.page == FloristPage.MAIN) blit(graphics, "mainflavourboxes", 62, -110, 214, 214);
             else blit(graphics, "mainlabelbox", 62, -30, 134, 134);
             blit(graphics, "mainspeechbox", 0, 103, 276, 276);
-            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id("umarubiconidleportrait"), leftPos - 32, topPos - 19, 0, Mth.clamp(clock.frame * 128, 0, 1408), 128, 128, 128, 1536);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, id("umaidleportrait27"), leftPos - 32, topPos - 19, 0, Mth.clamp(clock.frame * 128, 0, 1408), 128, 128, 128, 1536);
         }
-        
     }
     @Override protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         for (var line : menu.page.lines) DialogueText.draw(graphics, font, com.hp.thermalshockreforged.client.npc.NpcTradeLabels.text(line.key()), line.x(), line.y(), line.color(), imageWidth, line.spacing());
@@ -71,7 +70,7 @@ public final class FloristScreen extends AbstractContainerScreen<FloristMenu> {
         private final Identifier texture;
         ImageButton(int action, int x, int y, int width, int height, String texture, Component label) { super(leftPos + x, topPos + y, width, height, label); this.action = action; this.texture = id("atlas/imagebutton_" + texture); }
         @Override public void onPress(net.minecraft.client.input.InputWithModifiers input) { if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action); }
-        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), 0, isHoveredOrFocused() ? height : 0, width, height, width, height * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, texture, getX(), getY(), width, height, isHoveredOrFocused()); }
+        @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { graphics.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), 0, isHoveredOrFocused() ? height : 0, width, height, width, height * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, texture, getX(), getY(), width, height, isHoveredOrFocused()); }
         @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
     }
 }

@@ -30,7 +30,7 @@ public final class ParryingStatus {
         var nearby = level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(2), other -> other != entity);
         nearby.sort(Comparator.comparingDouble(other -> other.distanceToSqr(center)));
         for (var other : nearby) other.addEffect(new MobEffectInstance(StatusContent.STUNNED, 20, 9));
-        entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20, 9, true, false));
+        entity.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20, window.getAmplifier(), true, false));
         entity.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20, 1, true, false));
         double recoil = 0.6 * (1 - Mth.clamp(entity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1));
         entity.setDeltaMovement(entity.getDeltaMovement().add(entity.getLookAngle().scale(-recoil)));

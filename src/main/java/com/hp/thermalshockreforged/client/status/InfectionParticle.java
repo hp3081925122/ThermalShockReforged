@@ -14,7 +14,7 @@ final class InfectionParticle extends SingleQuadParticle {
         super(level, x, y, z, sprites.get(level.getRandom()));
         this.effect = effect;
         setSize(0.2F, 0.2F);
-        lifetime = 1;
+        lifetime = effect.getPath().equals("bloodspiral") ? 0 : 1;
         gravity = 0;
         hasPhysics = false;
         xd = dx;

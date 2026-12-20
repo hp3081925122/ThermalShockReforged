@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "thermal_shock_reforged:block/helion_tuner"
+    },
+    "facing=east": {
+      "model": "thermal_shock_reforged:block/helion_tuner",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "thermal_shock_reforged:block/helion_tuner",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "thermal_shock_reforged:block/helion_tuner",
+      "y": 270
+    }
+  }
+}

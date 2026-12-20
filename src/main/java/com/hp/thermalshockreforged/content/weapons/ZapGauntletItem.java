@@ -43,6 +43,7 @@ public final class ZapGauntletItem extends Item implements GeoItem {
         tooltipAdder.accept(Component.translatable("tooltip.thermal_shock_reforged.weapon.hitscan"));
         tooltipAdder.accept(Component.translatable("tooltip.thermal_shock_reforged.weapon.slow_speed"));
         tooltipAdder.accept(Component.translatable("tooltip.thermal_shock_reforged.weapon.specialized_rounds"));
+        tooltipAdder.accept(Component.translatable("item.thermal_shock_reforged.zap_gauntlet.description_3"));
     }
     @Override public void inventoryTick(ItemStack stack, net.minecraft.server.level.ServerLevel level, Entity entity, net.minecraft.world.entity.EquipmentSlot slot) {
         super.inventoryTick(stack, level, entity, slot);

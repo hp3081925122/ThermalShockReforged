@@ -164,6 +164,8 @@ public final class ClientEvents {
     public static void orbLayers(EntityRenderersEvent.RegisterLayerDefinitions event) { com.hp.thermalshockreforged.client.orb.OrbRenderers.layers(event); }
     @SubscribeEvent
     public static void screens(RegisterMenuScreensEvent event) {
+        event.register(com.hp.thermalshockreforged.content.winter.CallingCards.WARN.get(), MoveScreen::new);
+        event.register(com.hp.thermalshockreforged.content.winter.CallingCards.MOVED.get(), MoveScreen::new);
         event.register(com.hp.thermalshockreforged.content.centrifuge.CentrifugeContent.MENU.get(), com.hp.thermalshockreforged.client.centrifuge.CentrifugeScreen::new);
         com.hp.thermalshockreforged.client.whisper.WhisperScreen.register(event);
         com.hp.thermalshockreforged.client.npc.laut.LautClient.screens(event);
@@ -259,6 +261,13 @@ public final class ClientEvents {
         event.registerSpriteSet(LoqendiaContent.GOLD_GLITTER.get(), sprites -> new AaaStationaryParticle.Provider(sprites, "goldglitter", 0, net.minecraft.client.particle.SingleQuadParticle.Layer.OPAQUE, true, false, 0));
         event.registerSpriteSet(com.hp.thermalshockreforged.content.camera.CameraContent.CAM_PHOTO.get(), sprites -> new AaaStationaryParticle.Provider(sprites, "camphoto", 0, net.minecraft.client.particle.SingleQuadParticle.Layer.OPAQUE, true));
         FaunaRenderers.particles(event);
+        for (String name : com.hp.thermalshockreforged.content.winter.WinterContent.EFFECTS) {
+            var particle = net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getValue(com.hp.thermalshockreforged.content.winter.WinterContent.id(name));
+            if (particle instanceof net.minecraft.core.particles.SimpleParticleType type) {
+                String effect = name.replace("_flame", "fire").replace("_", "");
+                event.registerSpriteSet(type, sprites -> new AaaStationaryParticle.Provider(sprites, effect, 0, net.minecraft.client.particle.SingleQuadParticle.Layer.OPAQUE, true));
+            }
+        }
         StatusClient.registerParticles(event);
         SnobolRenderers.particles(event);
         AmbientRenderers.particles(event);

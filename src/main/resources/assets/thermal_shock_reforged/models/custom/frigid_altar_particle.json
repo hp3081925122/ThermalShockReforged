@@ -1,6 +1,6 @@
 {
   "parent": "thermal_shock_reforged:displaysettings/everchill_altar.item",
   "textures": {
-    "particle": "thermal_shock_reforged:block/texturealtar"
+    "particle": "thermal_shock_reforged:block/frigid_altar_rubicon"
   }
 }

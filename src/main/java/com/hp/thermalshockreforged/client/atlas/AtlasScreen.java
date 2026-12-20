@@ -3,6 +3,7 @@ package com.hp.thermalshockreforged.client.atlas;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.atlas.AtlasMenu;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -12,6 +13,20 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class AtlasScreen extends AbstractContainerScreen<AtlasMenu> {
+    private static java.lang.ref.WeakReference<net.minecraft.client.multiplayer.ClientLevel> palaceSky = new java.lang.ref.WeakReference<>(null);
+    private static long requestedAt;
+    private static java.lang.ref.WeakReference<net.minecraft.client.multiplayer.ClientPacketListener> departure = new java.lang.ref.WeakReference<>(null);
+
+    // 星图进入宫殿使用独立月相，维度传送与重新登录遵循维度默认月相。
+    public static boolean palaceSky(net.minecraft.client.multiplayer.ClientLevel level) {
+        if (palaceSky.get() == level) return true;
+        var origin = departure.get();
+        if (origin == null || origin != Minecraft.getInstance().getConnection() || System.nanoTime() - requestedAt > 30_000_000_000L) return false;
+        departure.clear();
+        if (!level.dimension().equals(com.hp.thermalshockreforged.content.atlas.AtlasContent.PALACE)) return false;
+        palaceSky = new java.lang.ref.WeakReference<>(level);
+        return true;
+    }
     private static final Identifier BACKGROUND = id("textures/screens/atlas_rubicon.png");
     public AtlasScreen(AtlasMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, 196, 196); }
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path); }
@@ -32,7 +47,15 @@ public final class AtlasScreen extends AbstractContainerScreen<AtlasMenu> {
         private final int destination;
         private final Identifier texture;
         AtlasButton(int destination, int x, int y, String texture, Component label) { super(leftPos + x, topPos + y, 20, 20, label); this.destination = destination; this.texture = id("textures/screens/atlas/imagebutton_" + texture + ".png"); }
-        @Override public void onPress(net.minecraft.client.input.InputWithModifiers input) { if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, destination); }
+        @Override public void onPress(net.minecraft.client.input.InputWithModifiers input) {
+            if (minecraft == null || minecraft.gameMode == null) return;
+            departure.clear();
+            if (destination == 2 && minecraft.level != null && !minecraft.level.dimension().equals(com.hp.thermalshockreforged.content.atlas.AtlasContent.PALACE)) {
+                requestedAt = System.nanoTime();
+                departure = new java.lang.ref.WeakReference<>(minecraft.getConnection());
+            }
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, destination);
+        }
         @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             
             graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), 0, isHoveredOrFocused() ? 20 : 0, 20, 20, 20, 40);

@@ -19,11 +19,16 @@ public final class ConciergeMenu extends AbstractContainerMenu {
     private final int npcId;
     private final Player owner;
     private final Level level;
+    private final DataSlot transactionCount = DataSlot.standalone();
+    private final DataSlot bonus = DataSlot.standalone();
     private final DataSlot unlocked = DataSlot.standalone();
     private boolean changedPage;
     private boolean transaction;
     public ConciergeMenu(ConciergePage page, int id, Inventory inventory, int npcId, UUID npcUuid, BlockPos anchor, int intro) {
         super(ConciergeContent.menu(page), id); this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.anchor = anchor.immutable(); this.intro = intro; owner = inventory.player; level = owner.level();
+        addDataSlot(bonus);
+        addDataSlot(transactionCount);
+        if (owner instanceof ServerPlayer && (page == ConciergePage.MAIN || page.bonus())) bonus.set(checkBonus() ? 1 : 0);
         addDataSlot(unlocked); if (owner instanceof ServerPlayer server) unlocked.set(ConciergeQuest.vilebath(server) ? 1 : 0);
         if (page.trade != null) {
             for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column + row * 9 + 9, 23 + column * 18, 99 + row * 18));
@@ -31,7 +36,19 @@ public final class ConciergeMenu extends AbstractContainerMenu {
         }
     }
     public boolean vilebathAllowed() { return unlocked.get() != 0; }
-    @Override public void broadcastChanges() { if (owner instanceof ServerPlayer server) unlocked.set(ConciergeQuest.vilebath(server) ? 1 : 0); super.broadcastChanges(); }
+    private boolean checkBonus() {
+        var bounds = net.minecraft.world.phys.AABB.ofSize(net.minecraft.world.phys.Vec3.atLowerCornerOf(anchor), 48, 48, 48);
+        return !level.getEntitiesOfClass(com.hp.thermalshockreforged.content.npc.shutterbug.ShutterbugEntity.class, bounds).isEmpty();
+    }
+    public int transactionCount() { return transactionCount.get(); }
+    public boolean bonusAllowed() { return bonus.get() != 0; }
+    @Override public void broadcastChanges() {
+        if (owner instanceof ServerPlayer server) {
+            unlocked.set(ConciergeQuest.vilebath(server) ? 1 : 0);
+            if (page == ConciergePage.MAIN && server.tickCount % 10 == 0) bonus.set(checkBonus() ? 1 : 0);
+        }
+        super.broadcastChanges();
+    }
     private ConciergeEntity npc() { return level.getEntity(npcId) instanceof ConciergeEntity npc && npc.getUUID().equals(npcUuid) ? npc : null; }
     @Override public boolean stillValid(Player player) {
         var npc = npc();
@@ -39,9 +56,14 @@ public final class ConciergeMenu extends AbstractContainerMenu {
     }
     @Override public boolean clickMenuButton(Player player, int button) {
         if (changedPage || transaction || !(player instanceof ServerPlayer server) || player.containerMenu != this || !stillValid(player)) return false;
+        if (page.bonus() && !checkBonus()) return false;
         if (page.trade != null && button == 0) {
             transaction = true;
-            try { return ConciergeTrade.buy(server, page.trade); } finally { transaction = false; }
+            try {
+                if (!ConciergeTrade.buy(server, page.trade)) return false;
+                transactionCount.set((transactionCount.get() + 1) & 32767);
+                return true;
+            } finally { transaction = false; }
         }
         ConciergePage next = null;
         switch (page) {
@@ -51,6 +73,7 @@ public final class ConciergeMenu extends AbstractContainerMenu {
                     next = server.getPersistentData().getBooleanOr(ConciergeQuest.INTRO, false) ? ConciergePage.WIDE : ConciergePage.TRADE_INTRO;
                     server.getPersistentData().putBoolean(ConciergeQuest.INTRO, true);
                 }
+                if (button == 3 && checkBonus()) next = ConciergePage.BLOODYSUCKLE;
                 if (button == 2) { if (!ConciergeQuest.award(server, "errands_get")) return false; next = ConciergeQuest.completed(server) ? ConciergePage.NONE : ConciergePage.ERRAND_1; }
             }
             case INFO -> {
@@ -66,13 +89,19 @@ public final class ConciergeMenu extends AbstractContainerMenu {
                     try { next = ConciergeQuest.finish(server, anchor) ? ConciergePage.FINISH : ConciergePage.MAIN; } finally { transaction = false; }
                 }
             }
-            case WIDE -> { if (button == 1) next = ConciergePage.LILIES; if (button == 2) next = ConciergeQuest.completed(server) ? ConciergePage.PANACEA : ConciergePage.SPECIAL; }
+            case WIDE -> { if (button == 1) next = ConciergePage.LILIES; if (button == 2) next = ConciergePage.SPECIAL; }
             case LILIES -> { if (button == 1) next = ConciergePage.LARGE_LILY; if (button == 2) next = ConciergePage.WIDE; }
             case LARGE_LILY -> { if (button == 1) next = ConciergePage.LIGHT; if (button == 2) next = ConciergePage.LILIES; }
             case LIGHT -> { if (button == 1) next = ConciergePage.HEAVY; if (button == 2) next = ConciergePage.LARGE_LILY; }
             case HEAVY -> { if (button == 1) next = ConciergePage.SPECIAL; if (button == 2) next = ConciergePage.LIGHT; }
-            case SPECIAL -> { if (button == 1) next = ConciergeQuest.completed(server) ? ConciergePage.PANACEA : ConciergePage.WIDE; if (button == 2) next = ConciergePage.HEAVY; }
-            case PANACEA -> { if (button == 1) next = ConciergePage.WIDE; if (button == 2) next = ConciergePage.SPECIAL; }
+            case SPECIAL -> { if (button == 1) next = ConciergePage.BIOSAMPLER; if (button == 2) next = ConciergePage.HEAVY; }
+            case BIOSAMPLER -> { if (button == 1) next = ConciergePage.BIOFUSER; if (button == 2) next = ConciergePage.SPECIAL; }
+            case BIOFUSER -> { if (button == 1) next = ConciergeQuest.completed(server) ? ConciergePage.PANACEA : ConciergePage.WIDE; if (button == 2) next = ConciergePage.BIOSAMPLER; }
+            case PANACEA -> { if (button == 1) next = ConciergePage.LILIES; if (button == 2) next = ConciergePage.BIOFUSER; }
+            case BLOODYSUCKLE -> { if (button == 1) next = ConciergePage.SWEETSPICE; if (button == 2) next = ConciergePage.SPIREWOOD; }
+            case SWEETSPICE -> { if (button == 1) next = ConciergePage.SPOOKY_LAMP; if (button == 2) next = ConciergePage.BLOODYSUCKLE; }
+            case SPOOKY_LAMP -> { if (button == 1) next = ConciergePage.SPIREWOOD; if (button == 2) next = ConciergePage.SWEETSPICE; }
+            case SPIREWOOD -> { if (button == 1) next = ConciergePage.BLOODYSUCKLE; if (button == 2) next = ConciergePage.SPOOKY_LAMP; }
         }
         if (next == null) return false;
         changedPage = true;

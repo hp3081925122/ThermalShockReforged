@@ -45,7 +45,8 @@ public enum ShutterbugPage {
     TIP_19("une_tip_19", "emote2", List.of(new Line("gui.thermal_shock_reforged.une_tip_19.label_kutty", 9, 112, -1, 11), new Line("gui.thermal_shock_reforged.une_tip_19.label_concierge", 67, 94, -1))),
     MAIN("une_main", "idle", List.of(new Line("gui.thermal_shock_reforged.une_main.label_concierge", 67, 93, -1))),
     INFO("unette_info", null, List.of()),
-    TRADE("une_trade_camera", null, List.of(new Line("gui.thermal_shock_reforged.une_trade_camera.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.une_trade_camera.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.une_trade_camera.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.une_trade_camera.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.une_trade_camera.label_lorem_ipsum", 68, 29, -1)));
+    TRADE("une_trade_camera", null, List.of(new Line("gui.thermal_shock_reforged.une_trade_camera.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.une_trade_camera.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.une_trade_camera.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.une_trade_camera.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.une_trade_camera.label_lorem_ipsum", 68, 29, -1))),
+    CARD("une_trade_calling_card", null, List.of(new Line("gui.thermal_shock_reforged.une_trade_calling_card.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.une_trade_calling_card.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.une_trade_calling_card.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.une_trade_calling_card.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.une_trade_calling_card.label_lorem_ipsum", 68, 29, -1)));
     private static final List<ShutterbugPage> TIPS = List.of(TIP_1, TIP_2, TIP_3, TIP_4, TIP_5, TIP_6, TIP_7, TIP_8, TIP_9, TIP_10, TIP_11, TIP_12, TIP_13, TIP_14, TIP_15, TIP_16, TIP_17, TIP_18, TIP_19);
     public final String id;
     public final String portrait;
@@ -54,12 +55,12 @@ public enum ShutterbugPage {
     public final String trade;
     ShutterbugPage(String id, String portrait, List<Line> lines) {
         this.id = id; this.portrait = portrait; this.lines = lines;
-        if (id.equals("une_trade_camera")) trade = id; else trade = null;
+        if (id.startsWith("une_trade_")) trade = id; else trade = null;
         var name = new StringBuilder(); for (String part : id.split("_")) name.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1)); title = name.toString();
     }
-    public int width() { return this == TRADE ? 206 : this == INFO ? 212 : 276; }
-    public int height() { return this == TRADE ? 196 : this == INFO ? 116 : 182; }
-    public boolean voiced() { return this != INTRO_6 && this != INFO && this != TRADE; }
+    public int width() { return trade != null ? 206 : this == INFO ? 212 : 276; }
+    public int height() { return trade != null ? 196 : this == INFO ? 116 : 182; }
+    public boolean voiced() { return this != INTRO_6 && this != INFO && trade == null; }
     public boolean tip() { return id.startsWith("une_tip_"); }
     public static ShutterbugPage randomTip(net.minecraft.util.RandomSource random) { return TIPS.get(random.nextInt(TIPS.size())); }
     public ShutterbugPage next(int button) {

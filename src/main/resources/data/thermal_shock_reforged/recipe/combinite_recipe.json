@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ab",
+    "ba"
+  ],
+  "key": {
+    "a": "thermal_shock_reforged:corrial_ingot",
+    "b": "thermal_shock_reforged:rotten_cells"
+  },
+  "result": {
+    "count": 64,
+    "id": "thermal_shock_reforged:combinite_block"
+  }
+}

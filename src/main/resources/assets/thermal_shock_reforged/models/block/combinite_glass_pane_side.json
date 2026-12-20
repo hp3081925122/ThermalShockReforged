@@ -1,0 +1,9 @@
+{
+  "parent": "block/template_glass_pane_side",
+  "textures": {
+    "particle": "thermal_shock_reforged:block/biofuser_can_top",
+    "edge": "thermal_shock_reforged:block/biofuser_can_top",
+    "pane": "thermal_shock_reforged:block/biofuser_can_top"
+  },
+  "render_type": "translucent"
+}

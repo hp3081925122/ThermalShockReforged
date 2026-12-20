@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "a"
+  ],
+  "key": {
+    "a": "thermal_shock_reforged:ooey_gooey_block"
+  },
+  "result": {
+    "count": 9,
+    "id": "thermal_shock_reforged:ooey_gooey"
+  }
+}

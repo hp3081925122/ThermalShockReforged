@@ -12,13 +12,11 @@ import com.hp.thermalshockreforged.content.npc.portrait.*;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.event.*;
-import com.geckolib.animation.state.AnimationTest;
 
 public final class PortraitClient {
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) { event.registerEntityRenderer(PortraitContent.PORTRAIT.get(), Renderer::new); }
-    public static void screens(RegisterMenuScreensEvent event) { event.register(PortraitContent.menu(false), PortraitScreen::new); event.register(PortraitContent.menu(true), PortraitScreen::new); }
+    public static void screens(RegisterMenuScreensEvent event) { for (int page = 1; page <= 4; page++) event.register(PortraitContent.menu(page), PortraitScreen::new); }
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path); }
     private static final class Renderer extends TsrGeoEntityRenderer<PortraitCharacterEntity> {
         Renderer(EntityRendererProvider.Context context) { super(context, new Model()); shadowRadius = 0; withScale(1); }

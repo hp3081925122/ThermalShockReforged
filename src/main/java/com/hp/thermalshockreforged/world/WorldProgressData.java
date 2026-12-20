@@ -1,12 +1,10 @@
 package com.hp.thermalshockreforged.world;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import com.mojang.serialization.Codec;
 import net.minecraft.resources.Identifier;
 
 public final class WorldProgressData extends SavedData {
@@ -17,6 +15,16 @@ public final class WorldProgressData extends SavedData {
     private volatile boolean altarUnlocked;
     private volatile boolean squallSpawn = true;
     private boolean palaceExists;
+    private net.minecraft.core.BlockPos decorationCenter;
+    private int decorationCursor = -1;
+    public boolean conciergeMoved() { return decorationCenter != null; }
+    public net.minecraft.core.BlockPos decorationCenter() { return decorationCenter; }
+    public int decorationCursor() { return decorationCursor; }
+    public void decorationCursor(int cursor) { decorationCursor = cursor; setDirty(); }
+    public void startConciergeMove(net.minecraft.core.BlockPos origin) {
+        decorationCenter = origin.immutable();
+        decorationCursor(0);
+    }
     private boolean palacePlacing;
     private boolean shalespringExists;
     private boolean shalespringPlacing;
@@ -147,6 +155,10 @@ public final class WorldProgressData extends SavedData {
         data.altarUnlocked = tag.getBooleanOr("AltarUnlocked", false);
         data.squallSpawn = !tag.contains("SquallSpawn") || tag.getBooleanOr("SquallSpawn", false);
         data.palaceExists = tag.getBooleanOr("PalaceExists", false);
+        if (tag.contains("ConciergeHome")) {
+            data.decorationCenter = net.minecraft.core.BlockPos.of(tag.getLongOr("ConciergeHome", 0L));
+            data.decorationCursor = tag.getIntOr("ConciergeCursor", 0);
+        }
         data.shalespringExists = tag.getBooleanOr("ShalespringExists", false);
         data.keystoneExists = tag.getBooleanOr("KeystoneExists", false);
         data.keystonePuzzleHintShown = tag.getBooleanOr("KeystonePuzzleHintShown", false);
@@ -165,6 +177,10 @@ public final class WorldProgressData extends SavedData {
         tag.putBoolean("AltarUnlocked", altarUnlocked);
         tag.putBoolean("SquallSpawn", squallSpawn);
         tag.putBoolean("PalaceExists", palaceExists);
+        if (decorationCenter != null) {
+            tag.putLong("ConciergeHome", decorationCenter.asLong());
+            tag.putInt("ConciergeCursor", decorationCursor);
+        }
         tag.putBoolean("ShalespringExists", shalespringExists);
         tag.putBoolean("KeystoneExists", keystoneExists);
         tag.putBoolean("KeystonePuzzleHintShown", keystonePuzzleHintShown);

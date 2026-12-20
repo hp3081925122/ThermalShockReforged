@@ -26,9 +26,10 @@ public final class ShutterbugEntity extends PathfinderMob implements GeoEntity {
     public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 75).add(Attributes.ARMOR, 30).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.STEP_HEIGHT, 0); }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "unette"); }
     @Override protected void registerGoals() { }
+    public void movedConcierge() { entityData.set(TEXTURE, "cstm_unette"); }
     public String texture() { return entityData.get(TEXTURE); }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    public boolean isInvulnerableTo(DamageSource source) {
+    @Override public boolean isInvulnerableTo(net.minecraft.server.level.ServerLevel level, DamageSource source) {
         if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         return !(source.getEntity() instanceof net.minecraft.world.entity.player.Player player && player.isCreative());
     }
@@ -42,7 +43,8 @@ public final class ShutterbugEntity extends PathfinderMob implements GeoEntity {
     @Override public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) { super.addAdditionalSaveData(output); output.putString("Texture", texture()); }
     @Override public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
         super.readAdditionalSaveData(input);
-if (input.read("Texture", com.mojang.serialization.Codec.PASSTHROUGH).isPresent()) entityData.set(TEXTURE, input.getStringOr("Texture", ""));
+        if (input.read("NeoForgeData", CompoundTag.CODEC).isEmpty()) input.read("ForgeData", CompoundTag.CODEC).ifPresent(getPersistentData()::merge);
+        input.getString("Texture").ifPresent(texture -> entityData.set(TEXTURE, texture));
         setPersistenceRequired();
     }
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) { controllers.add(new LegacyAnimationController<>(this, "movement", 4, state -> state.setAndContinue(RawAnimation.begin().thenLoop("idle2")))); }

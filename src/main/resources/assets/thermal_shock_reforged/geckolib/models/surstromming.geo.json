@@ -1,0 +1,217 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.unknown",
+        "texture_width": 80,
+        "texture_height": 80,
+        "visible_bounds_width": 4,
+        "visible_bounds_height": 1.5,
+        "visible_bounds_offset": [
+          0,
+          0.25,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "gun",
+          "pivot": [
+            0,
+            2,
+            5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2,
+                0,
+                -7
+              ],
+              "size": [
+                4,
+                5,
+                14
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -0.5,
+                -5,
+                -4
+              ],
+              "size": [
+                1,
+                6,
+                3
+              ],
+              "pivot": [
+                0,
+                1,
+                -2.5
+              ],
+              "rotation": [
+                -17.5,
+                0,
+                0
+              ],
+              "uv": [
+                20,
+                36
+              ]
+            },
+            {
+              "origin": [
+                -2,
+                -2,
+                11.5
+              ],
+              "size": [
+                4,
+                7,
+                6
+              ],
+              "uv": [
+                32,
+                25
+              ]
+            },
+            {
+              "origin": [
+                -1.5,
+                0,
+                5
+              ],
+              "size": [
+                3,
+                4,
+                7
+              ],
+              "pivot": [
+                0,
+                0,
+                7
+              ],
+              "rotation": [
+                -22.5,
+                0,
+                0
+              ],
+              "uv": [
+                0,
+                36
+              ]
+            },
+            {
+              "origin": [
+                -6,
+                1,
+                -2
+              ],
+              "size": [
+                12,
+                0,
+                6
+              ],
+              "uv": [
+                32,
+                19
+              ]
+            },
+            {
+              "origin": [
+                0,
+                5,
+                0
+              ],
+              "size": [
+                0,
+                3,
+                6
+              ],
+              "uv": [
+                36,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -1,
+                1,
+                -21
+              ],
+              "size": [
+                2,
+                3,
+                14
+              ],
+              "uv": [
+                0,
+                19
+              ]
+            }
+          ]
+        },
+        {
+          "name": "eye",
+          "parent": "gun",
+          "pivot": [
+            0,
+            2.5,
+            -4.5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2.25,
+                1,
+                -6
+              ],
+              "size": [
+                4.5,
+                3,
+                3
+              ],
+              "uv": [
+                36,
+                9
+              ]
+            }
+          ]
+        },
+        {
+          "name": "pupil",
+          "parent": "eye",
+          "pivot": [
+            0,
+            2.5,
+            -4.5
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2.5,
+                2,
+                -5
+              ],
+              "size": [
+                5,
+                1,
+                1
+              ],
+              "uv": [
+                36,
+                15
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

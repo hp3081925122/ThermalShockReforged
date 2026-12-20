@@ -1689,5 +1689,150 @@
         "stream": false
       }
     ]
+  },
+  "fusing": {
+    "subtitle": "subtitles.fusing",
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:fusing1",
+        "stream": false
+      },
+      {
+        "name": "thermal_shock_reforged:fusing2",
+        "stream": false
+      },
+      {
+        "name": "thermal_shock_reforged:fusing3",
+        "stream": false
+      },
+      {
+        "name": "thermal_shock_reforged:fusing4",
+        "stream": false
+      }
+    ]
+  },
+  "sampling": {
+    "subtitle": "subtitles.sampling",
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:sampling1",
+        "stream": false
+      },
+      {
+        "name": "thermal_shock_reforged:sampling2",
+        "stream": false
+      },
+      {
+        "name": "thermal_shock_reforged:sampling3",
+        "stream": false
+      }
+    ]
+  },
+  "loq_disc_44": {
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:44",
+        "stream": true
+      }
+    ]
+  },
+  "loq_disc_someplace_26": {
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:someplace_2026",
+        "stream": true
+      }
+    ]
+  },
+  "big_door_open": {
+    "subtitle": "subtitles.big_door_open",
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:combinitedooropen",
+        "stream": false
+      }
+    ]
+  },
+  "big_door_close": {
+    "subtitle": "subtitles.big_door_close",
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:combinitedoorclose",
+        "stream": false
+      }
+    ]
+  },
+  "downstrike": {
+    "subtitle": "subtitles.downstrike",
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:downstrike",
+        "stream": false
+      }
+    ]
+  },
+  "sopel_hurt": {
+    "subtitle": "subtitles.sopel_hurt",
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:sopelhurt2",
+        "stream": false
+      },
+      {
+        "name": "thermal_shock_reforged:sopelhurt1",
+        "stream": false
+      }
+    ]
+  },
+  "servitor_shoots": {
+    "subtitle": "subtitles.servitor_shoots",
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:servitorshoot",
+        "stream": false
+      }
+    ]
+  },
+  "servitor_windup": {
+    "subtitle": "subtitles.servitor_windup",
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:providencewindup1",
+        "stream": false
+      },
+      {
+        "name": "thermal_shock_reforged:providencewindup2",
+        "stream": false
+      },
+      {
+        "name": "thermal_shock_reforged:providencewindup3",
+        "stream": false
+      }
+    ]
+  },
+  "splooge": {
+    "subtitle": "subtitles.splooge",
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:splooge3",
+        "stream": false
+      },
+      {
+        "name": "thermal_shock_reforged:splooge2",
+        "stream": false
+      },
+      {
+        "name": "thermal_shock_reforged:splooge1",
+        "stream": false
+      }
+    ]
+  },
+  "sopel_disc": {
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:frostbite_hyperdrive",
+        "stream": true
+      }
+    ]
   }
 }

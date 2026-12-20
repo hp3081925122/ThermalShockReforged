@@ -41,7 +41,7 @@ public final class RazorwingEntity extends TamableAnimal implements GeoEntity {
         super(type, level);
         xpReward = 3;
         setTexture(defaultTexture());
-        if (armored()) setPersistenceRequired();
+        setPersistenceRequired();
     }
 
     public boolean armored() { return getType() != HuntersContent.RAZORWING.get(); }
@@ -197,7 +197,7 @@ public final class RazorwingEntity extends TamableAnimal implements GeoEntity {
         if (child != null) child.finalizeSpawn(server, server.getCurrentDifficultyAt(child.blockPosition()), EntitySpawnReason.BREEDING, null);
         return child;
     }
-    @Override public boolean removeWhenFarAway(double distance) { return armored() ? false : super.removeWhenFarAway(distance); }
+    @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override public boolean hurtServer(net.minecraft.server.level.ServerLevel level, DamageSource source, float amount) { return !source.is(DamageTypes.FALL) && !source.is(DamageTypes.CACTUS) && super.hurtServer(level, source, amount); }
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.STRIDER_AMBIENT; }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.STRIDER_HURT; }

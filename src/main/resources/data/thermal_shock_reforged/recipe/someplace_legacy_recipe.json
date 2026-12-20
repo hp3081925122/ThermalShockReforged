@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "aba",
+    "aaa"
+  ],
+  "key": {
+    "a": "thermal_shock_reforged:butter",
+    "b": "thermal_shock_reforged:someplace"
+  },
+  "result": {
+    "count": 1,
+    "id": "thermal_shock_reforged:someplace_legacy"
+  }
+}

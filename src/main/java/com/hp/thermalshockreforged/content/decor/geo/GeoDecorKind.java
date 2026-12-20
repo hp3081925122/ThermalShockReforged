@@ -25,12 +25,13 @@ public enum GeoDecorKind {
     EXTRACTOR("extractor", "extractor", "textures/block/extractor.png", "extractor", Block.box(.1, .1, .1, 15.9, 14, 15.9), true),
     GRAND_BLASPHEMER("grand_blasphemer", "grand_blasphemer", "textures/block/blasty.png", "grand_blasphemer", Shapes.block(), true),
     FABRICATOR("fabricator", "fabricator", "textures/block/texturefabricator.png", "fabricator", Block.box(.1, .1, .1, 15.9, 14, 15.9), true),
+    SOPEL_TROPHY("sopel_trophy", "sopel_relic", "textures/block/sopel_relic.png", "sopel_relic", Shapes.block(), false),
     CRYSTAL_SOPEL_TROPHY("crystal_sopel_trophy", "sopel_relic", "textures/block/rubicon_trophy.png", "sopel_relic", Shapes.block(), false),
     DESK_DIRECTOR("desk_director", "sopel_desk", "textures/block/sopel_desk.png", "sopel_desk", Block.box(-16, .1, -16, 32, 15.9, 32), false),
     SUPER_CRYONIC_CACHE("super_cryonic_cache", "enchanted_cache", "textures/block/supercache.png", "enchanted_cache", Block.box(0, 0, 0, 16, 28, 16), false),
     PHOBOTITE_OUTCROP("phobotite_outcrop", "fluorite_ore", "textures/block/phobotite_outcrop.png", "fluorite_ore", Shapes.block(), false),
     PHOBOTITE_MANTLE_OUTCROP("phobotite_mantle_outcrop", "fluorite_ore", "textures/block/phobotite_mantle_outcrop.png", "fluorite_ore", Shapes.block(), false),
-    FRIGID_ALTAR("frigid_altar", "everchill_altar", "textures/block/texturealtar.png", "everchill_altar", Block.box(.1, .1, .1, 15.9, 14, 15.9), false),
+    FRIGID_ALTAR("frigid_altar", "everchill_altar", "textures/block/frigid_altar_rubicon.png", "everchill_altar", Block.box(.1, .1, .1, 15.9, 14, 15.9), false),
     FERROUS_ALTAR("ferrous_altar", "everchill_altar", "textures/block/ferrousaltar.png", "everchill_altar", Block.box(.1, .1, .1, 15.9, 14, 15.9), false),
     PYLON_CORE("pylon_core", "pylon_core", "textures/block/texturepyloncore.png", "pylon_core", Block.box(2, 2, 2, 14, 14, 14), false),
     SURGE_PYLON("surge_pylon", "surge_pylon", "textures/block/surge_pylon.png", "surge_pylon", Block.box(4, .1, 4, 12, 15.9, 12), false),
@@ -138,7 +139,7 @@ public enum GeoDecorKind {
                     .strength(this == PHOBOTITE_OUTCROP ? 6 : 6.75F, 5).lightLevel(state -> 6).requiresCorrectToolForDrops();
             case FRIGID_ALTAR, FERROUS_ALTAR -> {
                 var base = com.hp.thermalshockreforged.ModRegistration.block().mapColor(this == FRIGID_ALTAR ? MapColor.ICE : MapColor.METAL).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.METAL)
-                        .strength(this == FRIGID_ALTAR ? -1 : 10, this == FRIGID_ALTAR ? 3600000 : 999).lightLevel(state -> 5).requiresCorrectToolForDrops().noOcclusion().isRedstoneConductor((state, level, pos) -> false);
+                        .strength(this == FRIGID_ALTAR ? -1 : 10, this == FRIGID_ALTAR ? 3600000 : 999).lightLevel(state -> this == FRIGID_ALTAR ? 10 : 5).requiresCorrectToolForDrops().noOcclusion().isRedstoneConductor((state, level, pos) -> false);
                 yield this == FRIGID_ALTAR ? base.noLootTable() : base;
             }
             case PYLON_CORE, PYROGENIC_PYLON_CORE -> com.hp.thermalshockreforged.ModRegistration.block().mapColor(this == PYLON_CORE ? MapColor.COLOR_LIGHT_BLUE : MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.GLASS).strength(10, 999).lightLevel(state -> 15)
@@ -155,7 +156,7 @@ public enum GeoDecorKind {
             case RUSTY_RADIO -> com.hp.thermalshockreforged.ModRegistration.block().mapColor(MapColor.COLOR_BROWN).sound(SoundType.METAL).strength(-1, 3600000).noCollision().noOcclusion().pushReaction(PushReaction.BLOCK).isRedstoneConductor((state, level, pos) -> false);
             case CAPSULE -> com.hp.thermalshockreforged.ModRegistration.block().mapColor(MapColor.COLOR_GRAY).sound(SoundType.BASALT).strength(-1, 3600000).requiresCorrectToolForDrops().noOcclusion().pushReaction(PushReaction.BLOCK).isRedstoneConductor((state, level, pos) -> false);
             case ATLAS -> com.hp.thermalshockreforged.ModRegistration.block().mapColor(MapColor.COLOR_BLUE).sound(SoundType.STONE).strength(3, 100).lightLevel(state -> 15).requiresCorrectToolForDrops().noCollision().pushReaction(PushReaction.BLOCK);
-            case CRYSTAL_SOPEL_TROPHY -> com.hp.thermalshockreforged.ModRegistration.block().mapColor(MapColor.COLOR_LIGHT_BLUE).sound(SoundType.COPPER).strength(1, 10).lightLevel(state -> 7).requiresCorrectToolForDrops().noOcclusion().isRedstoneConductor((state, level, pos) -> false);
+            case SOPEL_TROPHY, CRYSTAL_SOPEL_TROPHY -> com.hp.thermalshockreforged.ModRegistration.block().mapColor(MapColor.COLOR_LIGHT_BLUE).sound(SoundType.COPPER).strength(1, 10).lightLevel(state -> 7).requiresCorrectToolForDrops().noOcclusion().isRedstoneConductor((state, level, pos) -> false);
             case AMALGEL_TROPHY -> com.hp.thermalshockreforged.ModRegistration.block().mapColor(MapColor.GOLD).sound(SoundType.COPPER).strength(1, 10).lightLevel(state -> 7).requiresCorrectToolForDrops().noOcclusion().isRedstoneConductor((state, level, pos) -> false);
             case WORLD_TOUR_TROPHY -> com.hp.thermalshockreforged.ModRegistration.block().mapColor(MapColor.COLOR_BLUE).sound(SoundType.METAL).strength(1, 999).lightLevel(state -> 15).requiresCorrectToolForDrops().noOcclusion().isRedstoneConductor((state, level, pos) -> false);
             case SPIRE_BLOOM -> com.hp.thermalshockreforged.ModRegistration.block().mapColor(MapColor.COLOR_PURPLE).sound(SoundType.SLIME_BLOCK).instabreak().lightLevel(state -> 7).noCollision().noOcclusion().isRedstoneConductor((state, level, pos) -> false);

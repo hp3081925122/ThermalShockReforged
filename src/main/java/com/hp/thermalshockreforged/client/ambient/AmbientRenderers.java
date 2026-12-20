@@ -80,6 +80,6 @@ public final class AmbientRenderers {
 
         private Glow(TsrGeoEntityRenderer<T> renderer) { super(renderer); }
 
-        @Override protected Identifier texture(T entity) { return resource("textures/entities/" + (entity instanceof PixieEntity ? "texturepixieglow" : "sootlingglow") + ".png"); }
+        @Override protected Identifier texture(T entity) { return resource("textures/entities/" + (entity instanceof PixieEntity ? "pixie_rubicon" : "sootlingglow") + ".png"); }
     }
 }

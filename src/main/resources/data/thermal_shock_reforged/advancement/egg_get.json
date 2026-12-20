@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "thermal_shock_reforged:really_big_yolk"
+    },
+    "title": {
+      "translate": "advancements.egg_get.title"
+    },
+    "description": {
+      "translate": "advancements.egg_get.descr"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "egg_get_0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 200
+  },
+  "parent": "thermal_shock_reforged:luminous_sea_get"
+}

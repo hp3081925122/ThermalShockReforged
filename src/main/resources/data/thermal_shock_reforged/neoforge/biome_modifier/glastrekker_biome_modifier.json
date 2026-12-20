@@ -3,7 +3,7 @@
   "biomes": "thermal_shock_reforged:luminous_sea",
   "spawners": {
     "type": "thermal_shock_reforged:glastrekker",
-    "weight": 9,
+    "weight": 4,
     "minCount": 1,
     "maxCount": 1
   }

@@ -1,5 +1,4 @@
 package com.hp.thermalshockreforged.content.npc.concierge;
-import net.minecraft.world.item.SpawnEggItem;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import java.util.EnumMap;
@@ -11,9 +10,8 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
-import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
-
+import net.minecraft.world.item.SpawnEggItem;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.*;
@@ -23,9 +21,11 @@ public final class ConciergeContent {
     private static final DeferredRegister.Items ITEMS = com.hp.thermalshockreforged.ModRegistration.items(ThermalShockReforged.MOD_ID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ThermalShockReforged.MOD_ID);
     private static final EnumMap<ConciergePage, DeferredHolder<MenuType<?>, MenuType<ConciergeMenu>>> PAGES = new EnumMap<>(ConciergePage.class);
-    public static final DeferredHolder<EntityType<?>, EntityType<ConciergeEntity>> CONCIERGE = TYPES.register("concierge", () -> EntityType.Builder.of(ConciergeEntity::new, MobCategory.MONSTER).sized(.6F, 1.8F).setShouldReceiveVelocityUpdates(true).fireImmune().clientTrackingRange(64).updateInterval(3).build(com.hp.thermalshockreforged.ThermalShockReforged.entityKey("concierge")));
+    public static final DeferredHolder<EntityType<?>, EntityType<ConciergeEntity>> CONCIERGE = TYPES.register("concierge", () -> EntityType.Builder.of(ConciergeEntity::new, MobCategory.MONSTER).sized(.6F, 1.8F).setShouldReceiveVelocityUpdates(true).fireImmune().clientTrackingRange(64).updateInterval(3).build(ThermalShockReforged.entityKey("concierge")));
+    public static final DeferredHolder<EntityType<?>, EntityType<ConciergeEntity>> SHALESPRING = TYPES.register("concierge_shalespring", () -> EntityType.Builder.of(ConciergeEntity::new, MobCategory.MONSTER).sized(.6F, 1.8F).setShouldReceiveVelocityUpdates(true).fireImmune().clientTrackingRange(64).updateInterval(3).build(ThermalShockReforged.entityKey("concierge_shalespring")));
     static {
         ITEMS.register("concierge_spawn_egg", () -> new SpawnEggItem(com.hp.thermalshockreforged.ModRegistration.item().spawnEgg(CONCIERGE.get())));
+        ITEMS.register("concierge_shalespring_spawn_egg", () -> new SpawnEggItem(com.hp.thermalshockreforged.ModRegistration.item().spawnEgg(SHALESPRING.get())));
         for (var page : ConciergePage.values()) PAGES.put(page, MENUS.register(page.id, () -> IMenuTypeExtension.create((id, inventory, data) -> new ConciergeMenu(page, id, inventory, data.readVarInt(), data.readUUID(), data.readBlockPos(), data.readVarInt()))));
     }
     private ConciergeContent() { }
@@ -48,5 +48,5 @@ public final class ConciergeContent {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ConciergeQuest::clonePlayer);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ConciergeQuest::advancement);
     }
-    private static void attributes(EntityAttributeCreationEvent event) { event.put(CONCIERGE.get(), ConciergeEntity.createAttributes().build()); }
+    private static void attributes(EntityAttributeCreationEvent event) { event.put(CONCIERGE.get(), ConciergeEntity.createAttributes().build()); event.put(SHALESPRING.get(), ConciergeEntity.createAttributes().build()); }
 }

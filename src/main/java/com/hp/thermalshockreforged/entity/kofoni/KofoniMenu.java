@@ -87,7 +87,7 @@ public final class KofoniMenu extends AbstractContainerMenu {
             left -= count;
         }
         input.setChanged(); broadcastChanges();
-        ThermalShockReforged.LOGGER.debug("Kofoni exchange committed: player={}, item={}, consumed={}, muck={}, xp=20", player.getUUID(), item, consumed, spawned);
+        ThermalShockReforged.LOGGER.debug("Kofoni exchange committed: player={}, item={}, consumed={}, muck={}, xp={}", player.getUUID(), item, consumed, spawned, 20 * consumed);
         return true;
     }
     @Override public void removed(Player player) {

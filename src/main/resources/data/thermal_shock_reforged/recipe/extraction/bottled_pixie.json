@@ -1,0 +1,44 @@
+{
+  "type": "thermal_shock_reforged:extraction",
+  "ingredient": "thermal_shock_reforged:bottled_pixie",
+  "outputs": [
+    {
+      "item": {
+        "id": "thermal_shock_reforged:ooey_gooey",
+        "count": 1
+      },
+      "repeat": {
+        "type": "minecraft:weighted_list",
+        "distribution": [
+          {
+            "data": 1,
+            "weight": 125
+          },
+          {
+            "data": 2,
+            "weight": 200
+          },
+          {
+            "data": 3,
+            "weight": 180
+          },
+          {
+            "data": 4,
+            "weight": 96
+          },
+          {
+            "data": 5,
+            "weight": 24
+          }
+        ]
+      }
+    }
+  ],
+  "sounds": [
+    {
+      "sound": "minecraft:block.glass.break",
+      "pitch": 3.0
+    }
+  ],
+  "particle_block": "minecraft:glass"
+}

@@ -37,6 +37,8 @@
     "thermal_shock_reforged:ferrum_plating_stairs",
     "thermal_shock_reforged:kyaneos_stairs",
     "thermal_shock_reforged:muck_brick_stairs",
-    "thermal_shock_reforged:dark_frostrock_stairs"
+    "thermal_shock_reforged:dark_frostrock_stairs",
+    "thermal_shock_reforged:combinite_panel_stairs",
+    "thermal_shock_reforged:combinite_stairs"
   ]
 }

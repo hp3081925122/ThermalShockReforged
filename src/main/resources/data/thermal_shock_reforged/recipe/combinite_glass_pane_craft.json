@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "aaa"
+  ],
+  "key": {
+    "a": "thermal_shock_reforged:combinite_glass"
+  },
+  "result": {
+    "count": 16,
+    "id": "thermal_shock_reforged:combinite_glass_pane"
+  }
+}

@@ -68,7 +68,7 @@ public final class ThistleBowItem extends Item implements GeoItem {
 
     private void fire(Player player, ItemStack stack) {
         if (!(player.level() instanceof ServerLevel level) || player.getCooldowns().isOnCooldown(getDefaultInstance())) return;
-        Item ammo = MaterialContent.items().get("specialized_round").get();
+        Item ammo = MaterialContent.items().get("light_round").get();
         if (!WeaponAmmo.has(player, ammo)) return;
         int emitted = ThistleBeamEntity.fireWeaponLine(level, player);
         if (emitted == 0) return;
@@ -81,7 +81,8 @@ public final class ThistleBowItem extends Item implements GeoItem {
 
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltipAdder, TooltipFlag flag) {
         super.appendHoverText(stack, context, display, tooltipAdder, flag);
-        for (int line = 0; line < 5; line++) tooltipAdder.accept(Component.translatable("item." + ThermalShockReforged.MOD_ID + ".thistle_bow.description_" + line));
+        for (int line = 0; line < 4; line++) tooltipAdder.accept(Component.translatable("item." + ThermalShockReforged.MOD_ID + ".thistle_bow.description_" + line));
+        tooltipAdder.accept(Component.translatable("tooltip.thermal_shock_reforged.weapon.light_rounds"));
     }
 
     public void pruneAnimations() { animations.prune(); }

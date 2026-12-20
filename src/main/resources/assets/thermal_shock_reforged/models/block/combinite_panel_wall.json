@@ -1,0 +1,8 @@
+{
+  "parent": "block/template_wall_side",
+  "textures": {
+    "wall": "thermal_shock_reforged:block/combinite_panel",
+    "particle": "thermal_shock_reforged:block/combinite_panel"
+  },
+  "render_type": "solid"
+}

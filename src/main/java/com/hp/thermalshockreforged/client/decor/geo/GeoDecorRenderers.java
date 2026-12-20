@@ -86,7 +86,7 @@ public final class GeoDecorRenderers {
         private GeoDecorKind kind(T entity) { return entity instanceof GeoDecorBlockEntity block ? block.kind : ((GeoDecorItem)entity).kind; }
         private String civilianAsset(T entity) {
             int variant = entity instanceof GeoDecorBlockEntity block ? block.getBlockState().getValue(DialogueBlock.VARIANT) : 0;
-            return variant == 6 ? "neon_lime_sootling" : "civil" + (variant + 1);
+            return variant == 8 ? "weird_plant" : variant == 6 ? "neon_lime_sootling" : "civil" + (variant + 1);
         }
         @Override public Identifier getModelResource(T entity) { return Identifier.fromNamespaceAndPath("thermal_shock_reforged", kind(entity) == GeoDecorKind.CIVILIAN ? civilianAsset(entity) : kind(entity).model); }
         @Override public Identifier getTextureResource(T entity) {

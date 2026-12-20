@@ -31,12 +31,13 @@ import com.geckolib.renderer.*;
 public final class RemainingCombatClient {
     private RemainingCombatClient() { }
     public static void extensions(RegisterClientExtensionsEvent event) {
-        var items = new net.minecraft.world.item.Item[]{RemainingCombatContent.JELLY_UMBRELLA.get(), RemainingCombatContent.LEGENDARY_JELLY_UMBRELLA.get(), RemainingCombatContent.NET_LAUNCHER.get(), RemainingCombatContent.THE_JUDGE.get(), RemainingCombatContent.PISTON_GAUNTLET.get()};
+        var items = new net.minecraft.world.item.Item[]{RemainingCombatContent.JELLY_UMBRELLA.get(), RemainingCombatContent.LEGENDARY_JELLY_UMBRELLA.get(), RemainingCombatContent.NET_LAUNCHER.get(), RemainingCombatContent.THE_JUDGE.get(), RemainingCombatContent.PISTON_GAUNTLET.get(),
+                RemainingCombatContent.CORRIAL_PISTON.get(), RemainingCombatContent.BLOODYSUCKLE.get()};
         GeoRenderProviders.register(TsrRenderProvider.item(() -> new TsrGeoItemRenderer<AnimatedCombatItem>(new ItemModel())), items);
         GeoRenderProviders.register(TsrRenderProvider.armor(ArmorRenderer::new), RemainingCombatContent.ANTENNAE.get());
         event.registerItem(new IClientItemExtensions() {
             @Override public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
-                return stack.getItem() instanceof RemainingGunItem && entity.getUsedItemHand() == hand ? ZapGauntletArmPose.POSE.getValue() : HumanoidModel.ArmPose.EMPTY;
+                return (stack.getItem() instanceof RemainingGunItem || stack.getItem() instanceof BloodysuckleItem) && entity.getUsedItemHand() == hand ? ZapGauntletArmPose.POSE.getValue() : HumanoidModel.ArmPose.EMPTY;
             }
             @Override public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack stack, float partialTick, float equipProcess, float swingProcess) {
                 pose.translate((arm == HumanoidArm.RIGHT ? 1 : -1) * .56F, -.52F, -.72F);
@@ -51,7 +52,11 @@ public final class RemainingCombatClient {
         NeoForge.EVENT_BUS.addListener(RemainingCombatClient::tick);
         NeoForge.EVENT_BUS.addListener(RemainingCombatClient::logout);
     }
-    public static void renderers(EntityRenderersEvent.RegisterRenderers event) { event.registerEntityRenderer(RemainingCombatContent.TASK.get(), NoopRenderer::new); }
+    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(RemainingCombatContent.TASK.get(), NoopRenderer::new);
+        event.registerEntityRenderer(com.hp.thermalshockreforged.content.hyper.HyperContent.BLOODYSUCKLE_BEAM.get(),
+                com.hp.thermalshockreforged.client.projectile.SmallBeamRenderer::new);
+    }
     public static void particles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(RemainingCombatContent.ICE_BOMB_EFFECT.get(), sprites -> new AaaStationaryParticle.Provider(sprites, "icebomb", 0, net.minecraft.client.particle.SingleQuadParticle.Layer.OPAQUE, false, true, 0));
     }

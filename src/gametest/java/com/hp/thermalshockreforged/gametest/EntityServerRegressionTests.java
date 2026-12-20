@@ -19,6 +19,8 @@ import net.minecraft.world.level.storage.TagValueOutput;
 
 public final class EntityServerRegressionTests {
     private static final Map<String, String> FIRST_TICK_CLEANUP = Map.ofEntries(
+            Map.entry("tracer_orb", "No player in range"),
+            Map.entry("speedy_tracer_orb", "No player in range"),
             Map.entry("maiden_volley", "MaidenVolleyEntity.tick discards unarmed tasks"),
             Map.entry("stratus_reactor_sequence", "ReactorSequenceEntity.tick rejects unarmed sequences"),
             Map.entry("zap_detonation", "ZapDetonationEntity.tick rejects unarmed detonations"),
@@ -73,6 +75,11 @@ public final class EntityServerRegressionTests {
             Map.entry("icebreaker_pulse", "IcebreakerPulseEntity.tick discards when no matching block entity owns it"),
             Map.entry("thermite_detonation", "ThermiteDetonationEntity.tick discards before detonation arms it"));
     private static final Map<String, String> AI_CLEANUP = Map.of(
+            "tracer_orb", "Missing target",
+            "speedy_tracer_orb", "Missing target",
+            "blue_downstrike_attack_entity", "Blue strike resolves after 20 ticks",
+            "red_downstrike_attack_entity", "Red strike resolves after 20 ticks",
+            "big_downstrike_attack_entity", "Big strike resolves after 33 ticks",
             "err", "ErrFieldEntity is an expiring attack field rather than a creature",
             "shock_attack_entity", "CavebloomerImpactEntity is a short-lived attack carrier",
             "poison_attack_entity", "CavebloomerImpactEntity is a short-lived attack carrier",
@@ -174,7 +181,7 @@ public final class EntityServerRegressionTests {
         }
         entity.snapTo(helper.absolutePos(new BlockPos(3, 2, 3)).getCenter());
         String expectedCleanup = FIRST_TICK_CLEANUP.get(id.getPath());
-        var keeper = "monolith".equals(id.getPath()) ? keepMonolithAwake(helper) : null;
+        var keeper = ("monolith".equals(id.getPath()) || "high_director_sopel".equals(id.getPath())) ? keepBossAwake(helper) : null;
         if (entity instanceof Mob mob && expectedCleanup == null) {
             if ("skeletitan".equals(id.getPath())) mob.getRandom().setSeed(0);
             mob.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(entity.blockPosition()), EntitySpawnReason.TRIGGERED, null);
@@ -216,7 +223,7 @@ public final class EntityServerRegressionTests {
         mob.setPersistenceRequired();
         mob.snapTo(helper.absolutePos(new BlockPos(3, 2, 3)).getCenter());
         String expectedCleanup = AI_CLEANUP.get(id.getPath());
-        var keeper = "monolith".equals(id.getPath()) ? keepMonolithAwake(helper) : null;
+        var keeper = ("monolith".equals(id.getPath()) || "high_director_sopel".equals(id.getPath())) ? keepBossAwake(helper) : null;
         if (expectedCleanup == null) {
             if ("skeletitan".equals(id.getPath())) mob.getRandom().setSeed(0);
             mob.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.TRIGGERED, null);
@@ -225,10 +232,14 @@ public final class EntityServerRegressionTests {
         }
         boolean persistent = mob.shouldBeSaved();
         helper.assertTrue(helper.getLevel().addFreshEntity(mob), "Mob was rejected when entering the AI test world: " + id);
-        int requiredTicks = "zap_attack_entity".equals(id.getPath()) ? 22 : "blinding_lantern_flash_ring".equals(id.getPath()) ? 20 : expectedCleanup == null ? 20 : 1;
+        int requiredTicks = id.getPath().equals("big_downstrike_attack_entity") ? 33
+                : id.getPath().endsWith("_downstrike_attack_entity") ? 20
+                : "zap_attack_entity".equals(id.getPath()) ? 22 : "blinding_lantern_flash_ring".equals(id.getPath()) ? 20 : expectedCleanup == null ? 20 : 1;
         helper.runAfterDelay(requiredTicks, () -> {
             try {
                 if (expectedCleanup != null) {
+                    if (id.getPath().endsWith("_downstrike_attack_entity"))
+                        helper.assertTrue(mob.tickCount == requiredTicks, "Unexpected strike duration for " + id);
                     helper.assertTrue(mob.isRemoved() && mob.tickCount > 0,
                             "Expected transient/owner-bound mob did not clean itself up: " + id + ", reason=" + expectedCleanup + ", ticks=" + mob.tickCount);
                     counts[1]++;
@@ -248,7 +259,7 @@ public final class EntityServerRegressionTests {
         });
     }
 
-    private static net.minecraft.server.level.ServerPlayer keepMonolithAwake(GameTestHelper helper) {
+    private static net.minecraft.server.level.ServerPlayer keepBossAwake(GameTestHelper helper) {
         var keeper = PlayerInteractionTests.player(helper, net.minecraft.world.level.GameType.SURVIVAL, 3, 2, 3);
         keeper.getAbilities().invulnerable = true;
         keeper.setInvulnerable(true);

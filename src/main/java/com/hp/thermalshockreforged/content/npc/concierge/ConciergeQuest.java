@@ -31,9 +31,10 @@ public final class ConciergeQuest {
     static boolean finish(ServerPlayer player, BlockPos anchor) {
         if (completed(player) || !has(player, "blasphemy_3")) return false;
         var advancement = player.level().getServer().getAdvancements().get(ConciergeContent.id("blasphemy_4"));
+        var card = BuiltInRegistries.ITEM.getValue(ConciergeContent.id("calling_card_concierge"));
         var reward = BuiltInRegistries.ITEM.getValue(ConciergeContent.id("panacea"));
         var payment = BuiltInRegistries.ITEM.getValue(ConciergeContent.id("primordial_blood"));
-        if (advancement == null || reward == Items.AIR || payment == Items.AIR) {
+        if (advancement == null || reward == Items.AIR || card == Items.AIR || payment == Items.AIR) {
             ThermalShockReforged.LOGGER.warn("Concierge quest settlement unavailable; keeping payment: player={}", player.getUUID());
             return false;
         }
@@ -42,10 +43,11 @@ public final class ConciergeQuest {
         player.getPersistentData().putBoolean(INFO, true);
         award(player, "blasphemy_4");
         ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(reward));
+        ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(card));
         player.giveExperienceLevels(25);
         ((net.minecraft.server.level.ServerLevel) player.level()).addFreshEntity(new ExperienceOrb(((net.minecraft.server.level.ServerLevel) player.level()), anchor.getX(), anchor.getY(), anchor.getZ(), 60));
         player.getInventory().setChanged(); player.containerMenu.broadcastChanges();
-        ThermalShockReforged.LOGGER.debug("Concierge quest settled: player={}, blood=1, panacea=1, levels=25, orb=60", player.getUUID());
+        ThermalShockReforged.LOGGER.debug("Concierge quest settled: player={}, blood=1, panacea=1, card=1, levels=25, orb=60", player.getUUID());
         return true;
     }
     static void advancement(AdvancementEvent.AdvancementEarnEvent event) {

@@ -36,7 +36,7 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 
 public final class FabricatorServerBehaviorTests {
     public static void register() {
-        TsrGameTests.add("history_fabricator_server_behavior_tests_all_thirty_two_recipes_decode_and_craft_through_their_real_menus", FabricatorServerBehaviorTests::allThirtyTwoRecipesDecodeAndCraftThroughTheirRealMenus, 200, "supernova_server");
+        TsrGameTests.add("history_fabricator_server_behavior_tests_all_thirty_six_menu_recipes_decode_and_craft_through_their_real_menus", FabricatorServerBehaviorTests::allThirtySixMenuRecipesDecodeAndCraftThroughTheirRealMenus, 200, "supernova_server");
         TsrGameTests.add("history_fabricator_server_behavior_tests_removal_plan_aggregates_split_stacks_without_mutating_inputs", FabricatorServerBehaviorTests::removalPlanAggregatesSplitStacksWithoutMutatingInputs, 100, "supernova_server");
         TsrGameTests.add("history_fabricator_server_behavior_tests_missing_materials_and_wrong_energy_reject_without_any_cost", FabricatorServerBehaviorTests::missingMaterialsAndWrongEnergyRejectWithoutAnyCost, 100, "supernova_server");
         TsrGameTests.add("history_fabricator_server_behavior_tests_compatible_output_stacks_but_full_or_wrong_output_is_transactional", FabricatorServerBehaviorTests::compatibleOutputStacksButFullOrWrongOutputIsTransactional, 100, "supernova_server");
@@ -48,11 +48,29 @@ public final class FabricatorServerBehaviorTests {
         TsrGameTests.add("history_fabricator_server_behavior_tests_duplicate_material_costs_are_aggregated_and_energy_is_not_double_counted", FabricatorServerBehaviorTests::duplicateMaterialCostsAreAggregatedAndEnergyIsNotDoubleCounted, 100, "supernova_server");
     }
 
-    public static void allThirtyTwoRecipesDecodeAndCraftThroughTheirRealMenus(GameTestHelper helper) {
+    public static void allThirtySixMenuRecipesDecodeAndCraftThroughTheirRealMenus(GameTestHelper helper) {
         var level=helper.getLevel();
-        var expectedPages=List.of(FabricatorPage.GHOSTGLASS_PICK,FabricatorPage.FERROUS_ALTAR,FabricatorPage.TRANSMUTATOR,FabricatorPage.THINGAMABOB,FabricatorPage.STRATOSILVER_DRILL,FabricatorPage.STRATOSILVER_CHAINSAW,FabricatorPage.STRATOSILVER_AUGER,FabricatorPage.EXTRACTOR,FabricatorPage.FLINTSTEEL_RIFLE,FabricatorPage.VOLCANO,FabricatorPage.HAILFALL,FabricatorPage.MAGNETIC_CROSSBOW,FabricatorPage.TITANIUM_MACE,FabricatorPage.COBALT_THERMOBLASTER,FabricatorPage.AMALJELLY_CANISTER,FabricatorPage.SHOCK_STICK,FabricatorPage.KNIGHTS_EDGE,FabricatorPage.HI_VOLT_LANCE,FabricatorPage.BUZZSAW,FabricatorPage.LITEPRISM_DISK,FabricatorPage.LITEPRISM_LASER,FabricatorPage.SENTRY_HELMET,FabricatorPage.SENTRY_CHESTPLATE,FabricatorPage.DEV_SCARF_CHESTPLATE,FabricatorPage.CORRIAL_DIVING_HELMET_HELMET,FabricatorPage.PROPULSION_BOOTS_BOOTS,FabricatorPage.GLASTREKKER_ARMOR,FabricatorPage.STRANGESILK_ARMOUR_HELMET,FabricatorPage.STRANGESILK_ARMOUR_CHESTPLATE,FabricatorPage.SILENCED_ARMOR_HELMET,FabricatorPage.SILENCED_ARMOR_CHESTPLATE,FabricatorPage.LITEPRISM_SWORD,FabricatorPage.STRATOSILVER_SICKLE);
+        var tools = List.of(
+                FabricatorPage.GHOSTGLASS_PICK, FabricatorPage.FERROUS_ALTAR, FabricatorPage.TRANSMUTATOR,
+                FabricatorPage.THINGAMABOB, FabricatorPage.STRATOSILVER_DRILL, FabricatorPage.STRATOSILVER_CHAINSAW,
+                FabricatorPage.STRATOSILVER_AUGER, FabricatorPage.EXTRACTOR, FabricatorPage.HELION_TUNER,
+                FabricatorPage.CORRIAL_PISTON);
+        var weapons = List.of(
+                FabricatorPage.VOLCANO, FabricatorPage.HAILFALL, FabricatorPage.MAGNETIC_CROSSBOW,
+                FabricatorPage.TITANIUM_MACE, FabricatorPage.COBALT_THERMOBLASTER, FabricatorPage.AMALJELLY_CANISTER,
+                FabricatorPage.SHOCK_STICK, FabricatorPage.KNIGHTS_EDGE, FabricatorPage.HI_VOLT_LANCE,
+                FabricatorPage.BUZZSAW, FabricatorPage.LITEPRISM_DISK, FabricatorPage.LITEPRISM_LASER,
+                FabricatorPage.LITEPRISM_SWORD, FabricatorPage.STRATOSILVER_SICKLE, FabricatorPage.SWEETSPICE_SICKLE);
+        var armor = List.of(
+                FabricatorPage.SENTRY_HELMET, FabricatorPage.SENTRY_CHESTPLATE, FabricatorPage.DEV_SCARF_CHESTPLATE,
+                FabricatorPage.CORRIAL_DIVING_HELMET_HELMET, FabricatorPage.PROPULSION_BOOTS_BOOTS, FabricatorPage.GLASTREKKER_ARMOR,
+                FabricatorPage.STRANGESILK_ARMOUR_HELMET, FabricatorPage.STRANGESILK_ARMOUR_CHESTPLATE, FabricatorPage.SILENCED_ARMOR_HELMET,
+                FabricatorPage.SILENCED_ARMOR_CHESTPLATE, FabricatorPage.GOOPACK_CHESTPLATE);
+        helper.assertTrue(FabricatorPage.TOOLS.recipes().equals(tools) && FabricatorPage.WEAPONS.recipes().equals(weapons)
+                && FabricatorPage.ARMOR.recipes().equals(armor), "All 36 fabrication menu recipes must appear in the expected categories and order");
+        var expectedPages = java.util.stream.Stream.of(tools, weapons, armor).flatMap(List::stream).toList();
         var pages=java.util.Arrays.stream(FabricatorPage.values()).filter(page -> !page.isGuide()).toList();
-        helper.assertTrue(pages.size()==expectedPages.size()&&pages.containsAll(expectedPages),"All 32 historical fabrication pages, the extractor mapping, and the added Stratosilver Sickle page must remain available");
+        helper.assertTrue(pages.size()==expectedPages.size()&&pages.containsAll(expectedPages),"All 36 fabrication recipe pages must remain available");
         var fixture=fixture(helper,FabricatorPage.TRANSMUTATOR);
         int crafted=0;
         for(var page:pages) {

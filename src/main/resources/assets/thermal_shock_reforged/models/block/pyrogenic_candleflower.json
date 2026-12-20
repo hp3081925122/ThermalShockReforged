@@ -1,0 +1,9 @@
+{
+  "parent": "thermal_shock_reforged:custom/candleflower",
+  "textures": {
+    "all": "thermal_shock_reforged:block/pyro_candleflower",
+    "particle": "thermal_shock_reforged:block/pyro_candleflower",
+    "0": "thermal_shock_reforged:block/pyro_candleflower"
+  },
+  "render_type": "solid"
+}

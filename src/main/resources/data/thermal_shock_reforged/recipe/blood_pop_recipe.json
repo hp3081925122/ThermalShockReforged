@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "aba",
+    "aaa"
+  ],
+  "key": {
+    "a": "thermal_shock_reforged:sweetspice",
+    "b": "thermal_shock_reforged:blood_vessel"
+  },
+  "result": {
+    "count": 1,
+    "id": "thermal_shock_reforged:blood_pop"
+  }
+}

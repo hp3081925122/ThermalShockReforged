@@ -37,6 +37,8 @@
     "thermal_shock_reforged:bordered_vermillion_wall",
     "thermal_shock_reforged:bordered_ochre_wall",
     "thermal_shock_reforged:bordered_kyaneos_wall",
-    "thermal_shock_reforged:muck_brick_wall"
+    "thermal_shock_reforged:muck_brick_wall",
+    "thermal_shock_reforged:combinite_panel_wall",
+    "thermal_shock_reforged:combinite_wall"
   ]
 }
