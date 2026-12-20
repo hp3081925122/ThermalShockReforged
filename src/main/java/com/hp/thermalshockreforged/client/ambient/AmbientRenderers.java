@@ -89,7 +89,7 @@ public final class AmbientRenderers {
 
         @Override
         public void render(PoseStack pose, T entity, BakedGeoModel model, RenderType type, MultiBufferSource buffers, VertexConsumer vertices, float partialTick, int light, int overlay) {
-            var glow = RenderType.eyes(resource("textures/entities/" + (entity instanceof PixieEntity ? "texturepixieglow" : "sootlingglow") + ".png"));
+            var glow = RenderType.eyes(resource("textures/entities/" + (entity instanceof PixieEntity ? "pixie_rubicon" : "sootlingglow") + ".png"));
             getRenderer().reRender(model, pose, buffers, entity, glow, buffers.getBuffer(glow), partialTick, light, OverlayTexture.NO_OVERLAY, -1);
         }
     }

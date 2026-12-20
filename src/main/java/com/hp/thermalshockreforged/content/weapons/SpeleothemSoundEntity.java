@@ -15,6 +15,7 @@ public final class SpeleothemSoundEntity extends Entity implements ServerEndTick
     private int firstRemaining = 3;
     private boolean armed;
     private boolean single;
+    private java.util.UUID wielder;
     private float singleVolume = .7F;
     private float singlePitch = 3;
     public SpeleothemSoundEntity(EntityType<? extends SpeleothemSoundEntity> type, Level level) { super(type, level); noPhysics = true; setNoGravity(true); }
@@ -22,6 +23,16 @@ public final class SpeleothemSoundEntity extends Entity implements ServerEndTick
         var task = WeaponContent.SPELEOTHEM_SOUND.get().create(level);
         if (task == null) return;
         task.setPos(x, y, z); task.remaining = last; task.firstRemaining = last - first; task.armed = true; level.addFreshEntity(task);
+    }
+    public static void follow(ServerLevel level, Entity owner, int first, int last) {
+        var task = WeaponContent.SPELEOTHEM_SOUND.get().create(level);
+        if (task == null) return;
+        task.setPos(owner.position());
+        task.wielder = owner.getUUID();
+        task.remaining = last;
+        task.firstRemaining = last - first;
+        task.armed = true;
+        level.addFreshEntity(task);
     }
     public static void submitSingle(ServerLevel level, double x, double y, double z, int delay, float volume, float pitch) {
         var task = WeaponContent.SPELEOTHEM_SOUND.get().create(level);
@@ -39,13 +50,18 @@ public final class SpeleothemSoundEntity extends Entity implements ServerEndTick
             else ServerEndTickTasks.schedule(level, getUUID());
             return;
         }
-        if (remaining == firstRemaining) level.playSound(null, blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, .4F, 3);
-        if (remaining == 0) { level.playSound(null, blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, .4F, 1); armed = false; discard(); }
+        var owner = wielder == null ? null : level.getEntity(wielder);
+        var origin = owner == null ? blockPosition() : owner.blockPosition();
+        if (remaining == firstRemaining) level.playSound(null, origin, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, .4F, 3);
+        if (remaining == 0) { level.playSound(null, origin, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, .4F, 1); armed = false; discard(); }
         else ServerEndTickTasks.schedule(level, getUUID());
     }
     @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) { }
-    @Override protected void addAdditionalSaveData(CompoundTag tag) { tag.putInt("SpearSoundRemaining", remaining); tag.putInt("SpearSoundFirst", firstRemaining); tag.putBoolean("SpearSoundArmed", armed); tag.putBoolean("SpearSoundSingle", single); tag.putFloat("SpearSoundVolume", singleVolume); tag.putFloat("SpearSoundPitch", singlePitch); }
+    @Override protected void addAdditionalSaveData(CompoundTag tag) {
+        if (wielder != null) tag.putUUID("SpearSoundWielder", wielder);
+        tag.putInt("SpearSoundRemaining", remaining); tag.putInt("SpearSoundFirst", firstRemaining); tag.putBoolean("SpearSoundArmed", armed); tag.putBoolean("SpearSoundSingle", single); tag.putFloat("SpearSoundVolume", singleVolume); tag.putFloat("SpearSoundPitch", singlePitch); }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
+        wielder = tag.hasUUID("SpearSoundWielder") ? tag.getUUID("SpearSoundWielder") : null;
         remaining = Math.clamp(tag.getInt("SpearSoundRemaining"), 1, 55); firstRemaining = Math.clamp(tag.getInt("SpearSoundFirst"), 1, 29); armed = tag.getBoolean("SpearSoundArmed"); single = tag.getBoolean("SpearSoundSingle");
         singleVolume = Float.isFinite(tag.getFloat("SpearSoundVolume")) ? Math.clamp(tag.getFloat("SpearSoundVolume"), 0, 1) : .7F;
         singlePitch = Float.isFinite(tag.getFloat("SpearSoundPitch")) ? Math.clamp(tag.getFloat("SpearSoundPitch"), 0, 4) : 3;

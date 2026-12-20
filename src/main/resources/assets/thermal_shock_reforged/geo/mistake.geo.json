@@ -1,0 +1,85 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.unknown",
+				"texture_width": 64,
+				"texture_height": 64,
+				"visible_bounds_width": 2,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [0, 1.25, 0]
+			},
+			"bones": [
+				{
+					"name": "body",
+					"pivot": [0, 3, 0],
+					"cubes": [
+						{"origin": [-5, 3, -6], "size": [10, 10, 13], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "leg1",
+					"parent": "body",
+					"pivot": [5, 3, -1],
+					"rotation": [0, 0, -45],
+					"cubes": [
+						{"origin": [5, -1, -6], "size": [0, 4, 13], "uv": [0, 45]}
+					]
+				},
+				{
+					"name": "leg2",
+					"parent": "body",
+					"pivot": [-5, 3, -1],
+					"rotation": [0, 0, 45],
+					"cubes": [
+						{"origin": [-5, -1, -6], "size": [0, 4, 13], "uv": [0, 45], "mirror": true}
+					]
+				},
+				{
+					"name": "limb1",
+					"parent": "body",
+					"pivot": [5, 6, 0.5],
+					"cubes": [
+						{"origin": [10, 1, 0], "size": [2, 0, 1], "uv": [26, 41]},
+						{"origin": [5, 1, 0], "size": [5, 5, 1], "uv": [14, 41]}
+					]
+				},
+				{
+					"name": "anten1",
+					"parent": "body",
+					"pivot": [4, 9, -6],
+					"cubes": [
+						{"origin": [3, 9, -12], "size": [2, 10, 6], "uv": [0, 23]},
+						{"origin": [3, 19, -18], "size": [2, 0, 6], "uv": [38, 23]}
+					]
+				},
+				{
+					"name": "anten2",
+					"parent": "body",
+					"pivot": [-3, 7, -6],
+					"cubes": [
+						{"origin": [-8, 6, -12], "size": [5, 2, 6], "uv": [16, 23]},
+						{"origin": [-8, 6, -16], "size": [3, 2, 4], "uv": [0, 39]}
+					]
+				},
+				{
+					"name": "anten3",
+					"parent": "body",
+					"pivot": [2, 5, -6],
+					"cubes": [
+						{"origin": [1, 1, -12], "size": [2, 4, 6], "uv": [16, 31]}
+					]
+				},
+				{
+					"name": "anten4",
+					"parent": "body",
+					"pivot": [-3, 13, -6],
+					"cubes": [
+						{"origin": [-4, 13, -9], "size": [2, 12, 3], "uv": [32, 31]}
+					]
+				}
+			]
+		}
+	]
+}

@@ -1,8 +1,8 @@
 {
   "parent": "block/cross",
   "textures": {
-    "cross": "thermal_shock_reforged:block/vermillionhyphae",
-    "particle": "thermal_shock_reforged:block/vermillionhyphae"
+    "cross": "thermal_shock_reforged:block/vermillionhyphaerubicon",
+    "particle": "thermal_shock_reforged:block/vermillionhyphaerubicon"
   },
   "render_type": "cutout"
 }

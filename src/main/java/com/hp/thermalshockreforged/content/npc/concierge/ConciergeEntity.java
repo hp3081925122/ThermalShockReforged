@@ -25,9 +25,10 @@ public final class ConciergeEntity extends PathfinderMob implements GeoEntity, S
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(ConciergeEntity.class, EntityDataSerializers.STRING);
     private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
     private int noticeSchedule;
-    public ConciergeEntity(EntityType<? extends ConciergeEntity> type, Level level) { super(type, level); xpReward = 0; setCustomName(Component.translatable("entity.thermal_shock_reforged.concierge.display_name")); setCustomNameVisible(true); setPersistenceRequired(); }
+    public ConciergeEntity(EntityType<? extends ConciergeEntity> type, Level level) { super(type, level); xpReward = 0; if (atShalespring()) entityData.set(TEXTURE, "conciergeshalespring"); setCustomName(Component.translatable("entity.thermal_shock_reforged.concierge.display_name")); setCustomNameVisible(true); setPersistenceRequired(); }
     public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 75).add(Attributes.ARMOR, 64).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.STEP_HEIGHT, 0); }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "concierge"); }
+    public boolean atShalespring() { return getType() == ConciergeContent.SHALESPRING.get(); }
     public String texture() { return entityData.get(TEXTURE); }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override public boolean isInvulnerableTo(DamageSource source) {
@@ -37,8 +38,12 @@ public final class ConciergeEntity extends PathfinderMob implements GeoEntity, S
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         super.mobInteract(player, hand);
         if (player instanceof ServerPlayer serverPlayer) {
-            if (isShiftKeyDown()) {
-                triggerAnim("procedure", "notice");
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem());
+            if (item.toString().equals("untagged_mobs:scrambler")) {
+                serverPlayer.displayClientMessage(Component.translatable("message.thermal_shock_reforged.concierge.static"), true);
+                if (!atShalespring()) entityData.set(TEXTURE, "concierge_static");
+            } else if (isShiftKeyDown()) {
+                if (!atShalespring()) triggerAnim("procedure", "notice");
                 noticeSchedule |= 1 << 19;
                 ServerEndTickTasks.schedule(serverPlayer.serverLevel(), getUUID());
                 ThermalShockReforged.LOGGER.debug("Concierge notice armed: entity={}, pendingEndTickSlots={}", getUUID(), Integer.bitCount(noticeSchedule));
@@ -48,7 +53,7 @@ public final class ConciergeEntity extends PathfinderMob implements GeoEntity, S
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
-    @Override public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor world, net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) { var result = super.finalizeSpawn(world, difficulty, reason, group); setNoGravity(true); return result; }
+    @Override public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor world, net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) { var result = super.finalizeSpawn(world, difficulty, reason, group); if (!atShalespring()) setNoGravity(true); return result; }
     @Override public void tick() {
         super.tick();
         if (noticeSchedule != 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
@@ -74,7 +79,7 @@ public final class ConciergeEntity extends PathfinderMob implements GeoEntity, S
     }
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP).triggerableAnim("notice", RawAnimation.begin().thenPlay("notice"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop("idle"))));
+        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(atShalespring() ? "0" : "idle"))));
         controllers.add(procedure);
     }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }

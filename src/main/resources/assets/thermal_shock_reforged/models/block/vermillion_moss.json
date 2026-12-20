@@ -1,8 +1,13 @@
 {
-  "parent": "block/cube_all",
+  "parent": "block/cube",
   "textures": {
-    "all": "thermal_shock_reforged:block/vermillionmoss",
-    "particle": "thermal_shock_reforged:block/vermillionmoss"
+    "down": "thermal_shock_reforged:block/vermillion_moss_top",
+    "up": "thermal_shock_reforged:block/vermillion_moss_top",
+    "north": "thermal_shock_reforged:block/vermillion_moss_side",
+    "east": "thermal_shock_reforged:block/vermillion_moss_side",
+    "south": "thermal_shock_reforged:block/vermillion_moss_side",
+    "west": "thermal_shock_reforged:block/vermillion_moss_side",
+    "particle": "thermal_shock_reforged:block/vermillion_moss_top"
   },
   "render_type": "solid"
 }

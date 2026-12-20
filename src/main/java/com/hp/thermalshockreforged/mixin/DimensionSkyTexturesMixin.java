@@ -25,7 +25,10 @@ public abstract class DimensionSkyTexturesMixin {
         boolean aqeron = level.dimension().equals(AtlasContent.PALACE);
         if (!loqendia && !aqeron) return texture;
         if (texture.equals(THERMAL_SHOCK_REFORGED_SUN)) return THERMAL_SHOCK_REFORGED_LOQUE_SUN;
-        if (texture.equals(THERMAL_SHOCK_REFORGED_MOON)) return loqendia ? THERMAL_SHOCK_REFORGED_AQERON_PHASES : THERMAL_SHOCK_REFORGED_LOQENDIA_PHASES;
+        if (texture.equals(THERMAL_SHOCK_REFORGED_MOON)) {
+            return aqeron && com.hp.thermalshockreforged.client.atlas.AtlasScreen.palaceSky(level)
+                    ? THERMAL_SHOCK_REFORGED_LOQENDIA_PHASES : THERMAL_SHOCK_REFORGED_AQERON_PHASES;
+        }
         return texture;
     }
 }

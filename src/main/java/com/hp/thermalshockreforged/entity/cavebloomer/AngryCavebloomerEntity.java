@@ -125,7 +125,11 @@ public final class AngryCavebloomerEntity extends Monster implements GeoEntity, 
             if (!progress.isDone()) for (String criterion : progress.getRemainingCriteria()) player.getAdvancements().award(advancement, criterion);
         }
         server.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.thermal_shock_reforged.cavebloomer.defeated"), false);
-        WorldProgressData.get(server).advanceCrux(1);
+        var progressData = WorldProgressData.get(server);
+        if (progressData.worldCrux() < 1) {
+            server.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.thermal_shock_reforged.cavebloomer.cells").withStyle(net.minecraft.ChatFormatting.AQUA), false);
+            progressData.advanceCrux(1);
+        }
     }
     @Override protected void dropExperience(Entity attacker) { experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
     @Override protected void tickDeath() {

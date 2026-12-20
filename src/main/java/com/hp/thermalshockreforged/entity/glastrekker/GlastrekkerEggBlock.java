@@ -24,6 +24,21 @@ public final class GlastrekkerEggBlock extends Block {
         lines.add(Component.translatable("block.thermal_shock_reforged.glastrekker_egg.description_0"));
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(Items.FLINT_AND_STEEL)) {
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                BlockPos target = pos.offset(x, 0, z);
+                if ((!target.equals(pos) && !level.isEmptyBlock(target)) || !level.mayInteract(player, target)
+                        || !player.mayUseItemAt(target, hit.getDirection(), stack)) return ItemInteractionResult.FAIL;
+            }
+            if (!level.isClientSide) {
+                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+                    var block = x == 0 && z == 0 ? com.hp.thermalshockreforged.content.winter.WinterContent.YOLK
+                            : com.hp.thermalshockreforged.content.winter.WinterContent.ALBUMEN;
+                    level.setBlock(pos.offset(x, 0, z), block.get().defaultBlockState(), 3);
+                }
+            }
+            return ItemInteractionResult.SUCCESS;
+        }
         if (!stack.is(Items.BONE_MEAL)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (level instanceof ServerLevel server) {
             if (!player.getAbilities().instabuild) stack.shrink(1);

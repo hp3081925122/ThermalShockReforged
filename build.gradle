@@ -65,6 +65,7 @@ configurations {
 }
 
 dependencies {
+    implementation "org.hp.hpslib:hpslib:${project.hpslib_version}"
     implementation "net.neoforged:neoforge:${project.neo_version}"
     implementation 'curse.maven:geckolib-388172:8350073'
     compileOnly "mezz.jei:jei-1.21.1-common-api:19.21.0.247"
@@ -84,6 +85,7 @@ tasks.withType(ProcessResources).configureEach {
     def utf8ModProperties = new Properties()
     project.file('gradle.properties').withReader('UTF-8') { utf8ModProperties.load(it) }
     def replaceProperties = [
+            hpslib_version_range: project.hpslib_version_range,
             minecraft_version: project.minecraft_version,
             minecraft_version_range: project.minecraft_version_range,
             neo_version: project.neo_version,

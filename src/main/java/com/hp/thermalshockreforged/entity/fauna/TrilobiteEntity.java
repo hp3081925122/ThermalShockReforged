@@ -33,9 +33,12 @@ public final class TrilobiteEntity extends Monster implements GeoEntity {
 
     public TrilobiteEntity(EntityType<? extends TrilobiteEntity> type, Level level) {
         super(type, level);
+        setPersistenceRequired();
         xpReward = 3;
 
     }
+
+    @Override public boolean removeWhenFarAway(double distance) { return false; }
 
     public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.2).add(Attributes.MAX_HEALTH, 22).add(Attributes.ARMOR, 7).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, 0.1); }
 

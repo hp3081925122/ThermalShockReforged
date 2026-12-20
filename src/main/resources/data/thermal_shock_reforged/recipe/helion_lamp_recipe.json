@@ -3,15 +3,12 @@
   "category": "misc",
   "pattern": [
     "aaa",
-    "aba",
+    "aaa",
     "aaa"
   ],
   "key": {
     "a": {
-      "item": "minecraft:glass"
-    },
-    "b": {
-      "item": "thermal_shock_reforged:spire_bulb"
+      "item": "thermal_shock_reforged:helion_slag"
     }
   },
   "result": {

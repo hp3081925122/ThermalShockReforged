@@ -1,7 +1,7 @@
 {
   "parent": "item/generated",
   "textures": {
-    "layer0": "thermal_shock_reforged:item/vermillionhyphae"
+    "layer0": "thermal_shock_reforged:item/vermillionhyphaerubicon"
   },
   "render_type": "translucent"
 }

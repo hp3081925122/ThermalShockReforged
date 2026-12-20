@@ -1,5 +1,8 @@
 package com.hp.thermalshockreforged.content.armor.fabricated;
 
+import com.hp.thermalshockreforged.content.armor.ArmorContent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -35,19 +38,51 @@ public final class FabricatedArmorEvents {
 
     public static void launch(Player player) {
         if (!(player instanceof ServerPlayer server) || !player.isAlive() || !player.isSprinting()
-                || !player.level().hasChunkAt(player.blockPosition()) || remaining(player) > 0
-                || !player.getItemBySlot(EquipmentSlot.FEET).is(FabricatedArmorContent.PROPULSION_BOOTS.get())) return;
-        player.getPersistentData().putInt(REMAINING, 135);
+                || !player.level().hasChunkAt(player.blockPosition()) || remaining(player) > 0) return;
+        boolean scout = player.getItemBySlot(EquipmentSlot.HEAD).is(ArmorContent.SCOUT_HELMET.get());
+        if (scout) {
+            for (var piece : ArmorContent.CARBORUNDUM) {
+                var slot = piece.get().getEquipmentSlot();
+                if (slot != EquipmentSlot.HEAD && !player.getItemBySlot(slot).is(piece.get())) {
+                    scout = false;
+                    break;
+                }
+            }
+        }
+        if (scout) {
+            if (!player.level().getBlockState(BlockPos.containing(player.getX(), player.getY() - .1, player.getZ())).canOcclude()) return;
+        } else if (!player.getItemBySlot(EquipmentSlot.FEET).is(FabricatedArmorContent.PROPULSION_BOOTS.get())) return;
+        player.getPersistentData().putInt(REMAINING, scout ? 30 : 135);
         player.getPersistentData().remove(SENT);
         visualMarker(player);
         Vec3 look = player.getLookAngle();
-        player.setDeltaMovement(look.x * 3, 1, look.z * 3);
+        // 服务端的玩家实体速度不包含客户端步行位移，使用收到的实际移动量。
+        player.setDeltaMovement(scout ? server.getKnownMovement().scale(12) : new Vec3(look.x * 3, 1, look.z * 3));
         player.hurtMarked = true;
         server.connection.send(new ClientboundSetEntityMotionPacket(player));
-        server.serverLevel().sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), 12, .8, .1, .8, 1);
-        server.playNotifySound(BuiltInRegistries.SOUND_EVENT.get(FabricatedArmorContent.id("propulsionbootsactivate")), SoundSource.NEUTRAL, 1, 1);
+        server.serverLevel().sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), scout ? 3 : 12, .8, .1, .8, 1);
+        server.playNotifySound(BuiltInRegistries.SOUND_EVENT.get(FabricatedArmorContent.id("propulsionbootsactivate")), SoundSource.NEUTRAL, 1, scout ? 2 : 1);
         com.hp.thermalshockreforged.ThermalShockReforged.LOGGER.debug("Propulsion boots launch sound sent to owner: player={}, dimension={}, position={}", server.getUUID(), server.level().dimension().location(), server.position());
         syncVisual(server);
+    }
+
+    public static void jump(Player player) {
+        if (!(player instanceof ServerPlayer server) || !server.isAlive()
+                || !server.getItemBySlot(EquipmentSlot.CHEST).is(ArmorContent.GOOPACK.get())) return;
+        var level = server.serverLevel();
+        var below = server.blockPosition().below();
+        if (!level.hasChunkAt(below) || level.getBlockFloorHeight(below) > 0) return;
+        var trail = BuiltInRegistries.ITEM.get(FabricatedArmorContent.id("slick_trail"));
+        if (trail == net.minecraft.world.item.Items.AIR ||
+                server.getInventory().clearOrCountMatchingItems(stack -> stack.is(trail), 1, server.inventoryMenu.getCraftSlots()) == 0) return;
+        var motion = server.getKnownMovement();
+        server.setDeltaMovement(motion.x, .5, motion.z);
+        server.hurtMarked = true;
+        server.connection.send(new ClientboundSetEntityMotionPacket(server));
+        level.playSound(null, server.blockPosition(), BuiltInRegistries.SOUND_EVENT.get(FabricatedArmorContent.id("splooge")), SoundSource.NEUTRAL, .2F, 1);
+        if (BuiltInRegistries.PARTICLE_TYPE.get(FabricatedArmorContent.id("goo_fart")) instanceof SimpleParticleType particle) {
+            level.sendParticles(particle, server.getX(), server.getY() + 1.5, server.getZ(), 1, 0, 0, 0, 0);
+        }
     }
 
     private static int remaining(Player player) { return Math.clamp(player.getPersistentData().getInt(REMAINING), 0, 135); }
@@ -63,7 +98,7 @@ public final class FabricatedArmorEvents {
         if (ticks > 0) {
             if (--ticks == 0) {
                 clear(player);
-                player.level().playSound(null, player.blockPosition(), BuiltInRegistries.SOUND_EVENT.get(FabricatedArmorContent.id("cooldownend")), SoundSource.PLAYERS, .45F, 1);
+                player.level().playSound(null, player.blockPosition(), BuiltInRegistries.SOUND_EVENT.get(FabricatedArmorContent.id("cooldownend")), SoundSource.PLAYERS, .2F, 1);
             } else {
                 player.getPersistentData().putInt(REMAINING, ticks);
                 visualMarker(player);

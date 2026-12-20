@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "thermal_shock_reforged:biofuser"
+    },
+    "title": {
+      "translate": "advancements.biofuser_get.title"
+    },
+    "description": {
+      "translate": "advancements.biofuser_get.descr"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "biofuser_get_0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 30
+  },
+  "parent": "thermal_shock_reforged:graveyard_advancement"
+}

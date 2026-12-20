@@ -30,7 +30,7 @@ public enum ConciergePage {
     MAIN("concierge_main", "ConciergeMain", 276, 182, false,
             List.of(new Line("gui.thermal_shock_reforged.concierge_main.label_concierge", 67, 93, -1)),
             List.of(new Image("mainspeechbox", 0, 103, 276, 276, 276, 276, false), new Image("mainflavourboxes", 62, -110, 214, 214, 214, 214, false), new Image("concrubiconidleportrait", -32, -20, 128, 128, 128, 1536, true)),
-            List.of(new Button(0, 203, -6, 65, 22, "maininfobuttona"), new Button(1, 203, 18, 65, 22, "maintradebuttona"), new Button(2, 203, 42, 65, 22, "mainerrandsbuttona"))),
+            List.of(new Button(0, 203, -6, 65, 22, "maininfobuttona"), new Button(1, 203, 18, 65, 22, "maintradebuttona"), new Button(2, 203, 42, 65, 22, "mainerrandsbuttona"), new Button(3, 203, 74, 65, 22, "mainbonusbuttona"))),
     TRADE_INTRO("concierge_trade_epl", "ConciergeTradeEpl", 276, 182, false,
             List.of(new Line("gui.thermal_shock_reforged.concierge_trade_epl.label_kutty", 9, 112, -1, 11), new Line("gui.thermal_shock_reforged.concierge_trade_epl.label_concierge", 67, 93, -1)),
             List.of(new Image("mainspeechbox", 0, 103, 276, 276, 276, 276, false), new Image("mainlabelbox", 62, -30, 134, 134, 134, 134, false), new Image("concem2portrait", -32, -20, 128, 128, 128, 1536, true)),
@@ -79,10 +79,38 @@ public enum ConciergePage {
             List.of(new Line("gui.thermal_shock_reforged.conc_trade_spider_lilies.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.conc_trade_spider_lilies.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.conc_trade_spider_lilies.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.conc_trade_spider_lilies.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.conc_trade_spider_lilies.label_lorem_ipsum", 68, 29, -1)),
             List.of(new Image("conciergetrademenu", -20, 0, 246, 180, 246, 180, false), new Image("spider_lily_item", 45, 24, 20, 20, 20, 20, false)),
             List.of(new Button(0, 84, 73, 38, 20, "tradebuttona"), new Button(1, 167, 50, 14, 21, "adamantine_spice"), new Button(2, 25, 50, 14, 21, "tabcycleleft"))),
+    BIOSAMPLER("conc_trade_biosampler", "ConcTradeBiosampler", 206, 196, true,
+            List.of(new Line("gui.thermal_shock_reforged.conc_trade_biosampler.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.conc_trade_biosampler.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.conc_trade_biosampler.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.conc_trade_biosampler.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.conc_trade_biosampler.label_lorem_ipsum", 68, 29, -1)),
+            List.of(new Image("conciergetrademenu", -20, 0, 246, 180, 246, 180, false), new Image("biosampler", 47, 26, 16, 16, 16, 16, false)),
+            List.of(new Button(0, 84, 73, 38, 20, "tradebuttona"), new Button(1, 167, 50, 14, 21, "adamantine_spice"), new Button(2, 25, 50, 14, 21, "tabcycleleft"))),
+    BIOFUSER("conc_trade_biofuser", "ConcTradeBiofuser", 206, 196, true,
+            List.of(new Line("gui.thermal_shock_reforged.conc_trade_biofuser.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.conc_trade_biofuser.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.conc_trade_biofuser.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.conc_trade_biofuser.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.conc_trade_biofuser.label_lorem_ipsum", 68, 29, -1)),
+            List.of(new Image("conciergetrademenu", -20, 0, 246, 180, 246, 180, false), new Image("biofuser", 47, 26, 16, 16, 16, 16, false)),
+            List.of(new Button(0, 84, 73, 38, 20, "tradebuttona"), new Button(1, 167, 50, 14, 21, "adamantine_spice"), new Button(2, 25, 50, 14, 21, "tabcycleleft"))),
+    BLOODYSUCKLE("conc_trade_bloodysuckle", "ConcTradeBloodysuckle", 206, 196, true,
+            List.of(new Line("gui.thermal_shock_reforged.conc_trade_bloodysuckle.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.conc_trade_bloodysuckle.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.conc_trade_bloodysuckle.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.conc_trade_bloodysuckle.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.conc_trade_bloodysuckle.label_lorem_ipsum", 68, 29, -1)),
+            List.of(new Image("conciergetrademenu", -20, 0, 246, 180, 246, 180, false), new Image("bloodysuckle", 47, 26, 16, 16, 16, 16, false)),
+            List.of(new Button(0, 84, 73, 38, 20, "tradebuttona"), new Button(1, 167, 50, 14, 21, "adamantine_spice"), new Button(2, 25, 50, 14, 21, "tabcycleleft"))),
+    SPOOKY_LAMP("conc_trade_spooky_lamp", "ConcTradeSpookyLamp", 206, 196, true,
+            List.of(new Line("gui.thermal_shock_reforged.conc_trade_spooky_lamp.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.conc_trade_spooky_lamp.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.conc_trade_spooky_lamp.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.conc_trade_spooky_lamp.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.conc_trade_spooky_lamp.label_lorem_ipsum", 68, 29, -1)),
+            List.of(new Image("conciergetrademenu", -20, 0, 246, 180, 246, 180, false), new Image("spooky_shale_lamp", 47, 26, 16, 16, 16, 16, false)),
+            List.of(new Button(0, 84, 73, 38, 20, "tradebuttona"), new Button(1, 167, 50, 14, 21, "adamantine_spice"), new Button(2, 25, 50, 14, 21, "tabcycleleft"))),
+    SPIREWOOD("conc_trade_spirewood", "ConcTradeSpirewood", 206, 196, true,
+            List.of(new Line("gui.thermal_shock_reforged.conc_trade_spirewood.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.conc_trade_spirewood.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.conc_trade_spirewood.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.conc_trade_spirewood.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.conc_trade_spirewood.label_lorem_ipsum", 68, 29, -1)),
+            List.of(new Image("conciergetrademenu", -20, 0, 246, 180, 246, 180, false), new Image("spirewood_log", 47, 26, 16, 16, 16, 16, false)),
+            List.of(new Button(0, 84, 73, 38, 20, "tradebuttona"), new Button(1, 167, 50, 14, 21, "adamantine_spice"), new Button(2, 25, 50, 14, 21, "tabcycleleft"))),
+    SWEETSPICE("conc_trade_sweetspice", "ConcTradeSweetspice", 206, 196, true,
+            List.of(new Line("gui.thermal_shock_reforged.conc_trade_sweetspice.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.conc_trade_sweetspice.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.conc_trade_sweetspice.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.conc_trade_sweetspice.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.conc_trade_sweetspice.label_lorem_ipsum", 68, 29, -1)),
+            List.of(new Image("conciergetrademenu", -20, 0, 246, 180, 246, 180, false), new Image("sweetspice", 47, 26, 16, 16, 16, 16, false)),
+            List.of(new Button(0, 84, 73, 38, 20, "tradebuttona"), new Button(1, 167, 50, 14, 21, "adamantine_spice"), new Button(2, 25, 50, 14, 21, "tabcycleleft"))),
     WIDE("conc_trade_wide_angle", "ConcTradeWideAngle", 206, 196, true,
             List.of(new Line("gui.thermal_shock_reforged.conc_trade_wide_angle.label_xx", 49, 52, -4124383), new Line("gui.thermal_shock_reforged.conc_trade_wide_angle.label_xx1", 69, 52, -15427946), new Line("gui.thermal_shock_reforged.conc_trade_wide_angle.label_xx2", 89, 52, -6218527), new Line("gui.thermal_shock_reforged.conc_trade_wide_angle.label_xxx", 49, 72, -5577638), new Line("gui.thermal_shock_reforged.conc_trade_wide_angle.label_lorem_ipsum", 68, 29, -1)),
             List.of(new Image("conciergetrademenu", -20, 0, 246, 180, 246, 180, false), new Image("wide_angle", 47, 26, 16, 16, 16, 16, false)),
             List.of(new Button(0, 84, 73, 38, 20, "tradebuttona"), new Button(1, 167, 50, 14, 21, "adamantine_spice"), new Button(2, 25, 50, 14, 21, "tabcycleleft")));
+
+    public boolean bonus() {
+        return this == BLOODYSUCKLE || this == SPOOKY_LAMP || this == SPIREWOOD || this == SWEETSPICE;
+    }
 
     public final String id;
     public final String title;

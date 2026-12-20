@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ab",
+    "ba"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:loque_leaves"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:spider_lilies"
+    }
+  },
+  "result": {
+    "count": 2,
+    "id": "thermal_shock_reforged:flowering_loque_leaves"
+  }
+}

@@ -12,7 +12,11 @@ import net.minecraft.world.level.Level;
 
 public final class FireBombItem extends Item {
     public FireBombItem() { super(new Properties().stacksTo(16).rarity(Rarity.COMMON)); }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) { super.appendHoverText(stack, context, lines, flag); lines.add(Component.translatable("item.thermal_shock_reforged.fire_bomb.description_0")); }
+    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        super.appendHoverText(stack, context, lines, flag);
+        lines.add(Component.translatable(getDescriptionId() + ".description_0"));
+        lines.add(Component.translatable(getDescriptionId() + ".description_1"));
+    }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (stack.isEmpty() || player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);

@@ -11,6 +11,13 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 
 final class SixWayDecorBlock extends NativeDecorBlock {
+    @Override protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (this != NativeDecorContent.MANTLESTONE_DOORMAT.get()) return super.useWithoutItem(state, level, pos, player, hit);
+        if (player instanceof net.minecraft.server.level.ServerPlayer server)
+            com.hp.thermalshockreforged.content.winter.CallingCards.open(server, pos, false);
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
     static final DirectionProperty FACING = DirectionalBlock.FACING;
 
     SixWayDecorBlock(Properties properties, Traits traits) {

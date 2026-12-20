@@ -19,6 +19,7 @@ import net.minecraft.world.phys.*;
 
 public final class CombatItemTaskEntity extends Entity implements ServerEndTickTask {
     public static final int ICE = 0, FLOWER = 1, NET = 2, JUDGE = 3;
+    public static final TagKey<EntityType<?>> PROJECTILES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "therm_projectile"));
     private int kind, elapsed;
     private boolean armed;
     private Vec3 anchor = Vec3.ZERO;
@@ -67,9 +68,13 @@ public final class CombatItemTaskEntity extends Entity implements ServerEndTickT
         sound(level, position(), "flarecoreexplode", 1, 1);
         if (kind == FLOWER) sound(level, position(), "minecraft:block.rooted_dirt.break", 1, 1);
         var weak = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, kind == ICE ? "cryo_weak" : "cloro_weak"));
-        var targets = level.getEntitiesOfClass(Entity.class, new AABB(position(), position()).inflate(3), target -> target.getType().is(weak));
+        var targets = level.getEntitiesOfClass(Entity.class, new AABB(position(), position()).inflate(3), target -> target.getType().is(weak) || target.getType().is(PROJECTILES));
         targets.sort(Comparator.comparingDouble(target -> target.distanceToSqr(position())));
         for (Entity target : targets) {
+            if (target.getType().is(PROJECTILES)) {
+                target.discard();
+                continue;
+            }
             if (kind == ICE) {
                 target.setTicksFrozen(600);
                 if (target instanceof LivingEntity living) {

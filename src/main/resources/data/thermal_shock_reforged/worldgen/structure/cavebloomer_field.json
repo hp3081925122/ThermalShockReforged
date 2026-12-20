@@ -15,6 +15,11 @@
       "absolute": 40
     }
   },
-  "biomes": "thermal_shock_reforged:glaciation",
+  "biomes": [
+    "thermal_shock_reforged:glaciation",
+    "thermal_shock_reforged:borean_forest",
+    "thermal_shock_reforged:borean_tundra",
+    "thermal_shock_reforged:stardust_garden"
+  ],
   "use_expansion_hack": false
 }

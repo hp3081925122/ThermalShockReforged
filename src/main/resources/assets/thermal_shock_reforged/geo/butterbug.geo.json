@@ -1,0 +1,75 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.unknown",
+				"texture_width": 288,
+				"texture_height": 288,
+				"visible_bounds_width": 10,
+				"visible_bounds_height": 4.5,
+				"visible_bounds_offset": [0, 1.75, 0]
+			},
+			"bones": [
+				{
+					"name": "body",
+					"pivot": [0, 30.25, 0],
+					"cubes": [
+						{"origin": [-10, 14.25, -20], "size": [20, 16, 40], "uv": [136, 86]}
+					]
+				},
+				{
+					"name": "prob",
+					"parent": "body",
+					"pivot": [0, 14.25, -20],
+					"rotation": [60, 0, 0],
+					"cubes": [
+						{"origin": [-1, 1.25, -27], "size": [2, 13, 9], "uv": [224, 96]}
+					]
+				},
+				{
+					"name": "legs1",
+					"parent": "body",
+					"pivot": [10, 14.25, 0],
+					"rotation": [0, 0, -25],
+					"cubes": [
+						{"origin": [10, -1.75, -34], "size": [0, 16, 68], "uv": [0, 86]}
+					]
+				},
+				{
+					"name": "legs2",
+					"parent": "body",
+					"pivot": [-10, 14.25, 0],
+					"rotation": [0, 0, 25],
+					"cubes": [
+						{"origin": [-10, -1.75, -34], "size": [0, 16, 68], "uv": [0, 86], "mirror": true}
+					]
+				},
+				{
+					"name": "wing1",
+					"parent": "body",
+					"pivot": [10, 30.25, 0],
+					"cubes": [
+						{"origin": [10, 30.25, -43], "size": [56, 0, 86], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "wing2",
+					"parent": "body",
+					"pivot": [-10, 30.25, 0],
+					"cubes": [
+						{"origin": [-66, 30.25, -43], "size": [56, 0, 86], "uv": [0, 0], "mirror": true}
+					]
+				},
+				{
+					"name": "anten",
+					"parent": "body",
+					"pivot": [0, 30.25, -20],
+					"cubes": [
+						{"origin": [-10, 30.25, -20], "size": [20, 25, 0], "uv": [136, 142]}
+					]
+				}
+			]
+		}
+	]
+}

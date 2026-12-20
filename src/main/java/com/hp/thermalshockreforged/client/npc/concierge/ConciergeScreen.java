@@ -17,7 +17,9 @@ import net.minecraft.world.entity.player.Inventory;
 
 public final class ConciergeScreen extends AbstractContainerScreen<ConciergeMenu> {
     private final Clock clock;
-    private ImageButton vilebath;
+    private ImageButton vilebath, bonus;
+    private int previousTrades;
+    private int spiceSoundTicks, levelSoundTicks;
     public ConciergeScreen(ConciergeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title); imageWidth = menu.page.width; imageHeight = menu.page.height;
         clock = Minecraft.getInstance().screen instanceof ConciergeScreen previous && previous.menu.npcUuid.equals(menu.npcUuid) ? previous.clock : new Clock();
@@ -30,11 +32,29 @@ public final class ConciergeScreen extends AbstractContainerScreen<ConciergeMenu
         super.init();
         for (var button : menu.page.buttons) {
             var widget = addRenderableWidget(new ImageButton(button));
+            if (menu.page == ConciergePage.MAIN && button.action() == 3) { bonus = widget; widget.visible = menu.bonusAllowed(); }
             if (menu.page == ConciergePage.INFO && button.action() == 3) { vilebath = widget; widget.visible = menu.vilebathAllowed(); }
         }
     }
     @Override protected void containerTick() {
         if (menu.page.trade == null) clock.frame = clock.frame > 12 ? 0 : clock.frame + 1;
+        if (bonus != null) bonus.visible = menu.bonusAllowed();
+        if (menu.page.trade != null && menu.transactionCount() != previousTrades) {
+            previousTrades = menu.transactionCount();
+            purchaseSound(ConciergeContent.id("npcbuy"), 1, 1);
+            var recipe = com.hp.thermalshockreforged.content.recipe.NpcTradeRecipe.get(minecraft.level, menu.page.trade);
+            if (recipe != null && (menu.page.bonus() || menu.page == ConciergePage.BIOFUSER || menu.page == ConciergePage.BIOSAMPLER)) {
+                int spice = recipe.cost(BuiltInRegistries.ITEM.get(ConciergeContent.id("adamantine_spice")));
+                spiceSoundTicks = spice > 1 ? Math.min(120, spice * 2) : 0;
+                levelSoundTicks = Math.min(120, recipe.levels() * 2);
+            }
+        }
+        if (spiceSoundTicks > 0 && spiceSoundTicks-- % 2 == 0) purchaseSound(ResourceLocation.withDefaultNamespace("block.dispenser.fail"), .5F, 5);
+        if (levelSoundTicks > 0 && levelSoundTicks-- % 2 == 0) purchaseSound(ResourceLocation.withDefaultNamespace("entity.experience_orb.pickup"), .5F, 5);
+    }
+    private void purchaseSound(ResourceLocation id, float volume, float pitch) {
+        var level = Minecraft.getInstance().level;
+        if (level != null) level.playLocalSound(menu.anchor.getX(), menu.anchor.getY(), menu.anchor.getZ(), BuiltInRegistries.SOUND_EVENT.get(id), SoundSource.NEUTRAL, volume, pitch, false);
         if (vilebath != null) vilebath.visible = menu.vilebathAllowed();
     }
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {

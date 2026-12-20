@@ -57,6 +57,12 @@
     "thermal_shock_reforged:little_spring",
     "thermal_shock_reforged:jellercel",
     "thermal_shock_reforged:large_jellercel",
-    "thermal_shock_reforged:large_jellercell_collision"
+    "thermal_shock_reforged:large_jellercell_collision",
+    "thermal_shock_reforged:flowering_loque_leaves",
+    "thermal_shock_reforged:resplendent_candleflower",
+    "thermal_shock_reforged:inexorable_candleflower",
+    "thermal_shock_reforged:cryonic_candleflower",
+    "thermal_shock_reforged:pyrogenic_candleflower",
+    "thermal_shock_reforged:slick_trail"
   ]
 }

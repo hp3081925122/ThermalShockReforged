@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "thermal_shock_reforged:mithral_spice"
+    },
+    "title": {
+      "translate": "advancements.calling_card_get.title"
+    },
+    "description": {
+      "translate": "advancements.calling_card_get.descr"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "calling_card_get_0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 300
+  },
+  "parent": "thermal_shock_reforged:whisper_advancement"
+}

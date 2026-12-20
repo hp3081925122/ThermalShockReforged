@@ -35,6 +35,7 @@ public final class ZapGauntletItem extends Item implements GeoItem {
         lines.add(Component.translatable("tooltip.thermal_shock_reforged.weapon.hitscan"));
         lines.add(Component.translatable("tooltip.thermal_shock_reforged.weapon.slow_speed"));
         lines.add(Component.translatable("tooltip.thermal_shock_reforged.weapon.specialized_rounds"));
+        lines.add(Component.translatable("item.thermal_shock_reforged.zap_gauntlet.description_3"));
     }
     @Override public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         super.inventoryTick(stack, level, entity, slot, selected);

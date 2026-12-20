@@ -1,0 +1,8 @@
+{
+  "sound_event": "thermal_shock_reforged:sopel_disc",
+  "description": {
+    "translate": "item.thermal_shock_reforged.frostbite_hyperdrive.desc"
+  },
+  "length_in_seconds": 250,
+  "comparator_output": 10
+}

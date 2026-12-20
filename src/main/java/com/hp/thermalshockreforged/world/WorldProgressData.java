@@ -14,6 +14,16 @@ public final class WorldProgressData extends SavedData {
     private volatile boolean altarUnlocked;
     private volatile boolean squallSpawn = true;
     private boolean palaceExists;
+    private net.minecraft.core.BlockPos decorationCenter;
+    private int decorationCursor = -1;
+    public boolean conciergeMoved() { return decorationCenter != null; }
+    public net.minecraft.core.BlockPos decorationCenter() { return decorationCenter; }
+    public int decorationCursor() { return decorationCursor; }
+    public void decorationCursor(int cursor) { decorationCursor = cursor; setDirty(); }
+    public void startConciergeMove(net.minecraft.core.BlockPos origin) {
+        decorationCenter = origin.immutable();
+        decorationCursor(0);
+    }
     private boolean palacePlacing;
     private boolean shalespringExists;
     private boolean shalespringPlacing;
@@ -144,6 +154,10 @@ public final class WorldProgressData extends SavedData {
         data.altarUnlocked = tag.getBoolean("AltarUnlocked");
         data.squallSpawn = !tag.contains("SquallSpawn") || tag.getBoolean("SquallSpawn");
         data.palaceExists = tag.getBoolean("PalaceExists");
+        if (tag.contains("ConciergeHome")) {
+            data.decorationCenter = net.minecraft.core.BlockPos.of(tag.getLong("ConciergeHome"));
+            data.decorationCursor = tag.getInt("ConciergeCursor");
+        }
         data.shalespringExists = tag.getBoolean("ShalespringExists");
         data.keystoneExists = tag.getBoolean("KeystoneExists");
         data.keystonePuzzleHintShown = tag.getBoolean("KeystonePuzzleHintShown");
@@ -162,6 +176,10 @@ public final class WorldProgressData extends SavedData {
         tag.putBoolean("AltarUnlocked", altarUnlocked);
         tag.putBoolean("SquallSpawn", squallSpawn);
         tag.putBoolean("PalaceExists", palaceExists);
+        if (decorationCenter != null) {
+            tag.putLong("ConciergeHome", decorationCenter.asLong());
+            tag.putInt("ConciergeCursor", decorationCursor);
+        }
         tag.putBoolean("ShalespringExists", shalespringExists);
         tag.putBoolean("KeystoneExists", keystoneExists);
         tag.putBoolean("KeystonePuzzleHintShown", keystonePuzzleHintShown);

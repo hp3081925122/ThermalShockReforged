@@ -57,8 +57,8 @@ final class ArmorSetEvents {
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20, 0, false, false));
             if (player.getMainHandItem().is(WEAPONS)) player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, false));
         }
-        boolean carbon = eligible && wearing(player, ArmorContent.CARBORUNDUM) && !player.level().dimension().location().equals(AQERON);
-        int remaining = carbon ? 10 : Math.max(0, player.getPersistentData().getInt(REMAINING) - 1);
+        boolean carbon = eligible && !player.isShiftKeyDown() && wearing(player, ArmorContent.CARBORUNDUM) && !player.level().dimension().location().equals(AQERON);
+        int remaining = carbon ? 3 : player.isShiftKeyDown() ? 0 : Math.clamp(player.getPersistentData().getInt(REMAINING) - 1, 0, 2);
         var gravity = player.getAttribute(Attributes.GRAVITY);
         if (remaining > 0) {
             player.getPersistentData().putInt(REMAINING, remaining);

@@ -110,7 +110,6 @@ public final class SkeletalTitanEntity extends AnimatedMonsterEntity {
             if (procedure.isPlayingTriggeredAnimation()) return PlayState.STOP;
             boolean moving = state.isMoving() || state.getLimbSwingAmount() <= -.15F || state.getLimbSwingAmount() >= .15F;
             if (moving && !isAggressive()) return state.setAndContinue(RawAnimation.begin().thenLoop("walk"));
-            if (isDeadOrDying()) return state.setAndContinue(RawAnimation.begin().thenPlay("death"));
             if (isAggressive() && state.isMoving()) return state.setAndContinue(RawAnimation.begin().thenLoop("walk2"));
             return state.setAndContinue(RawAnimation.begin().thenLoop("idle"));
         }));

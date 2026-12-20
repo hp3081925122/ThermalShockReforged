@@ -404,7 +404,7 @@ public final class MaterialContent {
         item("phobotite", () -> new DescribedItem(new Item.Properties().stacksTo(64).rarity(Rarity.UNCOMMON), "item.thermal_shock_reforged.phobotite.description_0"));
         item("ferrous_rock", () -> new Item(new Item.Properties().stacksTo(64).rarity(Rarity.COMMON)));
         item("cryonic_key", () -> new DescribedItem(new Item.Properties().stacksTo(64).rarity(Rarity.UNCOMMON), "item.thermal_shock_reforged.cryonic_key.description_0"));
-        item("frigid_altar_key", () -> new DescribedItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), "item.thermal_shock_reforged.frigid_altar_key.description_0", "item.thermal_shock_reforged.frigid_altar_key.description_1"));
+        item("frigid_altar_key", () -> new DescribedItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), "item.thermal_shock_reforged.frigid_altar_key.description_0", "item.thermal_shock_reforged.frigid_altar_key.description_1", "item.thermal_shock_reforged.frigid_altar_key.description_2"));
         item("green_projectile", () -> new Item(new Item.Properties().stacksTo(64).rarity(Rarity.COMMON)));
         item("jellercel_cell", () -> new Item(new Item.Properties().stacksTo(64).rarity(Rarity.COMMON)));
         item("silver_sentrapede_hide", () -> new Item(new Item.Properties().stacksTo(64).rarity(Rarity.COMMON)));

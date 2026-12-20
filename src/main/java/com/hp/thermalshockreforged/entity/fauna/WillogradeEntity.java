@@ -42,9 +42,12 @@ public final class WillogradeEntity extends PathfinderMob implements GeoEntity {
 
     public WillogradeEntity(EntityType<? extends WillogradeEntity> type, Level level) {
         super(type, level);
+        setPersistenceRequired();
         xpReward = 6;
 
     }
+
+    @Override public boolean removeWhenFarAway(double distance) { return false; }
 
     public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.MAX_HEALTH, 35).add(Attributes.ARMOR, 12).add(Attributes.ATTACK_DAMAGE, 10).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6).add(Attributes.ATTACK_KNOCKBACK, 0.6); }
 

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " a ",
+    "bcd",
+    " e "
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:combinite_block"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:ooey_gooey"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:three_three_disc"
+    },
+    "d": {
+      "item": "thermal_shock_reforged:helion_slag"
+    },
+    "e": {
+      "item": "thermal_shock_reforged:vermillion_fungus_sapling"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "thermal_shock_reforged:four_four_disc"
+  }
+}

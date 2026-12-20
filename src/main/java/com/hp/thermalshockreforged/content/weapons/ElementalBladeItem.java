@@ -71,14 +71,15 @@ public final class ElementalBladeItem extends SwordItem {
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var result = super.use(level, player, hand);
         if (kind != Kind.KNIGHTS_EDGE || player.getCooldowns().isOnCooldown(this)) return result;
-        player.getCooldowns().addCooldown(this, 100);
+        player.getCooldowns().addCooldown(this, 30);
         player.setDeltaMovement(Vec3.ZERO);
         if (level.isClientSide) level.playLocalSound(player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1, 3, false);
         if (level instanceof ServerLevel server) {
             player.hurtMarked = true;
             server.sendParticles(ParticleTypes.FIREWORK, player.getX(), player.getY(), player.getZ(), 10, 1, 1, 1, 0);
             int duration = switch (level.getDifficulty()) { case NORMAL -> 18; case HARD -> 12; default -> 25; };
-            player.addEffect(new MobEffectInstance(StatusContent.PARRYING, duration, 0));
+            int amplifier = switch (level.getDifficulty()) { case NORMAL -> 8; case HARD -> 7; default -> 9; };
+            player.addEffect(new MobEffectInstance(StatusContent.PARRYING, duration, amplifier));
             ThermalShockReforged.LOGGER.debug("Knight's Edge parry window opened: player={}, hand={}, duration={}", player.getUUID(), hand, duration);
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);

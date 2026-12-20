@@ -26,7 +26,7 @@ public final class PixieEntity extends PathfinderMob implements GeoEntity {
     }
     public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 1).add(Attributes.MAX_HEALTH, 2).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6) .add(Attributes.FLYING_SPEED, 1); }
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "texturepixie"); }
+    protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "zerkglow"); }
     public String texture() { return entityData.get(TEXTURE); }
     public void setTexture(String value) { entityData.set(TEXTURE, value); }
     public void setAnimation(String value) { triggerAnim("procedure", value); }
@@ -73,7 +73,7 @@ public final class PixieEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putString("Texture", texture());  }
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); if (tag.contains("Texture")) setTexture(tag.getString("Texture"));  }
+    public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); if (tag.contains("Texture") && !"texturepixie".equals(tag.getString("Texture"))) setTexture(tag.getString("Texture"));  }
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP) .triggerableAnim("idle", RawAnimation.begin().thenPlay("idle"));

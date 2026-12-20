@@ -210,6 +210,11 @@ public final class ThermalShockReforged {
         AuraContent.register(bus);
         ArmorContent.register(bus);
         com.hp.thermalshockreforged.content.armor.fabricated.FabricatedArmorContent.register(bus);
+        com.hp.thermalshockreforged.content.bio.BioContent.register(bus);
+        com.hp.thermalshockreforged.content.hyper.HyperContent.register(bus);
+        com.hp.thermalshockreforged.content.winter.WinterContent.register(bus);
+        com.hp.thermalshockreforged.content.npc.larvae.LarvaeContent.register(bus);
+        com.hp.thermalshockreforged.content.winter.CallingCards.register(bus);
         ModSounds.register(bus);
         CreativeTabsContent.register(bus);
         LOGGER.info("Thermal Shock Reforged initialized successfully");

@@ -58,6 +58,7 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
             "shutterbug", List.of("shalespring@fixed_loqendia"),
             "ly", List.of("kiosk", "lavender_palace@fixed_aqeron"),
             "concierge", List.of("cathedral"),
+            "concierge_shalespring", List.of("shalespring@fixed_loqendia"),
             "whisper", List.of("large_campsite", "stardust_garden@natural"),
             "lab_machinist", List.of("machinist_lab"));
     private static final List<List<String>> SICKLE_TIERS = List.of(
@@ -126,6 +127,7 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(new SickleHarvestCategory(helper, SickleHarvestCategory.WILD, stack("ruby_sickle", "1"), List.of()));
         registration.addRecipeCategories(new SickleHarvestCategory(helper, SickleHarvestCategory.POT, stack("planter_pot", "1"), stacks(List.of("planter_pot", "planter_box"))));
         registration.addRecipeCategories(new NpcTradeCategory(helper, stack("adamantine_spice", "1")));
+        registration.addRecipeCategories(new BioFusionCategory(helper));
         registration.addRecipeCategories(new AltarCategory(helper, stack("frigid_altar", "1")));
         registration.addRecipeCategories(new CacheLootCategory(helper, stack("cryonic_cache", "1")));
         for (Machine machine : MACHINES) registration.addRecipeCategories(new MachineCategory(helper, machine.type(), "block." + ThermalShockReforged.MOD_ID + "." + machine.blocks().getFirst(), stacks(machine.blocks()), machine.layout()));
@@ -145,12 +147,19 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
             if (!egg.isEmpty()) registration.addRecipeCatalyst(egg, NpcTradeCategory.TYPE);
         }
         for (Machine machine : MACHINES) for (ItemStack block : stacks(machine.blocks())) registration.addRecipeCatalyst(block, machine.type());
+        for (ItemStack machine : stacks(List.of("biofuser", "helion_tuner"))) registration.addRecipeCatalyst(machine, BioFusionCategory.TYPE);
         for (ItemStack altar : stacks(List.of("frigid_altar", "ferrous_altar"))) registration.addRecipeCatalyst(altar, AltarCategory.TYPE);
         for (ItemStack cache : stacks(List.of("cryonic_cache", "super_cryonic_cache", "enchanted_cache"))) registration.addRecipeCatalyst(cache, CacheLootCategory.TYPE);
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        var fusion = new ArrayList<com.hp.thermalshockreforged.content.recipe.BiofusingRecipe>();
+        for (var rule : com.hp.thermalshockreforged.content.bio.BioFusion.ALL)
+            fusion.add(new com.hp.thermalshockreforged.content.recipe.BiofusingRecipe(rule));
+        if (Minecraft.getInstance().level != null)
+            for (var holder : RecipeContent.BIOFUSING.all(Minecraft.getInstance().level)) fusion.add(holder.value());
+        registration.addRecipes(BioFusionCategory.TYPE, fusion);
         var wild = new ArrayList<SickleHarvestEntry>();
         var pot = new ArrayList<SickleHarvestEntry>();
         for (Crop crop : CROPS) {
@@ -182,7 +191,11 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
         for (FloristPage page : FloristPage.values()) if (page.trade != null) trade(rows, level, "florist", page.trade);
         for (LyPage page : LyPage.values()) if (page.trade != null) trade(rows, level, "ly", page.trade);
         for (ShutterbugPage page : ShutterbugPage.values()) if (page.trade != null) trade(rows, level, "shutterbug", page.trade);
-        for (ConciergePage page : ConciergePage.values()) if (page.trade != null) trade(rows, level, "concierge", page.trade);
+        for (ConciergePage page : ConciergePage.values()) {
+            if (page.trade == null) continue;
+            if (!page.bonus()) trade(rows, level, "concierge", page.trade);
+            trade(rows, level, "concierge_shalespring", page.trade);
+        }
         for (WhisperPage page : WhisperPage.values()) if (page.inventory) trade(rows, level, "whisper", page.id);
         for (LabPage page : LabPage.values()) if (page.trade()) trade(rows, level, "lab_machinist", page.id);
         var pages = new ArrayList<NpcTradeEntry>();

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aab",
+    "bbb",
+    "bbc"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:hearth_honey"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:mantlestone"
+    },
+    "c": {
+      "item": "minecraft:bucket"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "minecraft:lava_bucket"
+  }
+}

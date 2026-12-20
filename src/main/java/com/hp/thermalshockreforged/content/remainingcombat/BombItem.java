@@ -26,6 +26,7 @@ public final class BombItem extends Item {
     }
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
-        lines.add(Component.translatable("item.thermal_shock_reforged." + (ice ? "ice_bomb" : "flower_bomb") + ".description_0"));
+        lines.add(Component.translatable(getDescriptionId() + ".description_0"));
+        lines.add(Component.translatable(getDescriptionId() + ".description_1"));
     }
 }

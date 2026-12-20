@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "aaa",
+    "abc",
+    "ccc"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:malachite_block"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:lunalemon_item"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:ooey_gooey_block"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "thermal_shock_reforged:crystal_lemon"
+  }
+}

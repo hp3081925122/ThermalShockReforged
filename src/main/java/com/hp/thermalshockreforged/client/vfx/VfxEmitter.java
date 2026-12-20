@@ -233,6 +233,7 @@ final class VfxEmitter {
         }
 
         private float[][] colorState(ColorSource source, RandomSource random) {
+            if (source.kind == 4) return source.rgb;
             if (source.kind == 0) return new float[][] { source.fixed };
             if (source.kind == 1) return new float[][] { VfxDefinition.sample(source.random, random) };
             return new float[][] { VfxDefinition.sample(source.start, random), VfxDefinition.sample(source.end, random) };
@@ -334,8 +335,24 @@ final class VfxEmitter {
             for (int index = 0; index < 4; index++) target[index] = target[index] * other[index] / 255F;
         }
 
+        private static float gradient(float[][] keys, int channel, float time) {
+            if (time <= keys[0][0]) return keys[0][channel];
+            for (int i = 1; i < keys.length; i++) {
+                float[] end = keys[i], start = keys[i - 1];
+                if (time <= end[0]) {
+                    float t = (time - start[0]) / Math.max(0.000001F, end[0] - start[0]);
+                    return start[channel] + (end[channel] - start[channel]) * t;
+                }
+            }
+            return keys[keys.length - 1][channel];
+        }
+
         private void applyColor(ColorSource source, float[][] state, float[] out, float fade) {
-            if (source.kind == 2) {
+            if (source.kind == 4) {
+                float t = progress();
+                for (int i = 0; i < 3; i++) out[i] = gradient(source.rgb, i + 1, t);
+                out[3] = gradient(source.alpha, 1, t);
+            } else if (source.kind == 2) {
                 float t = VfxDefinition.cubic(source.params, progress());
                 for (int index = 0; index < 4; index++) out[index] = Math.max(0, Math.min(255, state[0][index] + (state[1][index] - state[0][index]) * t));
             } else {

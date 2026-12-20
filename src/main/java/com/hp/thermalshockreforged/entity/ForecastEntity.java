@@ -210,6 +210,9 @@ public final class ForecastEntity extends Monster implements GeoEntity, ServerEn
         experienceAttacker = attacker == null ? null : attacker.getUUID();
     }
     @Override protected void tickDeath() {
+        driftMovePending = false;
+        driftSlowPending = false;
+        setDeltaMovement(Vec3.ZERO);
         if (++deathTime >= 20 && !isRemoved()) {
             remove(RemovalReason.KILLED);
             if (experiencePending && level() instanceof ServerLevel server) {

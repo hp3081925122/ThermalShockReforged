@@ -57,7 +57,7 @@ public final class FloristScreen extends AbstractContainerScreen<FloristMenu> {
             if (menu.page == FloristPage.MAIN) blit(graphics, "mainflavourboxes", 62, -110, 214, 214);
             else blit(graphics, "mainlabelbox", 62, -30, 134, 134);
             blit(graphics, "mainspeechbox", 0, 103, 276, 276);
-            graphics.blit(id("umarubiconidleportrait"), leftPos - 32, topPos - 19, 0, Mth.clamp(clock.frame * 128, 0, 1408), 128, 128, 128, 1536);
+            graphics.blit(id("umaidleportrait27"), leftPos - 32, topPos - 19, 0, Mth.clamp(clock.frame * 128, 0, 1408), 128, 128, 128, 1536);
         }
         RenderSystem.disableBlend();
     }

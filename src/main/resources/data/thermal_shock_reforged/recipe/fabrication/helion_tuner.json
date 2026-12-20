@@ -1,0 +1,29 @@
+{
+  "type": "thermal_shock_reforged:fabrication",
+  "materials": [
+    {
+      "item": "thermal_shock_reforged:ferrum_ingot",
+      "count": 3
+    },
+    {
+      "item": "thermal_shock_reforged:helion_slag",
+      "count": 16
+    },
+    {
+      "item": "thermal_shock_reforged:hearth_honey",
+      "count": 1
+    },
+    {
+      "item": "thermal_shock_reforged:frost_pearl",
+      "count": 1
+    }
+  ],
+  "energy": {
+    "item": "thermal_shock_reforged:cryonic_energy",
+    "count": 1
+  },
+  "result": {
+    "id": "thermal_shock_reforged:helion_tuner",
+    "count": 1
+  }
+}

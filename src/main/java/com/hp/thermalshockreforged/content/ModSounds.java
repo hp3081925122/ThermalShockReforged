@@ -127,7 +127,19 @@ public final class ModSounds {
         "azure_grey_disc",
         "leafcutter",
         "bunker_door",
-        "sickle_slash"
+        "sickle_slash",
+        "big_door_close",
+        "big_door_open",
+        "downstrike",
+        "fusing",
+        "loq_disc_44",
+        "loq_disc_someplace_26",
+        "sampling",
+        "servitor_shoots",
+        "servitor_windup",
+        "sopel_disc",
+        "sopel_hurt",
+        "splooge"
     };
 
     static {

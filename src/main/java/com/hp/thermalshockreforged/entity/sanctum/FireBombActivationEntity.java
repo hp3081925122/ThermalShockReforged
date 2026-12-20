@@ -2,6 +2,7 @@ package com.hp.thermalshockreforged.entity.sanctum;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.decor.geo.*;
+import com.hp.thermalshockreforged.content.remainingcombat.CombatItemTaskEntity;
 import com.hp.thermalshockreforged.entity.cavebloomer.CavebloomerContent;
 import com.hp.thermalshockreforged.world.timing.*;
 import java.util.concurrent.ThreadLocalRandom;
@@ -48,7 +49,10 @@ public final class FireBombActivationEntity extends Entity implements ServerEndT
         if (--remaining > 0) { ServerEndTickTasks.schedule(level, getUUID()); return; }
         consumed = true; discard();
         level.playSound(null, BlockPos.containing(anchor), BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "flarecoreexplode")), SoundSource.NEUTRAL, 1, 1);
-        for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(anchor, anchor).inflate(3), entity -> entity.getType().is(PYRO_WEAK))) entity.igniteForSeconds(300);
+        for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(anchor, anchor).inflate(3), target -> target.getType().is(PYRO_WEAK) || target.getType().is(CombatItemTaskEntity.PROJECTILES))) {
+            if (entity.getType().is(CombatItemTaskEntity.PROJECTILES)) entity.discard();
+            else entity.igniteForSeconds(300);
+        }
         level.sendParticles(CavebloomerContent.RED_EXPLODE.get(), anchor.x, anchor.y, anchor.z, 1, .001, .001, .001, 0);
         int pylons = 0;
         for (int y = 0; y < 3; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {

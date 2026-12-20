@@ -30,6 +30,8 @@ public final class RecipeContent {
     public static final Kind<AssemblerRecipe> ASSEMBLER = kind("assembler", AssemblerRecipe.CODEC);
     public static final Kind<NpcTradeRecipe> NPC_TRADE = kind("npc_trade", NpcTradeRecipe.CODEC);
 
+    public static final Kind<BiofusingRecipe> BIOFUSING = kind("biofusing_recipe_type", BiofusingRecipe.CODEC);
+
     private RecipeContent() { }
 
     private static <T extends DataRecipe> Kind<T> kind(String name, MapCodec<T> codec) {

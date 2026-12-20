@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "thermal_shock_reforged:gelshooter",
+    "thermal_shock_reforged:gelshooter_bullet",
+    "thermal_shock_reforged:tesla_reed",
+    "thermal_shock_reforged:gardenling",
+    "thermal_shock_reforged:flytrap"
+  ]
+}

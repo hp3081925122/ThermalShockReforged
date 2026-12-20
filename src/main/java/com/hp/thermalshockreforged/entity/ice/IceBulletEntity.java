@@ -31,6 +31,12 @@ public final class IceBulletEntity extends AbstractArrow implements ItemSupplier
         impactKnockback = Double.isFinite(knockback) ? Math.max(0, Math.min(2, knockback)) : 0;
         setSilent(true); setCritArrow(false);
     }
+    public void configureServitor(LivingEntity source) {
+        configureUnowned(source.getUUID(), source.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        setOwner(source);
+        impactKnockback = .6;
+        ((com.hp.thermalshockreforged.mixin.ArrowPiercingAccess)(Object)this).thermalShockReforged$setPierceLevel((byte)5);
+    }
     public void configureUnowned(UUID source, double damage) {
         caster = source;
         setOwner(null);

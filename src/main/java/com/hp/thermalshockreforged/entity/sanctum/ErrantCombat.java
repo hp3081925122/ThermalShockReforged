@@ -38,7 +38,7 @@ final class ErrantCombat {
                 syncMovementLock();
                 owner.setAnimation("hold");
                 level.playSound(null, soundOrigin, SoundEvents.SHIELD_BLOCK, SoundSource.NEUTRAL, 1, 4);
-                owner.addEffect(new MobEffectInstance(StatusContent.PARRYING, 20, 1, false, false));
+                owner.addEffect(new MobEffectInstance(StatusContent.PARRYING, 20, 7, false, false));
             } else {
                 cooldown = 10;
                 owner.setAnimation("dodge");

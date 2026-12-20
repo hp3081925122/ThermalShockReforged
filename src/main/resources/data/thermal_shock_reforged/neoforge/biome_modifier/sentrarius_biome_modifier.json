@@ -6,7 +6,7 @@
   ],
   "spawners": {
     "type": "thermal_shock_reforged:sentrarius",
-    "weight": 80,
+    "weight": 20,
     "minCount": 1,
     "maxCount": 2
   }

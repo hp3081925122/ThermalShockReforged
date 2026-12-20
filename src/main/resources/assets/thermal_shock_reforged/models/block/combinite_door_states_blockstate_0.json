@@ -1,0 +1,9 @@
+{
+  "parent": "thermal_shock_reforged:custom/combinite_door_open",
+  "textures": {
+    "all": "thermal_shock_reforged:block/combinite_door_open",
+    "particle": "thermal_shock_reforged:block/combinite_door_closed",
+    "0": "thermal_shock_reforged:block/combinite_door_open"
+  },
+  "render_type": "cutout"
+}

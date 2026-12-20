@@ -3,7 +3,7 @@
   "materials": [
     {
       "item": "thermal_shock_reforged:stratus_alloy",
-      "count": 2
+      "count": 1
     },
     {
       "item": "thermal_shock_reforged:cryonic_alloy",
@@ -14,7 +14,7 @@
       "count": 1
     },
     {
-      "item": "thermal_shock_reforged:claw_sickle",
+      "item": "minecraft:diamond_hoe",
       "count": 1
     }
   ],

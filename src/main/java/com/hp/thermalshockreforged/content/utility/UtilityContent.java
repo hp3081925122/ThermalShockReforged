@@ -22,6 +22,7 @@ public final class UtilityContent {
     public static final DeferredItem<Item> ADAMANTINE_SPICE = ITEMS.register("adamantine_spice", () -> new AdamantineSpiceItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final DeferredItem<Item> MUCK_PIE = ITEMS.register("muck_pie", () -> new NourishingFoodItem(UseAnim.EAT));
 
+    public static final DeferredItem<Item> SWIRLY_POP = ITEMS.register("swirly_pop", () -> new NourishingFoodItem(UseAnim.EAT));
     public static final DeferredItem<Item> SNOWDAE = ITEMS.register("snowdae", () -> new NourishingFoodItem(UseAnim.EAT));
     public static final DeferredItem<Item> LOQUESICLE = ITEMS.register("loquesicle", () -> new NourishingFoodItem(UseAnim.EAT));
     public static final DeferredItem<Item> BLOOD_POP = ITEMS.register("blood_pop", () -> new NourishingFoodItem(UseAnim.DRINK));
@@ -47,6 +48,9 @@ public final class UtilityContent {
             this.animation = animation;
         }
         @Override public UseAnim getUseAnimation(ItemStack stack) { return animation; }
+        @Override public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+            if (this == SWIRLY_POP.get()) lines.add(net.minecraft.network.chat.Component.translatable("item.thermal_shock_reforged.swirly_pop.description_0"));
+        }
         @Override public int getUseDuration(ItemStack stack, LivingEntity consumer) { return 60; }
         @Override
         public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity consumer) {

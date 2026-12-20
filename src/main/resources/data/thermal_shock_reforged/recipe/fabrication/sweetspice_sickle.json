@@ -1,0 +1,29 @@
+{
+  "type": "thermal_shock_reforged:fabrication",
+  "materials": [
+    {
+      "item": "thermal_shock_reforged:sweetspice",
+      "count": 2
+    },
+    {
+      "item": "thermal_shock_reforged:ruby",
+      "count": 7
+    },
+    {
+      "item": "thermal_shock_reforged:bloodstone",
+      "count": 7
+    },
+    {
+      "item": "thermal_shock_reforged:loose_button",
+      "count": 1
+    }
+  ],
+  "energy": {
+    "item": "thermal_shock_reforged:cryonic_energy",
+    "count": 1
+  },
+  "result": {
+    "id": "thermal_shock_reforged:sweetspice_sickle",
+    "count": 1
+  }
+}

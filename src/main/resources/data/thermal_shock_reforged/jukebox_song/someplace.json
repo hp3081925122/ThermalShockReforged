@@ -1,8 +1,8 @@
 {
-  "sound_event": "thermal_shock_reforged:loq_disc_03",
+  "sound_event": "thermal_shock_reforged:loq_disc_someplace_26",
   "description": {
     "translate": "item.thermal_shock_reforged.someplace.desc"
   },
-  "length_in_seconds": 143.0,
+  "length_in_seconds": 143,
   "comparator_output": 3
 }

@@ -84,6 +84,7 @@ public final class InfectionStatus {
 
     public static void tick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof LivingEntity patient) || !(patient.level() instanceof ServerLevel level)) return;
+        StatusEvents.finishTimedHeal(patient);
         if (!patient.getPersistentData().contains(KEY, Tag.TAG_COMPOUND)) return;
         CompoundTag state = state(patient);
         if (!patient.isAlive() || !state.getString("Dimension").equals(level.dimension().location().toString())) {

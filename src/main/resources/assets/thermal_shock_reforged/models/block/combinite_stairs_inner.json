@@ -1,0 +1,10 @@
+{
+  "parent": "block/inner_stairs",
+  "textures": {
+    "particle": "thermal_shock_reforged:block/combinite",
+    "bottom": "thermal_shock_reforged:block/combinite",
+    "top": "thermal_shock_reforged:block/combinite",
+    "side": "thermal_shock_reforged:block/combinite"
+  },
+  "render_type": "solid"
+}

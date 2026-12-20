@@ -28,14 +28,15 @@ public final class RemainingCombatClient {
             private ItemRenderer renderer;
             @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { if (renderer == null) renderer = new ItemRenderer(); return renderer; }
             @Override public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
-                return stack.getItem() instanceof RemainingGunItem && entity.getUsedItemHand() == hand ? ZapGauntletArmPose.POSE.getValue() : HumanoidModel.ArmPose.EMPTY;
+                return (stack.getItem() instanceof RemainingGunItem || stack.getItem() instanceof BloodysuckleItem) && entity.getUsedItemHand() == hand ? ZapGauntletArmPose.POSE.getValue() : HumanoidModel.ArmPose.EMPTY;
             }
             @Override public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack stack, float partialTick, float equipProcess, float swingProcess) {
                 pose.translate((arm == HumanoidArm.RIGHT ? 1 : -1) * .56F, -.52F, -.72F);
                 if (player.getUseItem() == stack) pose.translate(.05, .05, .05);
                 return true;
             }
-        }, RemainingCombatContent.JELLY_UMBRELLA.get(), RemainingCombatContent.LEGENDARY_JELLY_UMBRELLA.get(), RemainingCombatContent.NET_LAUNCHER.get(), RemainingCombatContent.THE_JUDGE.get(), RemainingCombatContent.PISTON_GAUNTLET.get());
+        }, RemainingCombatContent.JELLY_UMBRELLA.get(), RemainingCombatContent.LEGENDARY_JELLY_UMBRELLA.get(), RemainingCombatContent.NET_LAUNCHER.get(), RemainingCombatContent.THE_JUDGE.get(), RemainingCombatContent.PISTON_GAUNTLET.get(),
+                RemainingCombatContent.CORRIAL_PISTON.get(), RemainingCombatContent.BLOODYSUCKLE.get());
         event.registerItem(new IClientItemExtensions() {
             private ArmorRenderer renderer;
             @Override public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
@@ -51,7 +52,11 @@ public final class RemainingCombatClient {
         NeoForge.EVENT_BUS.addListener(RemainingCombatClient::tick);
         NeoForge.EVENT_BUS.addListener(RemainingCombatClient::logout);
     }
-    public static void renderers(EntityRenderersEvent.RegisterRenderers event) { event.registerEntityRenderer(RemainingCombatContent.TASK.get(), NoopRenderer::new); }
+    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(RemainingCombatContent.TASK.get(), NoopRenderer::new);
+        event.registerEntityRenderer(com.hp.thermalshockreforged.content.hyper.HyperContent.BLOODYSUCKLE_BEAM.get(),
+                com.hp.thermalshockreforged.client.projectile.SmallBeamRenderer::new);
+    }
     public static void particles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(RemainingCombatContent.ICE_BOMB_EFFECT.get(), sprites -> new AaaStationaryParticle.Provider(sprites, "icebomb", 0, ParticleRenderType.PARTICLE_SHEET_OPAQUE, false, true, 0));
     }

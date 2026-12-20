@@ -21,6 +21,10 @@ public final class StatusContent {
     public static final DeferredHolder<MobEffect, MobEffect> TREMORS = EFFECTS.register("tremors", () -> new ControlEffect(true));
     public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> BLOOD_SPIRAL = PARTICLES.register("blood_spiral", () -> new net.minecraft.core.particles.SimpleParticleType(true));
     public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> BLOOD_ATTACK = PARTICLES.register("blood_attack", () -> new net.minecraft.core.particles.SimpleParticleType(true));
+    public static final DeferredHolder<MobEffect, MobEffect> TIMED_HEAL = EFFECTS.register("timed_heal", () -> new PlayerStatusEffect(MobEffectCategory.HARMFUL, -10079233, PlayerStatusEffect.Action.NONE, false));
+    public static final DeferredHolder<MobEffect, MobEffect> COOLDOWN = EFFECTS.register("cooldown", () -> new MobEffect(MobEffectCategory.NEUTRAL, -1) {
+        @Override public void fillEffectCures(java.util.Set<net.neoforged.neoforge.common.EffectCure> cures, MobEffectInstance instance) { cures.clear(); }
+    });
     public static final DeferredHolder<MobEffect, MobEffect> FROSTBITE = EFFECTS.register("frostbite", () -> new PlayerStatusEffect(MobEffectCategory.HARMFUL, -13464321, PlayerStatusEffect.Action.NONE, false));
     public static final DeferredHolder<MobEffect, MobEffect> COCOA_EFFECT = EFFECTS.register("cocoa_effect", () -> new PlayerStatusEffect(MobEffectCategory.BENEFICIAL, -1935513, PlayerStatusEffect.Action.WARM, true));
     public static final DeferredHolder<MobEffect, MobEffect> ANTITOXIN_EFFECT = EFFECTS.register("antitoxin_effect", () -> new PlayerStatusEffect(MobEffectCategory.BENEFICIAL, -65383, PlayerStatusEffect.Action.ANTITOXIN, true));

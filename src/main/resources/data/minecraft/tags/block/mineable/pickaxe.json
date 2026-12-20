@@ -376,6 +376,22 @@
     "thermal_shock_reforged:enchanted_cache",
     "thermal_shock_reforged:fabricator",
     "thermal_shock_reforged:purifier",
-    "thermal_shock_reforged:rusty_machine"
+    "thermal_shock_reforged:rusty_machine",
+    "thermal_shock_reforged:sopel_trophy",
+    "thermal_shock_reforged:ooey_gooey_block",
+    "thermal_shock_reforged:spooky_shale_lamp",
+    "thermal_shock_reforged:combinite_panel_wall",
+    "thermal_shock_reforged:combinite_panel_stairs",
+    "thermal_shock_reforged:combinite_panel_slab",
+    "thermal_shock_reforged:combinite_wall",
+    "thermal_shock_reforged:combinite_stairs",
+    "thermal_shock_reforged:combinite_slab",
+    "thermal_shock_reforged:combinite_glass_pane",
+    "thermal_shock_reforged:combinite_door",
+    "thermal_shock_reforged:combinite_glass",
+    "thermal_shock_reforged:combinite_panel",
+    "thermal_shock_reforged:combinite_block",
+    "thermal_shock_reforged:helion_tuner",
+    "thermal_shock_reforged:biofuser"
   ]
 }

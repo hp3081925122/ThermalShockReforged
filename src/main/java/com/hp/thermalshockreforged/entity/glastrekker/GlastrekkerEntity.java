@@ -25,7 +25,7 @@ public final class GlastrekkerEntity extends AnimatedMonsterEntity {
     public GlastrekkerEntity(EntityType<? extends GlastrekkerEntity> type, Level level, boolean armored) {
         super(type, level, armored ? "seatreadercorrialarmor" : "seatreader", 3);
         this.armored = armored;
-        if (armored) setPersistenceRequired();
+        setPersistenceRequired();
     }
     public boolean armored() { return armored; }
     @Override protected void registerGoals() {
@@ -33,7 +33,7 @@ public final class GlastrekkerEntity extends AnimatedMonsterEntity {
         goalSelector.addGoal(1, new RandomStrollGoal(this, 1));
         goalSelector.addGoal(2, new RandomLookAroundGoal(this));
     }
-    @Override public boolean removeWhenFarAway(double distance) { return !armored && super.removeWhenFarAway(distance); }
+    @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.GENERIC_HURT; }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.GENERIC_DEATH; }
     @Override public boolean hurt(DamageSource source, float amount) {
@@ -50,7 +50,7 @@ public final class GlastrekkerEntity extends AnimatedMonsterEntity {
     }
     @Override public void playerTouch(Player player) {
         super.playerTouch(player);
-        if (!armored && !level().isClientSide) player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 1, 1, true, false));
+        if (!level().isClientSide) player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 1, 1, true, false));
     }
     @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!isAlive()) return InteractionResult.PASS;
@@ -90,7 +90,7 @@ public final class GlastrekkerEntity extends AnimatedMonsterEntity {
         setYRot(passenger.getYRot()); yRotO = getYRot(); setXRot(passenger.getXRot() * .5F);
         setRot(getYRot(), getXRot()); yBodyRot = passenger.getYRot(); yHeadRot = passenger.getYRot();
     }
-    @Override protected void tickRidden(Player player, Vec3 movement) { super.tickRidden(player, movement); followPassenger(player); }
+    @Override protected void tickRidden(Player player, Vec3 movement) { super.tickRidden(player, movement); followPassenger(player); if (!level().isClientSide) player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 1, 1, true, false)); }
     @Override protected Vec3 getRiddenInput(Player player, Vec3 movement) { return new Vec3(player.xxa, 0, player.zza); }
     @Override protected float getRiddenSpeed(Player player) { return (float)getAttributeValue(Attributes.MOVEMENT_SPEED); }
     @Override public void travel(Vec3 movement) {

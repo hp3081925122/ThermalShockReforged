@@ -28,7 +28,7 @@ public final class LegacyMonsterRenderers {
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(LegacyContent.SOLA.get(), context -> new Renderer(context, "sola", .3F, "sola"));
         event.registerEntityRenderer(MagnetiteContent.MAGNETITE.get(), context -> new Renderer(context, "magnetite", .5F, "magnetite_glow"));
-        event.registerEntityRenderer(LegacyContent.SPECTRE.get(), context -> new Renderer(context, "specter", .5F, "specter"));
+        event.registerEntityRenderer(LegacyContent.SPECTRE.get(), context -> new Renderer(context, "specter", 0, "specter"));
         event.registerEntityRenderer(LegacyContent.LIL_JELLY.get(), context -> new Renderer(context, "liljelly", .2F, null));
     }
 

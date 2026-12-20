@@ -23,8 +23,10 @@ public final class ConciergeContent {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ThermalShockReforged.MOD_ID);
     private static final EnumMap<ConciergePage, DeferredHolder<MenuType<?>, MenuType<ConciergeMenu>>> PAGES = new EnumMap<>(ConciergePage.class);
     public static final DeferredHolder<EntityType<?>, EntityType<ConciergeEntity>> CONCIERGE = TYPES.register("concierge", () -> EntityType.Builder.of(ConciergeEntity::new, MobCategory.MONSTER).sized(.6F, 1.8F).setShouldReceiveVelocityUpdates(true).fireImmune().clientTrackingRange(64).updateInterval(3).build(ThermalShockReforged.MOD_ID + ":concierge"));
+    public static final DeferredHolder<EntityType<?>, EntityType<ConciergeEntity>> SHALESPRING = TYPES.register("concierge_shalespring", () -> EntityType.Builder.of(ConciergeEntity::new, MobCategory.MONSTER).sized(.6F, 1.8F).setShouldReceiveVelocityUpdates(true).fireImmune().clientTrackingRange(64).updateInterval(3).build(ThermalShockReforged.MOD_ID + ":concierge_shalespring"));
     static {
         ITEMS.register("concierge_spawn_egg", () -> new DeferredSpawnEggItem(CONCIERGE, -1, -1, new Item.Properties()));
+        ITEMS.register("concierge_shalespring_spawn_egg", () -> new DeferredSpawnEggItem(SHALESPRING, -1, -1, new Item.Properties()));
         for (var page : ConciergePage.values()) PAGES.put(page, MENUS.register(page.id, () -> IMenuTypeExtension.create((id, inventory, data) -> new ConciergeMenu(page, id, inventory, data.readVarInt(), data.readUUID(), data.readBlockPos(), data.readVarInt()))));
     }
     private ConciergeContent() { }
@@ -47,5 +49,5 @@ public final class ConciergeContent {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ConciergeQuest::clonePlayer);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ConciergeQuest::advancement);
     }
-    private static void attributes(EntityAttributeCreationEvent event) { event.put(CONCIERGE.get(), ConciergeEntity.createAttributes().build()); }
+    private static void attributes(EntityAttributeCreationEvent event) { event.put(CONCIERGE.get(), ConciergeEntity.createAttributes().build()); event.put(SHALESPRING.get(), ConciergeEntity.createAttributes().build()); }
 }

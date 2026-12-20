@@ -14,7 +14,7 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 public final class PortraitClient {
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) { event.registerEntityRenderer(PortraitContent.PORTRAIT.get(), Renderer::new); }
-    public static void screens(RegisterMenuScreensEvent event) { event.register(PortraitContent.menu(false), PortraitScreen::new); event.register(PortraitContent.menu(true), PortraitScreen::new); }
+    public static void screens(RegisterMenuScreensEvent event) { for (int page = 1; page <= 4; page++) event.register(PortraitContent.menu(page), PortraitScreen::new); }
     private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path); }
     private static final class Renderer extends GeoEntityRenderer<PortraitCharacterEntity> {
         Renderer(EntityRendererProvider.Context context) { super(context, new Model()); shadowRadius = 0; withScale(1); }

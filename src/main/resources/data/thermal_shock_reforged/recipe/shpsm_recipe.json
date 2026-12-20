@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ab",
+    "cd"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:hpsm"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:neural_chip"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:cryonic_alloy"
+    },
+    "d": {
+      "item": "thermal_shock_reforged:bioelectric_cell"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "thermal_shock_reforged:shpsm"
+  }
+}

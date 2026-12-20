@@ -41,7 +41,10 @@ public final class GemlockBlock extends Block {
         if (!current.is(this)) return;
         boolean activating = current.getValue(BLOCKSTATE) == 0;
         var held = player.getMainHandItem();
-        if (activating && (held.isEmpty() || !held.is(kind.item()))) return;
+        var key = kind == GemlockKind.RUBY && level.dimension().equals(com.hp.thermalshockreforged.content.atlas.AtlasContent.PALACE)
+                ? net.minecraft.core.registries.BuiltInRegistries.ITEM.get(com.hp.thermalshockreforged.content.winter.WinterContent.id("special_ruby"))
+                : kind.item();
+        if (activating && (held.isEmpty() || !held.is(key))) return;
         boolean creative = player.getAbilities().instabuild;
         var payment = activating && !creative ? held.split(1) : ItemStack.EMPTY;
         if (!level.setBlock(pos, current.setValue(BLOCKSTATE, activating ? 1 : 0), 3)) {
@@ -49,7 +52,7 @@ public final class GemlockBlock extends Block {
             ThermalShockReforged.LOGGER.debug("Gemlock state transition rejected: kind={}, position={}, player={}", kind, pos, player.getUUID());
             return;
         }
-        var gem = new ItemStack(kind.item());
+        var gem = new ItemStack(key);
         if (!activating && (!creative || !player.getInventory().contains(gem))) ItemHandlerHelper.giveItemToPlayer(player, gem);
         player.getInventory().setChanged();
         level.playSound(null, pos, activating ? SoundEvents.EXPERIENCE_ORB_PICKUP : SoundEvents.GLASS_BREAK, SoundSource.NEUTRAL, 1, 1);

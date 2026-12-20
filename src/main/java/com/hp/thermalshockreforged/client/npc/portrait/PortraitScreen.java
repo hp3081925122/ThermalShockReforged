@@ -19,11 +19,17 @@ public final class PortraitScreen extends AbstractContainerScreen<PortraitMenu> 
         graphics.blit(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/screens/mainlabelbox.png"), leftPos, topPos - 30, 0, 0, 134, 134, 134, 134);
         RenderSystem.disableBlend();
     }
-    private Component text(String key) { return Component.translatable("gui." + ThermalShockReforged.MOD_ID + ".laven_civil_" + (menu.ibex ? "2" : "1") + "_tlk.label_" + key); }
+    private Component text(String key) { return Component.translatable("gui." + ThermalShockReforged.MOD_ID + ".laven_civil_" + menu.page + "_tlk.label_" + key); }
     private Component dialogue() {
         var result = Component.empty().append(text("kutty")).append(Component.literal("\n"));
-        result.append(text(menu.ibex ? "shocked_dialogue" : "supporter_dialogue"));
-        if (!menu.ibex) result.append(Component.literal("\n")).append(text("spot_dialogue"));
+        result.append(text(switch (menu.page) {
+            case 2 -> "shocked_dialogue";
+            case 3 -> "our_snow_is_really_dusty_for_s";
+            case 4 -> "between_the_stars";
+            default -> "supporter_dialogue";
+        }));
+        if (menu.page == 3) result.append(Component.literal(" ")).append(text("shocked"));
+        if (menu.page == 1) result.append(Component.literal("\n")).append(text("spot_dialogue"));
         return result;
     }
     @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {

@@ -39,8 +39,7 @@ public final class SopelScreen extends AbstractContainerScreen<SopelMenu> {
         RenderSystem.setShaderColor(1, 1, 1, 1); RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
         graphics.blit(id("mainspeechbox"), leftPos, topPos + (menu.page == SopelPage.CHOICE ? 50 : 104), 0, 0, 276, 276, 276, 276);
         if (menu.page != SopelPage.CHOICE) {
-            graphics.blit(id("mainlabelbox"), leftPos + 62, topPos - 29, 0, 0, 134, 134, 134, 134);
-            graphics.blit(id("sopelidleportrait"), leftPos - 30, topPos - 23, 0, Mth.clamp((int)clock.frame * 128, 0, 1408), 128, 128, 128, 1536);
+            graphics.blit(id(menu.page.portrait), leftPos + 71, topPos - 24, 0, Mth.clamp((int)clock.frame * 128, 0, 1408), 128, 128, 128, 1536);
         }
         RenderSystem.disableBlend();
     }

@@ -34,7 +34,7 @@ public final class SylviaRifleItem extends Item implements GeoItem {
         if (level instanceof ServerLevel server) {
             player.getCooldowns().addCooldown(this, 10); triggerAnim(player, GeoItem.getOrAssignId(stack, server), "procedure", "1");
             server.playSound(null, player.blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.NEUTRAL, 1, 3); server.playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 1, 3);
-            var data = player.getPersistentData(); int charge = Math.min(255, Math.max(0, data.getInt(CHARGE)) + 1); data.putInt(CHARGE, charge); data.putInt(REMAINING, 27); data.putLong(CREATED, server.getGameTime());
+            int charge = addCharge(player, 27);
             if (charge >= 4) server.playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, 1, 1);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -52,10 +52,24 @@ public final class SylviaRifleItem extends Item implements GeoItem {
         ThermalShockReforged.LOGGER.debug("Sylvia rifle fired: player={}, hand={}, segments={}", player.getUUID(), hand, emitted); return false;
     }
     @Override public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) { super.inventoryTick(stack, level, entity, slot, selected); if (level instanceof ServerLevel server) GeoItem.getOrAssignId(stack, server); if (selected && entity instanceof LivingEntity living) HeldWeaponState.refreshNoMelee(living); }
+    public static int charge(LivingEntity owner) {
+        var data = owner.getPersistentData();
+        return data.getInt(REMAINING) > 0 ? Math.clamp(data.getInt(CHARGE), 0, 255) : 0;
+    }
+
+    public static int addCharge(LivingEntity owner, int duration) {
+        var data = owner.getPersistentData();
+        int charge = Math.min(255, charge(owner) + 1);
+        data.putInt(CHARGE, charge);
+        data.putInt(REMAINING, duration);
+        data.putLong(CREATED, owner.level().getGameTime());
+        return charge;
+    }
+
     public static void tickCharge(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof LivingEntity living) || living.level().isClientSide) return; var data = living.getPersistentData(); if (!data.contains(REMAINING)) return;
         if (living.isAlive() && data.getLong(CREATED) == living.level().getGameTime()) return;
-        int remaining = living.isAlive() ? Math.clamp(data.getInt(REMAINING), 0, 27) - 1 : 0;
+        int remaining = living.isAlive() ? Math.clamp(data.getInt(REMAINING), 0, 45) - 1 : 0;
         if (remaining > 0) data.putInt(REMAINING, remaining); else { data.remove(CHARGE); data.remove(REMAINING); data.remove(CREATED); }
     }
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) { super.appendHoverText(stack, context, lines, flag); for (int i = 0; i < 5; i++) lines.add(Component.translatable("item.thermal_shock_reforged.sylvia_rifle.description_" + i)); }
