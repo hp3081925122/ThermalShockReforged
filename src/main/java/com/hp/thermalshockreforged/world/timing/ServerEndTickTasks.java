@@ -5,21 +5,22 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
 
 public final class ServerEndTickTasks {
     private static final Map<MinecraftServer, Map<ResourceKey<Level>, LinkedHashSet<UUID>>> PENDING = new WeakHashMap<>();
     private ServerEndTickTasks() { }
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(ServerEndTickTasks::endTick);
-        NeoForge.EVENT_BUS.addListener(ServerEndTickTasks::stopped);
+        MinecraftForge.EVENT_BUS.addListener(ServerEndTickTasks::endTick);
+        MinecraftForge.EVENT_BUS.addListener(ServerEndTickTasks::stopped);
     }
     public static void schedule(ServerLevel level, UUID id) {
         synchronized (PENDING) { PENDING.computeIfAbsent(level.getServer(), key -> new LinkedHashMap<>()).computeIfAbsent(level.dimension(), key -> new LinkedHashSet<>()).add(id); }
     }
-    private static void endTick(ServerTickEvent.Post event) {
+    private static void endTick(ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         Map<ResourceKey<Level>, LinkedHashSet<UUID>> snapshot;
         synchronized (PENDING) { snapshot = PENDING.remove(event.getServer()); }
         if (snapshot == null) return;

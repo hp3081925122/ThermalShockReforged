@@ -1,13 +1,13 @@
 package com.hp.thermalshockreforged.world.geodes;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class GeodeContent {
-    private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registry.FEATURE_REGISTRY, ThermalShockReforged.MOD_ID);
 
     static {
         FEATURES.register("malachite_geode", () -> new ConditionalGeodeFeature(1));

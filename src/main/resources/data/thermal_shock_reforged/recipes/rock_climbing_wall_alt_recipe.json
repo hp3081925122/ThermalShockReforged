@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ab",
+    "cd"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:cobbled_shale"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:permafrost"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:mantlestone"
+    },
+    "d": {
+      "item": "thermal_shock_reforged:violet_seaglass_pearl"
+    }
+  },
+  "result": {
+    "count": 4,
+    "item": "thermal_shock_reforged:rock_climbing_wall"
+  }
+}

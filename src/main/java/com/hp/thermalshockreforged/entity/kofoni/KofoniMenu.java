@@ -33,7 +33,7 @@ public final class KofoniMenu extends AbstractContainerMenu {
     private boolean transaction;
     private boolean closed;
     public KofoniMenu(KofoniPage page, int id, Inventory inventory, int npcId, UUID npcUuid, BlockPos anchor, int intro) {
-        super(KofoniContent.menu(page), id); this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.anchor = anchor.immutable(); this.intro = intro; owner = inventory.player; level = owner.level();
+        super(KofoniContent.menu(page), id); this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.anchor = anchor.immutable(); this.intro = intro; owner = inventory.player; level = owner.getLevel();
         if (page == KofoniPage.TABLETS) {
             addSlot(new Slot(input, 0, 95, 39) { @Override public boolean mayPlace(ItemStack stack) { return stack.is(TABLETS); } });
             for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column + row * 9 + 9, 23 + column * 18, 99 + row * 18));
@@ -43,7 +43,7 @@ public final class KofoniMenu extends AbstractContainerMenu {
     private KofoniEntity npc() { return level.getEntity(npcId) instanceof KofoniEntity npc && npc.getUUID().equals(npcUuid) ? npc : null; }
     @Override public boolean stillValid(Player player) {
         var npc = npc();
-        return !closed && player == owner && player.level() == level && player.isAlive() && npc != null && npc.isAlive() && !npc.isRemoved() && player.distanceToSqr(npc) <= 64;
+        return !closed && player == owner && player.getLevel() == level && player.isAlive() && npc != null && npc.isAlive() && !npc.isRemoved() && player.distanceToSqr(npc) <= 64;
     }
     @Override public boolean clickMenuButton(Player player, int button) {
         if (changedPage || transaction || !(player instanceof ServerPlayer server) || player.containerMenu != this || !stillValid(player)) return false;
@@ -66,14 +66,14 @@ public final class KofoniMenu extends AbstractContainerMenu {
     private boolean exchange(ServerPlayer player) {
         ItemStack payment = input.getItem(0);
         if (payment.isEmpty() || !payment.is(TABLETS)) return false;
-        var advancement = player.server.getAdvancements().get(KofoniContent.id("whisper_advancement"));
+        var advancement = player.server.getAdvancements().getAdvancement(KofoniContent.id("whisper_advancement"));
         if (advancement == null) { ThermalShockReforged.LOGGER.warn("Kofoni exchange advancement missing; keeping input: player={}", player.getUUID()); return false; }
         int consumed = payment.getCount();
         var item = payment.getItem();
         input.setItem(0, ItemStack.EMPTY);
         var progress = player.getAdvancements().getOrStartProgress(advancement);
         if (!progress.isDone()) for (String criterion : progress.getRemainingCriteria()) player.getAdvancements().award(advancement, criterion);
-        var world = player.serverLevel();
+        var world = player.getLevel();
         world.addFreshEntity(new ExperienceOrb(world, anchor.getX(), anchor.getY(), anchor.getZ(), 20 * consumed));
         int total = 0;
         for (int index = 0; index < consumed; index++) total += (int)Math.ceil(Mth.nextDouble(player.getRandom(), 9, 28));
@@ -81,7 +81,8 @@ public final class KofoniMenu extends AbstractContainerMenu {
         var muck = new ItemStack(NativeDecorContent.SPARKLY_MUCK.get());
         for (int left = total; left > 0; ) {
             int count = Math.min(left, muck.getMaxStackSize());
-            var reward = new ItemEntity(world, anchor.getX(), anchor.getY(), anchor.getZ(), muck.copyWithCount(count));
+            var portion = muck.copy(); portion.setCount(count);
+            var reward = new ItemEntity(world, anchor.getX(), anchor.getY(), anchor.getZ(), portion);
             reward.setPickUpDelay(10);
             if (world.addFreshEntity(reward)) spawned += count;
             left -= count;
@@ -108,7 +109,7 @@ public final class KofoniMenu extends AbstractContainerMenu {
             if (index < 28) { if (!moveItemStackTo(stack, 28, 37, false)) return ItemStack.EMPTY; }
             else if (!moveItemStackTo(stack, 1, 28, false)) return ItemStack.EMPTY;
         }
-        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
         if (stack.getCount() == original.getCount()) return ItemStack.EMPTY;
         slot.onTake(player, stack);
         return original;

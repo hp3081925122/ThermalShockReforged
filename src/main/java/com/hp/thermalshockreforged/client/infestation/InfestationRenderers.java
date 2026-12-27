@@ -1,5 +1,10 @@
 package com.hp.thermalshockreforged.client.infestation;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import software.bernie.geckolib3.model.AnimatedGeoModel;
+import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
+import software.bernie.geckolib3.renderers.geo.GeoLayerRenderer;
+
 import com.hp.thermalshockreforged.entity.infestation.*;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.renderer.*;
@@ -7,15 +12,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.*;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.*;
-import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.extensions.common.*;
 import java.util.function.Function;
 
 public final class InfestationRenderers {
@@ -31,9 +29,9 @@ public final class InfestationRenderers {
         return context -> new Renderer<>(context, new Model<>(id, texture), shadow, scale, glow);
     }
 
-    private static ResourceLocation resource(String path) { return ResourceLocation.fromNamespaceAndPath("thermal_shock_reforged", path); }
+    private static ResourceLocation resource(String path) { return new ResourceLocation("thermal_shock_reforged", path); }
 
-    private static final class Model<T extends Mob & GeoEntity> extends GeoModel<T> {
+    private static final class Model<T extends Mob & GeoEntity> extends AnimatedGeoModel<T> {
         private final String id;
         private final Function<T, String> texture;
 
@@ -55,26 +53,27 @@ public final class InfestationRenderers {
     }
 
     private static final class Renderer<T extends Mob & GeoEntity> extends GeoEntityRenderer<T> {
-        private Renderer(EntityRendererProvider.Context context, GeoModel<T> model, float shadow, float scale, boolean glow) {
+        private Renderer(EntityRendererProvider.Context context, AnimatedGeoModel<T> model, float shadow, float scale, boolean glow) {
             super(context, model);
             shadowRadius = shadow;
-            withScale(scale);
-            if (glow) addRenderLayer(new Glow<>(this));
+            widthScale = heightScale = scale;
+            if (glow) addLayer(new Glow<>(this));
         }
 
         @Override
-        public RenderType getRenderType(T entity, ResourceLocation texture, MultiBufferSource buffers, float partialTick) { return RenderType.entityTranslucent(texture); }
+        public RenderType getRenderType(T entity, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers, com.mojang.blaze3d.vertex.VertexConsumer vertices, int light, ResourceLocation texture) { return RenderType.entityTranslucent(texture); }
     }
 
-    private static final class Glow<T extends Mob & GeoEntity> extends GeoRenderLayer<T> {
+    private static final class Glow<T extends Mob & GeoEntity> extends GeoLayerRenderer<T> {
         private static final ResourceLocation TEXTURE = resource("textures/entities/infestorglow.png");
 
-        private Glow(GeoRenderer<T> renderer) { super(renderer); }
+        private Glow(software.bernie.geckolib3.renderers.geo.IGeoRenderer<T> renderer) { super(renderer); }
 
         @Override
-        public void render(PoseStack pose, T entity, BakedGeoModel model, RenderType type, MultiBufferSource buffers, VertexConsumer vertices, float partialTick, int light, int overlay) {
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, T entity, float swing, float amount, float partialTick, float age, float yaw, float pitch) {
+            var model = getEntityModel().getModel(getEntityModel().getModelResource(entity));
             var glow = RenderType.eyes(TEXTURE);
-            getRenderer().reRender(model, pose, buffers, entity, glow, buffers.getBuffer(glow), partialTick, light, OverlayTexture.NO_OVERLAY, -1);
+            getRenderer().render(model, entity, partialTick, glow, pose, buffers, buffers.getBuffer(glow), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         }
     }
 }

@@ -5,7 +5,6 @@ import com.hp.thermalshockreforged.content.MaterialContent;
 import com.hp.thermalshockreforged.entity.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.tags.BlockTags;
@@ -17,8 +16,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(ThermalShockReforged.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -32,11 +31,11 @@ public final class InteractiveMigrationTests {
             helper.pressButton(entry.getKey());
         }
         helper.runAfterDelay(21, () -> {
-            helper.assertTrue(helper.getBlockState(wood).getValue(ButtonBlock.POWERED), "Wood button must remain pressed for 30 ticks");
-            helper.assertTrue(!helper.getBlockState(stone).getValue(ButtonBlock.POWERED), "Stone button must release after 20 ticks");
+            Checks.require(helper, helper.getBlockState(wood).getValue(ButtonBlock.POWERED), "Wood button must remain pressed for 30 ticks");
+            Checks.require(helper, !helper.getBlockState(stone).getValue(ButtonBlock.POWERED), "Stone button must release after 20 ticks");
         });
         helper.runAfterDelay(31, () -> {
-            helper.assertTrue(!helper.getBlockState(wood).getValue(ButtonBlock.POWERED), "Wood button must release after 30 ticks");
+            Checks.require(helper, !helper.getBlockState(wood).getValue(ButtonBlock.POWERED), "Wood button must release after 30 ticks");
             helper.succeed();
         });
     }
@@ -52,7 +51,7 @@ public final class InteractiveMigrationTests {
             arrow.setNoGravity(true);
             helper.getLevel().addFreshEntity(arrow);
             state.entityInside(helper.getLevel(), position, arrow);
-            helper.assertTrue(helper.getBlockState(entry.getKey()).getValue(ButtonBlock.POWERED) == entry.getValue().equals("vermilli_button"), "Arrow trigger rule must retain source behavior: " + entry.getValue());
+            Checks.require(helper, helper.getBlockState(entry.getKey()).getValue(ButtonBlock.POWERED) == entry.getValue().equals("vermilli_button"), "Arrow trigger rule must retain source behavior: " + entry.getValue());
             arrow.discard();
         }
         helper.succeed();
@@ -64,18 +63,18 @@ public final class InteractiveMigrationTests {
         BlockPos mobs = new BlockPos(5, 1, 2);
         for (var entry : java.util.Map.of(wood, "vermilli_pressure_plate", mobs, "shale_pressure_plate").entrySet()) {
             helper.setBlock(entry.getKey(), MaterialContent.blocks().get(entry.getValue()).get());
-            var item = helper.spawnItem(Items.STICK, entry.getKey());
+            var item = helper.spawnItem(Items.STICK, entry.getKey().getX() + .5F, entry.getKey().getY() + .1F, entry.getKey().getZ() + .5F);
             var position = helper.absolutePos(entry.getKey());
             item.setPos(position.getX() + 0.5, position.getY() + 0.05, position.getZ() + 0.5);
             item.setNoGravity(true);
             helper.getBlockState(entry.getKey()).entityInside(helper.getLevel(), position, item);
-            helper.assertTrue(helper.getBlockState(entry.getKey()).getValue(PressurePlateBlock.POWERED) == entry.getKey().equals(wood), "Source MOBS sensitivity must not be replaced by the IRON set default");
+            Checks.require(helper, helper.getBlockState(entry.getKey()).getValue(PressurePlateBlock.POWERED) == entry.getKey().equals(wood), "Source MOBS sensitivity must not be replaced by the IRON set default");
             item.discard();
         }
         var cow = helper.spawnWithNoFreeWill(EntityType.COW, mobs);
         helper.getBlockState(mobs).entityInside(helper.getLevel(), helper.absolutePos(mobs), cow);
-        helper.assertTrue(helper.getBlockState(mobs).getValue(PressurePlateBlock.POWERED), "MOBS pressure plate must respond to living entities");
-        helper.assertTrue(helper.getBlockState(mobs).getBlock().getSoundType(helper.getBlockState(mobs), helper.getLevel(), helper.absolutePos(mobs), cow) == SoundType.METAL, "The explicit detection fix must retain iron pressure-plate sounds");
+        Checks.require(helper, helper.getBlockState(mobs).getValue(PressurePlateBlock.POWERED), "MOBS pressure plate must respond to living entities");
+        Checks.require(helper, helper.getBlockState(mobs).getBlock().getSoundType(helper.getBlockState(mobs), helper.getLevel(), helper.absolutePos(mobs), cow) == SoundType.METAL, "The explicit detection fix must retain iron pressure-plate sounds");
         helper.succeed();
     }
 
@@ -86,10 +85,10 @@ public final class InteractiveMigrationTests {
             helper.setBlock(entry.getKey(), block.defaultBlockState());
             helper.setBlock(entry.getKey().above(), block.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
             helper.useBlock(entry.getKey());
-            helper.assertTrue(helper.getBlockState(entry.getKey()).getValue(DoorBlock.OPEN) && helper.getBlockState(entry.getKey().above()).getValue(DoorBlock.OPEN), "Original OAK and STONE door sets must both allow hand opening and synchronize both halves");
+            Checks.require(helper, helper.getBlockState(entry.getKey()).getValue(DoorBlock.OPEN) && helper.getBlockState(entry.getKey().above()).getValue(DoorBlock.OPEN), "Original OAK and STONE door sets must both allow hand opening and synchronize both halves");
             helper.useBlock(entry.getKey());
             helper.setBlock(entry.getKey().east(), Blocks.REDSTONE_BLOCK);
-            helper.assertTrue(helper.getBlockState(entry.getKey()).getValue(DoorBlock.POWERED) && helper.getBlockState(entry.getKey().above()).getValue(DoorBlock.OPEN), "Door power must propagate to both halves");
+            Checks.require(helper, helper.getBlockState(entry.getKey()).getValue(DoorBlock.POWERED) && helper.getBlockState(entry.getKey().above()).getValue(DoorBlock.OPEN), "Door power must propagate to both halves");
         }
         helper.succeed();
     }
@@ -101,29 +100,29 @@ public final class InteractiveMigrationTests {
         helper.setBlock(position, block.defaultBlockState().setValue(TrapDoorBlock.WATERLOGGED, true));
         helper.useBlock(position);
         var state = helper.getBlockState(position);
-        helper.assertTrue(state.getValue(TrapDoorBlock.OPEN), "Original trapdoor must open by hand");
-        helper.assertTrue(state.getFluidState().is(net.minecraft.tags.FluidTags.WATER), "Opening a trapdoor must not erase its waterlogged state");
-        helper.assertTrue(state.is(BlockTags.TRAPDOORS), "Trapdoor classification must be visible to standard mechanics");
-        helper.assertTrue(MaterialContent.blocks().get("shale_button").get().defaultBlockState().is(BlockTags.BUTTONS), "Buttons must be recognized through the standard tag");
+        Checks.require(helper, state.getValue(TrapDoorBlock.OPEN), "Original trapdoor must open by hand");
+        Checks.require(helper, state.getFluidState().is(net.minecraft.tags.FluidTags.WATER), "Opening a trapdoor must not erase its waterlogged state");
+        Checks.require(helper, state.is(BlockTags.TRAPDOORS), "Trapdoor classification must be visible to standard mechanics");
+        Checks.require(helper, MaterialContent.blocks().get("shale_button").get().defaultBlockState().is(BlockTags.BUTTONS), "Buttons must be recognized through the standard tag");
         helper.succeed();
     }
 
     @GameTest(template = "migration_empty")
     public static void scarletRayKeepsDistinctAttributesSizeAndLoot(GameTestHelper helper) {
         var ray = helper.spawnWithNoFreeWill(ModEntities.SCARLET_RAY.get(), 3, 2, 3);
-        helper.assertTrue(ray.getMaxHealth() == 6 && ray.getAttributeValue(Attributes.ARMOR) == 0, "Ray attributes must not copy Koi attributes");
-        helper.assertTrue(Math.abs(ray.getBbWidth() - 1) < 0.001 && Math.abs(ray.getBbHeight() - 0.3) < 0.001, "Ray collision size must not copy its 1.25 visual scale");
-        helper.assertTrue(ray.canBreatheUnderwater() && !ray.isPushedByFluid(), "Ray must retain aquatic behavior");
+        Checks.require(helper, ray.getMaxHealth() == 6 && ray.getAttributeValue(Attributes.ARMOR) == 0, "Ray attributes must not copy Koi attributes");
+        Checks.require(helper, Math.abs(ray.getBbWidth() - 1) < 0.001 && Math.abs(ray.getBbHeight() - 0.3) < 0.001, "Ray collision size must not copy its 1.25 visual scale");
+        Checks.require(helper, ray.canBreatheUnderwater() && !ray.isPushedByFluid(), "Ray must retain aquatic behavior");
         ray.setTexture("scarletray");
         var saved = new net.minecraft.nbt.CompoundTag();
         ray.addAdditionalSaveData(saved);
         var loaded = ModEntities.SCARLET_RAY.get().create(helper.getLevel());
         loaded.readAdditionalSaveData(saved);
-        helper.assertTrue(loaded.texture().equals(ray.texture()), "Ray texture must persist");
-        ray.hurt(helper.getLevel().damageSources().genericKill(), 100);
+        Checks.require(helper, loaded.texture().equals(ray.texture()), "Ray texture must persist");
+        ray.hurt(net.minecraft.world.damagesource.DamageSource.OUT_OF_WORLD, 100);
         var marrow = MaterialContent.items().get("scarlet_marrow").get();
         int count = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, ray.getBoundingBox().inflate(1)).stream().filter(item -> item.getItem().is(marrow)).mapToInt(item -> item.getItem().getCount()).sum();
-        helper.assertTrue(count == 1 && marrow.getDefaultInstance().get(DataComponents.FOOD) == null, "Ray must drop one non-food marrow item");
+        Checks.require(helper, count == 1 && !marrow.isEdible(), "Ray must drop one non-food marrow item");
         helper.succeed();
     }
 }

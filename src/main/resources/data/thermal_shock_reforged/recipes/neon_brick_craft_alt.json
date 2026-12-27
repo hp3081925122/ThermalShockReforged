@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:muck_bricks"
+    },
+    {
+      "item": "thermal_shock_reforged:muck_bricks"
+    },
+    {
+      "item": "thermal_shock_reforged:muck_bricks"
+    },
+    {
+      "item": "thermal_shock_reforged:muck_bricks"
+    },
+    {
+      "item": "thermal_shock_reforged:jellercel_cell"
+    },
+    {
+      "item": "thermal_shock_reforged:muck_bricks"
+    },
+    {
+      "item": "thermal_shock_reforged:muck_bricks"
+    },
+    {
+      "item": "thermal_shock_reforged:muck_bricks"
+    },
+    {
+      "item": "thermal_shock_reforged:muck_bricks"
+    }
+  ],
+  "result": {
+    "count": 8,
+    "item": "thermal_shock_reforged:neon_bricks"
+  }
+}

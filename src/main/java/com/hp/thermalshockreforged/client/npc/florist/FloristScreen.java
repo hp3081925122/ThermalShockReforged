@@ -1,11 +1,12 @@
 package com.hp.thermalshockreforged.client.npc.florist;
+import com.hp.thermalshockreforged.client.LegacyGui;
 
 import com.hp.thermalshockreforged.client.dialogue.DialogueText;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.npc.florist.*;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -21,7 +22,7 @@ public final class FloristScreen extends AbstractContainerScreen<FloristMenu> {
         super(menu, inventory, title); imageWidth = menu.page.width(); imageHeight = menu.page.height();
         clock = Minecraft.getInstance().screen instanceof FloristScreen previous && previous.menu.npcUuid.equals(menu.npcUuid) ? previous.clock : new Clock();
     }
-    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/screens/" + path + ".png"); }
+    private static ResourceLocation id(String path) { return new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/screens/" + path + ".png"); }
     @Override protected void init() {
         super.init();
         if (menu.page.trade != null) {
@@ -42,12 +43,12 @@ public final class FloristScreen extends AbstractContainerScreen<FloristMenu> {
     }
     private ImageButton button(int action, int x, int y, int width, int height, String texture, String labelKey) { return addRenderableWidget(new ImageButton(action, x, y, width, height, texture, Component.translatable(labelKey))); }
     @Override protected void containerTick() { if (menu.page.trade == null) clock.frame = clock.frame > 12 ? 0 : clock.frame + 1; }
-    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    @Override public void render(PoseStack graphics, int mouseX, int mouseY, float partialTick) {
         if (concierge != null) concierge.visible = menu.conciergeAllowed();
         super.render(graphics, mouseX, mouseY, partialTick); renderTooltip(graphics, mouseX, mouseY); if (menu.getCarried().isEmpty() && hoveredSlot == null) com.hp.thermalshockreforged.client.npc.NpcIcons.tooltip(graphics, font, menu.page.icon, leftPos + 47, topPos + 26, 16, 16, mouseX, mouseY); if (menu.getCarried().isEmpty()) for (var line : menu.page.lines) if (com.hp.thermalshockreforged.client.npc.NpcTradeLabels.tooltip(graphics, font, line.key(), leftPos + line.x(), topPos + line.y(), mouseX, mouseY)) break;
     }
-    private void blit(GuiGraphics graphics, String texture, int x, int y, int width, int height) { graphics.blit(id(texture), leftPos + x, topPos + y, 0, 0, width, height, width, height); }
-    @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    private void blit(PoseStack graphics, String texture, int x, int y, int width, int height) { LegacyGui.blit(graphics, id(texture), leftPos + x, topPos + y, 0, 0, width, height, width, height); }
+    @Override protected void renderBg(PoseStack graphics, float partialTick, int mouseX, int mouseY) {
         RenderSystem.setShaderColor(1, 1, 1, 1); RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
         if (menu.page.trade != null) {
             blit(graphics, "umabeltrademenu", -20, 0, 246, 180);
@@ -57,11 +58,11 @@ public final class FloristScreen extends AbstractContainerScreen<FloristMenu> {
             if (menu.page == FloristPage.MAIN) blit(graphics, "mainflavourboxes", 62, -110, 214, 214);
             else blit(graphics, "mainlabelbox", 62, -30, 134, 134);
             blit(graphics, "mainspeechbox", 0, 103, 276, 276);
-            graphics.blit(id("umaidleportrait27"), leftPos - 32, topPos - 19, 0, Mth.clamp(clock.frame * 128, 0, 1408), 128, 128, 128, 1536);
+            LegacyGui.blit(graphics, id("umaidleportrait27"), leftPos - 32, topPos - 19, 0, Mth.clamp(clock.frame * 128, 0, 1408), 128, 128, 128, 1536);
         }
         RenderSystem.disableBlend();
     }
-    @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    @Override protected void renderLabels(PoseStack graphics, int mouseX, int mouseY) {
         for (var line : menu.page.lines) DialogueText.draw(graphics, font, com.hp.thermalshockreforged.client.npc.NpcTradeLabels.text(line.key()), line.x(), line.y(), line.color(), imageWidth, line.spacing());
         if (menu.page == FloristPage.MAIN) DialogueText.draw(graphics, font, Component.translatable("gui.thermal_shock_reforged.uma_main.greeting_" + (menu.intro == 1 || menu.intro == 2 ? menu.intro : 0)), 9, 112, -1, imageWidth, 0);
     }
@@ -71,7 +72,7 @@ public final class FloristScreen extends AbstractContainerScreen<FloristMenu> {
         private final ResourceLocation texture;
         ImageButton(int action, int x, int y, int width, int height, String texture, Component label) { super(leftPos + x, topPos + y, width, height, label); this.action = action; this.texture = id("atlas/imagebutton_" + texture); }
         @Override public void onPress() { if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action); }
-        @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) { RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); graphics.blit(texture, getX(), getY(), 0, isHoveredOrFocused() ? height : 0, width, height, width, height * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, texture, getX(), getY(), width, height, isHoveredOrFocused()); RenderSystem.disableBlend(); }
-        @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
+        @Override public void renderButton(PoseStack graphics, int mouseX, int mouseY, float partialTick) { RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); LegacyGui.blit(graphics, texture, x, y, 0, isHoveredOrFocused() ? height : 0, width, height, width, height * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, texture, x, y, width, height, isHoveredOrFocused()); RenderSystem.disableBlend(); }
+        @Override public void updateNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
     }
 }

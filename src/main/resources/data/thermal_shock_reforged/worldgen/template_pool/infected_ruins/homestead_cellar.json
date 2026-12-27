@@ -1,4 +1,5 @@
 {
+  "name": "thermal_shock_reforged:infected_ruins/homestead_cellar",
   "fallback": "minecraft:empty",
   "elements": [
     {

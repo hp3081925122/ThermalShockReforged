@@ -18,12 +18,12 @@ public final class IcebreakerBlock extends GeoDecorBlock.Directional {
         return new IcebreakerBlockEntity(pos, state);
     }
 
-    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
+    @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
         super.onPlace(state, level, pos, previous, moving);
         if (!previous.is(this) && level instanceof ServerLevel server) activate(server, pos);
     }
 
-    @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         activate(level, pos);
     }
 

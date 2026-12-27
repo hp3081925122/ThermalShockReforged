@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.client;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +19,7 @@ public final class ButtonLabels {
 
     private ButtonLabels() { }
 
-    public static void draw(GuiGraphics graphics, ResourceLocation texture, int x, int y, int width, int height, boolean hovered) {
+    public static void draw(PoseStack graphics, ResourceLocation texture, int x, int y, int width, int height, boolean hovered) {
         String path = texture.getPath();
         int start = path.lastIndexOf(PREFIX);
         if (start < 0 || !path.endsWith(".png")) return;
@@ -33,15 +33,15 @@ public final class ButtonLabels {
         int textWidth = font.width(text);
         int available = width - PADDING * 2;
         if (textWidth <= available) {
-            graphics.drawString(font, text, x + (width - textWidth + 1) / 2, y + (height - 8) / 2, color, false);
+            LegacyGui.drawString(graphics, font, text, x + (width - textWidth + 1) / 2, y + (height - 8) / 2, color, false);
             return;
         }
         float scale = Math.max(MIN_SCALE, (float) available / textWidth);
-        var pose = graphics.pose();
+        var pose = graphics;
         pose.pushPose();
         pose.translate(x + width / 2F, y + height / 2F, 0);
         pose.scale(scale, scale, 1);
-        graphics.drawString(font, text, -textWidth / 2, -4, color, false);
+        LegacyGui.drawString(graphics, font, text, -textWidth / 2, -4, color, false);
         pose.popPose();
     }
 }

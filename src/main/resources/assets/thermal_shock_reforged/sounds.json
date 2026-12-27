@@ -1834,5 +1834,230 @@
         "stream": true
       }
     ]
+  },
+  "block.decorated_pot.break": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/decorated_pot/break1",
+      "thermal_shock_reforged:legacy/block/decorated_pot/break2",
+      "thermal_shock_reforged:legacy/block/decorated_pot/break3",
+      "thermal_shock_reforged:legacy/block/decorated_pot/break4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.decorated_pot.step": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/decorated_pot/step1",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step2",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step3",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step4",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.decorated_pot.place": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/decorated_pot/break1",
+      "thermal_shock_reforged:legacy/block/decorated_pot/break2",
+      "thermal_shock_reforged:legacy/block/decorated_pot/break3",
+      "thermal_shock_reforged:legacy/block/decorated_pot/break4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.decorated_pot.hit": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/decorated_pot/step1",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step2",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step3",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step4",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.decorated_pot.fall": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/decorated_pot/step1",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step2",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step3",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step4",
+      "thermal_shock_reforged:legacy/block/decorated_pot/step5"
+    ]
+  },
+  "block.chiseled_bookshelf.break": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break1",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break2",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break3",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break4",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break5",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break6"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.chiseled_bookshelf.step": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step1",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step2",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step3",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step4",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step5"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.chiseled_bookshelf.place": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break1",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break2",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break3",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break4",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break5",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/break6"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.chiseled_bookshelf.hit": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step1",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step2",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step3",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step4",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step5"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.chiseled_bookshelf.fall": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step1",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step2",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step3",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step4",
+      "thermal_shock_reforged:legacy/block/chiseled_bookshelf/step5"
+    ]
+  },
+  "block.suspicious_gravel.break": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/break1",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/break2",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/break3",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/break4",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/break5",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/break6"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.suspicious_gravel.step": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/step1",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/step2",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/step3",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/step4"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+  "block.suspicious_gravel.place": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/place1",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/place2",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/place3",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/place4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.suspicious_gravel.hit": {
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:legacy/block/suspicious_gravel/step1",
+        "volume": 0.8
+      },
+      {
+        "name": "thermal_shock_reforged:legacy/block/suspicious_gravel/step2",
+        "volume": 0.8
+      },
+      {
+        "name": "thermal_shock_reforged:legacy/block/suspicious_gravel/step3",
+        "volume": 0.8
+      },
+      {
+        "name": "thermal_shock_reforged:legacy/block/suspicious_gravel/step4",
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.suspicious_gravel.fall": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/step1",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/step2",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/step3",
+      "thermal_shock_reforged:legacy/block/suspicious_gravel/step4"
+    ]
+  },
+  "block.cherry_wood.place": {
+    "sounds": [
+      "thermal_shock_reforged:legacy/block/cherry_wood/break1",
+      "thermal_shock_reforged:legacy/block/cherry_wood/break2",
+      "thermal_shock_reforged:legacy/block/cherry_wood/break3",
+      "thermal_shock_reforged:legacy/block/cherry_wood/break4",
+      "thermal_shock_reforged:legacy/block/cherry_wood/break5"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.sniffer_egg.hatch": {
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:legacy/mob/turtle/egg/egg_break1",
+        "pitch": 0.8
+      },
+      {
+        "name": "thermal_shock_reforged:legacy/mob/turtle/egg/egg_break2",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.thermal_shock_reforged.block.sniffer_egg.hatch"
+  },
+  "block.sniffer_egg.crack": {
+    "sounds": [
+      {
+        "name": "thermal_shock_reforged:legacy/mob/turtle/egg/egg_crack1",
+        "pitch": 0.8
+      },
+      {
+        "name": "thermal_shock_reforged:legacy/mob/turtle/egg/egg_crack2",
+        "pitch": 0.8
+      },
+      {
+        "name": "thermal_shock_reforged:legacy/mob/turtle/egg/egg_crack3",
+        "pitch": 0.8
+      },
+      {
+        "name": "thermal_shock_reforged:legacy/mob/turtle/egg/egg_crack4",
+        "pitch": 0.8
+      },
+      {
+        "name": "thermal_shock_reforged:legacy/mob/turtle/egg/egg_crack5",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.thermal_shock_reforged.block.sniffer_egg.crack"
+  },
+  "block.amethyst_block.resonate": {
+    "sounds": [
+      {
+        "attenuation_distance": 48,
+        "name": "thermal_shock_reforged:legacy/block/amethyst/resonate1"
+      },
+      {
+        "attenuation_distance": 48,
+        "name": "thermal_shock_reforged:legacy/block/amethyst/resonate2"
+      },
+      {
+        "attenuation_distance": 48,
+        "name": "thermal_shock_reforged:legacy/block/amethyst/resonate3"
+      },
+      {
+        "attenuation_distance": 48,
+        "name": "thermal_shock_reforged:legacy/block/amethyst/resonate4"
+      }
+    ],
+    "subtitle": "subtitles.thermal_shock_reforged.block.amethyst_block.resonate"
   }
 }

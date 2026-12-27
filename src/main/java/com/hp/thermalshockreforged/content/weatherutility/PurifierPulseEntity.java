@@ -23,6 +23,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class PurifierPulseEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private BlockPos anchor = BlockPos.ZERO;
     private String dimension = "";
     private int remaining = 20;
@@ -44,12 +48,12 @@ public final class PurifierPulseEntity extends Entity implements ServerEndTickTa
         ThermalShockReforged.LOGGER.debug("Purifier pulse committed: task={}, position={}, remaining={}", pulse.getUUID(), pos, pulse.remaining);
         return true;
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!valid(server)) { discard(); return; }
             setPos(anchor.getX() + .5, anchor.getY() + .5, anchor.getZ() + .5);
             ServerEndTickTasks.schedule(server, getUUID());
@@ -101,7 +105,7 @@ public final class PurifierPulseEntity extends Entity implements ServerEndTickTa
         tag.putLong("PurifierAnchor", anchor.asLong()); tag.putString("PurifierDimension", dimension); tag.putInt("PurifierRemaining", remaining); tag.putBoolean("PurifierArmed", armed);
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
-        anchor = BlockPos.of(tag.getLong("PurifierAnchor")); dimension = tag.getString("PurifierDimension"); remaining = Math.clamp(tag.getInt("PurifierRemaining"), 1, 20);
+        anchor = BlockPos.of(tag.getLong("PurifierAnchor")); dimension = tag.getString("PurifierDimension"); remaining = net.minecraft.util.Mth.clamp(tag.getInt("PurifierRemaining"), 1, 20);
         armed = tag.getBoolean("PurifierArmed") && tag.contains("PurifierAnchor"); noPhysics = true; setNoGravity(true);
     }
 }

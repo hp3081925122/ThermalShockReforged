@@ -9,8 +9,10 @@
     },
     "radius": {
       "type": "minecraft:uniform",
-      "min_inclusive": 0,
-      "max_inclusive": 1
+      "value": {
+        "min_inclusive": 0,
+        "max_inclusive": 1
+      }
     }
   }
 }

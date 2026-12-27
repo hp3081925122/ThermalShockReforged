@@ -10,7 +10,7 @@ import com.hp.thermalshockreforged.entity.squall.SquallContent;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.core.particles.*;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
@@ -21,7 +21,7 @@ import net.minecraft.world.damagesource.*;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.*;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import com.hp.thermalshockreforged.backport.AttackGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -31,7 +31,7 @@ import net.minecraft.world.phys.*;
 import static com.hp.thermalshockreforged.entity.sopel.SopelEntityContent.*;
 
 public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
-    private static final TagKey<EntityType<?>> RESIST = TagKey.create(Registries.ENTITY_TYPE, id("sopel_frost_twirl_resist"));
+    private static final TagKey<EntityType<?>> RESIST = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, id("sopel_frost_twirl_resist"));
     private final ServerBossEvent bossInfo = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.NOTCHED_6);
     private enum Move { NONE, DASH, DOUBLE_DASH, TRIPLE_DASH, TWIRL, BARRAGE, BLUE_STRIKE, SCATTER, RED_STRIKE, SLASH, FAST_SLASH, LEAP, SUMMON }
     private Move move = Move.NONE;
@@ -51,12 +51,12 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 400).add(Attributes.ARMOR, 12)
                 .add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.FOLLOW_RANGE, 32)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.STEP_HEIGHT, 1);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (1) - 0.6F);
     }
     @Override protected void registerGoals() {
         if (!active()) return;
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, false, false));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, false) {
+        goalSelector.addGoal(2, new AttackGoal(this, 1.2, false) {
             @Override protected boolean canPerformAttack(LivingEntity target) {
                 return isTimeToAttack() && isWithinMeleeAttackRange(target);
             }
@@ -69,7 +69,7 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
     }
 
     void startAttack(LivingEntity target) {
-        if (!active() || !isAlive() || move != Move.NONE || !target.isAlive() || !(level() instanceof ServerLevel server)) return;
+        if (!active() || !isAlive() || move != Move.NONE || !target.isAlive() || !(getLevel() instanceof ServerLevel server)) return;
         boolean second = getHealth() < getMaxHealth() * .5F;
         move = switch (random.nextInt(8)) {
             case 0 -> second ? Move.TRIPLE_DASH : Move.DASH;
@@ -101,12 +101,12 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
     }
 
     private void sound(String name, float volume, float pitch) {
-        level().playSound(null, soundPos, BuiltInRegistries.SOUND_EVENT.get(id(name)), SoundSource.HOSTILE, volume, pitch);
+        getLevel().playSound(null, soundPos, Registry.SOUND_EVENT.get(id(name)), SoundSource.HOSTILE, volume, pitch);
     }
     private void particle(ServerLevel server, SimpleParticleType type, double height) {
         server.sendParticles(type, getX(), getY() + height, getZ(), 1, 0, 0, 0, 0);
     }
-    private void aura() { addEffect(new MobEffectInstance(AuraContent.DAMAGING_AURA, 10, 13, true, false)); }
+    private void aura() { addEffect(new MobEffectInstance(AuraContent.DAMAGING_AURA.get(), 10, 13, true, false)); }
     private void rush(double speed, double vertical) {
         var look = getLookAngle();
         setDeltaMovement(look.x * speed, vertical, look.z * speed);
@@ -149,7 +149,7 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
                     particle(server, WARNING.get(), getEyeHeight());
                 }
                 if (tick == 15) {
-                    if (hasEffect(VULNER)) {
+                    if (hasEffect(VULNER.get())) {
                         stopTriggeredAnim("procedure", "spin2");
                         rush(-1, .1);
                         move = Move.NONE;
@@ -189,7 +189,7 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
                         triggerProcedure("roll");
                         setDeltaMovement(0, 1, 0);
                         area(server, 3, false, true, target);
-                        server.playSound(null, soundPos, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1, 1);
+                        server.playSound(null, soundPos, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1, 1);
                         server.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + .5, getZ(), 6, .2, .2, .2, 0);
                     } else {
                         triggerProcedure("spin3");
@@ -218,7 +218,7 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
                     server.playSound(null, soundPos, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.HOSTILE, .5F, -2);
                 }
                 if (tick == 20) {
-                    SUMMONED.get().spawn(server, BlockPos.containing(place), MobSpawnType.MOB_SUMMONED);
+                    SUMMONED.get().spawn(server, null, null, null, new BlockPos(place), MobSpawnType.MOB_SUMMONED, false, false);
                     sound("surge_pylon_breaks", .7F, 2);
                 }
             }
@@ -239,30 +239,30 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
         setYBodyRot(getYRot());
     }
     private void strike(ServerLevel server, EntityType<DownstrikeEntity> type, Vec3 position) {
-        var strike = type.spawn(server, BlockPos.containing(position), MobSpawnType.MOB_SUMMONED);
+        var strike = type.spawn(server, null, null, null, new BlockPos(position), MobSpawnType.MOB_SUMMONED, false, false);
         if (strike != null) strike.setDamageBase(getAttributeValue(Attributes.ATTACK_DAMAGE));
     }
     private void fireOrb(ServerLevel server, boolean speedy, boolean barrage) {
-        var orb = (speedy ? SPEEDY : TRACER).get().spawn(server, BlockPos.containing(getX(), getY() + 1.5, getZ()), MobSpawnType.MOB_SUMMONED);
+        var orb = (speedy ? SPEEDY : TRACER).get().spawn(server, null, null, null, new BlockPos(getX(), getY() + 1.5, getZ()), MobSpawnType.MOB_SUMMONED, false, false);
         if (orb != null) orb.setDamageBase(getAttributeValue(Attributes.ATTACK_DAMAGE));
         particle(server, CavebloomerContent.RED_EXPLODE.get(), 1.5);
         sound(barrage && speedy ? "magnetcrossbowfire" : "volcanofire", 1, barrage && !speedy ? 2 : 1);
     }
     private void area(ServerLevel server, double radius, boolean frost, boolean explosion, Entity target) {
-        var key = explosion ? DamageTypes.EXPLOSION : ModDamageTypes.THERM_IFRAME_BYPASS;
-        var source = new DamageSource(server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(key));
+        var key = explosion ? "explosion" : ModDamageTypes.THERM_IFRAME_BYPASS;
+        var source = com.hp.thermalshockreforged.content.ModDamageTypes.source(key);
         for (var entity : server.getEntities(this, new AABB(position(), position()).inflate(radius))) {
             if (entity instanceof ItemEntity || (frost ? entity.getType().is(RESIST) : entity instanceof HighDirectorSopelEntity)) continue;
             boolean defended = entity instanceof LivingEntity living && living.isBlocking()
-                    || target instanceof LivingEntity primary && primary.hasEffect(StatusContent.PARRYING);
+                    || target instanceof LivingEntity primary && primary.hasEffect(StatusContent.PARRYING.get());
             if (defended) {
                 if (!(entity instanceof LivingEntity living) || !living.getOffhandItem().is(Items.SHIELD)) continue;
-                living.getOffhandItem().hurtAndBreak(frost ? 30 : 4, living, EquipmentSlot.OFFHAND);
+                living.getOffhandItem().hurtAndBreak(frost ? 30 : 4, living, broken -> broken.broadcastBreakEvent(EquipmentSlot.OFFHAND));
             }
             if (frost) {
                 if (entity instanceof LivingEntity living) {
-                    living.addEffect(new MobEffectInstance(StatusContent.STUNNED, defended ? 10 : 45, 15, false, false));
-                    if (!defended) living.addEffect(new MobEffectInstance(StatusContent.FROSTBITE, 120, 0));
+                    living.addEffect(new MobEffectInstance(StatusContent.STUNNED.get(), defended ? 10 : 45, 15, false, false));
+                    if (!defended) living.addEffect(new MobEffectInstance(StatusContent.FROSTBITE.get(), 120, 0));
                 }
             } else {
                 double damage = (defended ? 10 : 18) + (explosion ? 2 : 0);
@@ -272,7 +272,7 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
     }
 
     private void applyConfiguration() {
-        if (attributesApplied || level().isClientSide || !SopelConfig.SPEC.isLoaded()) return;
+        if (attributesApplied || getLevel().isClientSide || !SopelConfig.SPEC.isLoaded()) return;
         float previous = getHealth();
         boolean wasFull = previous >= getMaxHealth() - 1.0E-3F;
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(SopelConfig.HEALTH.get());
@@ -283,19 +283,19 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
         setHealth(!loaded || wasFull ? getMaxHealth() : Math.min(previous, getMaxHealth()));
         attributesApplied = true;
     }
-    @Override public void onAddedToLevel() {
-        super.onAddedToLevel();
+    @Override public void onAddedToWorld() {
+        super.onAddedToWorld();
         if (home == null) home = blockPosition();
         applyConfiguration();
     }
     @Override public void tick() {
         applyConfiguration();
         super.tick();
-        if (!(level() instanceof ServerLevel server) || !isAlive()) return;
+        if (!(getLevel() instanceof ServerLevel server) || !isAlive()) return;
         if (getType() != DORMANT.get()) particle(server, FLAME.get(), getEyeHeight() - .4);
         if (!active()) return;
         if (server.getNearestPlayer(this, 40) == null) {
-            if (server.hasChunkAt(home) && DORMANT.get().spawn(server, home, MobSpawnType.MOB_SUMMONED) != null) discard();
+            if (server.hasChunkAt(home) && DORMANT.get().spawn(server, null, null, null, home, MobSpawnType.MOB_SUMMONED, false, false) != null) discard();
             return;
         }
         if (move != Move.NONE) {
@@ -310,38 +310,38 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
     }
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (active()) return super.mobInteract(player, hand);
-        if (isAlive() && player instanceof ServerPlayer server && level() instanceof ServerLevel world) {
+        if (isAlive() && player instanceof ServerPlayer server && getLevel() instanceof ServerLevel world) {
             if (getType() == DOWNED.get()) SopelContent.end(server, this);
-            else if (SOPEL.get().spawn(world, blockPosition(), MobSpawnType.MOB_SUMMONED) != null) {
+            else if (SOPEL.get().spawn(world, null, null, null, blockPosition(), MobSpawnType.MOB_SUMMONED, false, false) != null) {
                 discard();
                 var line = Component.translatable("message.thermal_shock_reforged.sopel.taunt." + (1 + random.nextInt(20)));
                 for (var listener : world.players()) listener.displayClientMessage(line, false);
             }
         }
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.sidedSuccess(getLevel().isClientSide);
     }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return !active() && super.canChangeDimensions(from, to); }
+    @Override public boolean canChangeDimensions() { return !active() && super.canChangeDimensions(); }
     @Override public boolean hurt(DamageSource source, float amount) {
         if (!active()) {
             if (ServitorEntity.protectedFrom(source)) return false;
-        } else if (!level().isClientSide) addEffect(new MobEffectInstance(VULNER, 13, 0, true, false));
-        return !source.is(DamageTypes.FALL) && !source.is(DamageTypes.DROWN) && super.hurt(source, amount);
+        } else if (!getLevel().isClientSide) addEffect(new MobEffectInstance(VULNER.get(), 13, 0, true, false));
+        return !"fall".equals(source.getMsgId()) && !"drown".equals(source.getMsgId()) && super.hurt(source, amount);
     }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return active() ? BuiltInRegistries.SOUND_EVENT.get(id("sopel_hurt")) : null; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return active() ? Registry.SOUND_EVENT.get(id("sopel_hurt")) : null; }
     @Override protected SoundEvent getDeathSound() { return getHurtSound(null); }
     @Override public void startSeenByPlayer(ServerPlayer player) { super.startSeenByPlayer(player); if (active()) bossInfo.addPlayer(player); }
     @Override public void stopSeenByPlayer(ServerPlayer player) { super.stopSeenByPlayer(player); bossInfo.removePlayer(player); }
     @Override protected void customServerAiStep() { super.customServerAiStep(); bossInfo.setProgress(getHealth() / getMaxHealth()); }
     @Override protected int deathDuration() { return 60; }
     @Override protected void tickDeath() {
-        if (active() && level() instanceof ServerLevel server) {
+        if (active() && getLevel() instanceof ServerLevel server) {
             if (deathTime == 0) {
                 triggerProcedure("kill");
                 particle(server, SquallContent.SMOKE.get(), 0);
             }
-            if (deathTime == 25) server.playSound(null, blockPosition(), BuiltInRegistries.SOUND_EVENT.get(id("ceramicish_place")), SoundSource.NEUTRAL, 1, 1);
-            if (deathTime == 59 && (!server.hasChunkAt(home) || DOWNED.get().spawn(server, home, MobSpawnType.MOB_SUMMONED) == null)) return;
+            if (deathTime == 25) server.playSound(null, blockPosition(), Registry.SOUND_EVENT.get(id("ceramicish_place")), SoundSource.NEUTRAL, 1, 1);
+            if (deathTime == 59 && (!server.hasChunkAt(home) || DOWNED.get().spawn(server, null, null, null, home, MobSpawnType.MOB_SUMMONED, false, false) == null)) return;
         }
         super.tickDeath();
     }
@@ -359,10 +359,10 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
         tag.putInt("ServitorSide", side);
         tag.putLong("SopelSoundPos", soundPos.asLong());
         if (victim != null) tag.putUUID("SopelTarget", victim);
-        tag.putLong("SopelAim", BlockPos.containing(aim).asLong());
+        tag.putLong("SopelAim", new BlockPos(aim).asLong());
         tag.putInt("BlueFollowup", followup);
         if (followTarget != null) tag.putUUID("BlueTarget", followTarget);
-        tag.putLong("BlueAim", BlockPos.containing(followAim).asLong());
+        tag.putLong("BlueAim", new BlockPos(followAim).asLong());
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         loaded = true;
@@ -374,13 +374,13 @@ public final class HighDirectorSopelEntity extends AnimatedMonsterEntity {
         teleport = tag.getBoolean("TwirlTeleport");
         move = Move.NONE;
         for (var candidate : Move.values()) if (candidate.name().equals(tag.getString("SopelMove"))) move = candidate;
-        elapsed = Math.clamp(tag.getInt("SopelElapsed"), 0, 120);
-        duration = Math.clamp(tag.getInt("SopelDuration"), 0, 120);
-        side = Math.clamp(tag.getInt("ServitorSide"), 0, 3);
+        elapsed = net.minecraft.util.Mth.clamp(tag.getInt("SopelElapsed"), 0, 120);
+        duration = net.minecraft.util.Mth.clamp(tag.getInt("SopelDuration"), 0, 120);
+        side = net.minecraft.util.Mth.clamp(tag.getInt("ServitorSide"), 0, 3);
         soundPos = BlockPos.of(tag.getLong("SopelSoundPos"));
         victim = tag.hasUUID("SopelTarget") ? tag.getUUID("SopelTarget") : null;
         aim = Vec3.atBottomCenterOf(BlockPos.of(tag.getLong("SopelAim")));
-        followup = Math.clamp(tag.getInt("BlueFollowup"), 0, 21);
+        followup = net.minecraft.util.Mth.clamp(tag.getInt("BlueFollowup"), 0, 21);
         followTarget = tag.hasUUID("BlueTarget") ? tag.getUUID("BlueTarget") : null;
         followAim = Vec3.atBottomCenterOf(BlockPos.of(tag.getLong("BlueAim")));
     }

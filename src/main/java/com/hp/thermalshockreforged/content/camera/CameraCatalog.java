@@ -99,13 +99,13 @@ final class CameraCatalog {
         new Entry(Set.of(id("huntress"), id("huntress_boss")), "camera.thermal_shock_reforged.catalog.huntress", false),
         new Entry(Set.of(id("ly")), "camera.thermal_shock_reforged.catalog.ly", false),
         new Entry(Set.of(id("laut")), "camera.thermal_shock_reforged.catalog.laut", false));
-    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path); }
+    private static ResourceLocation id(String path) { return new ResourceLocation(ThermalShockReforged.MOD_ID, path); }
     static void describe(ServerPlayer player, Set<ResourceLocation> subjects) {
         for (Entry entry : ENTRIES) {
             if (Collections.disjoint(entry.types, subjects)) continue;
             player.displayClientMessage(Component.translatable(entry.translationKey), false);
             if (entry.photoQuest) {
-                var advancement = player.server.getAdvancements().get(id("leaf_it_to_me_2"));
+                var advancement = player.server.getAdvancements().getAdvancement(id("leaf_it_to_me_2"));
                 if (advancement == null) { ThermalShockReforged.LOGGER.warn("Camera photo advancement unavailable: leaf_it_to_me_2"); continue; }
                 var progress = player.getAdvancements().getOrStartProgress(advancement);
                 if (!progress.isDone()) for (String criterion : progress.getRemainingCriteria()) player.getAdvancements().award(advancement, criterion);

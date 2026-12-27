@@ -7,7 +7,7 @@ import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
 import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
@@ -19,6 +19,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class GunnerVolleyEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private UUID caster;
     private UUID target;
     private Vec3 targetEyes = Vec3.ZERO;
@@ -41,14 +45,14 @@ public final class GunnerVolleyEntity extends Entity implements ServerEndTickTas
     private void capture(FrostilyteGunnerEntity owner) {
         muzzle = owner.getEyePosition(); look = owner.getLookAngle();
         double value = owner.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        damage = Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0;
+        damage = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0;
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (caster != null && fired < 3 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (caster != null && fired < 3 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (caster == null || fired >= 3 || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             Entity victim = target == null ? null : server.getEntity(target);
             if (victim != null) targetEyes = victim.getEyePosition();
@@ -74,7 +78,7 @@ public final class GunnerVolleyEntity extends Entity implements ServerEndTickTas
             Vec3 direction = targetEyes.subtract(muzzle);
             if (direction.lengthSqr() > 1.0E-12) look = direction.normalize();
         }
-        level.playSound(null, soundOrigin, BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "hailfire")), SoundSource.HOSTILE, 1, 1);
+        level.playSound(null, soundOrigin, Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "hailfire")), SoundSource.HOSTILE, 1, 1);
         var bullet = IceContent.ICE_BULLET.get().create(level);
         if (bullet != null) {
             bullet.configureUnowned(caster, damage);
@@ -100,8 +104,8 @@ public final class GunnerVolleyEntity extends Entity implements ServerEndTickTas
         muzzle = new Vec3(tag.getDouble("GunnerMuzzleX"), tag.getDouble("GunnerMuzzleY"), tag.getDouble("GunnerMuzzleZ"));
         look = new Vec3(tag.getDouble("GunnerLookX"), tag.getDouble("GunnerLookY"), tag.getDouble("GunnerLookZ"));
         soundOrigin = BlockPos.of(tag.getLong("GunnerSoundOrigin")); dimension = tag.getString("GunnerDimension");
-        double value = tag.getDouble("GunnerDamage"); damage = Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0;
-        remaining = Math.clamp(tag.getInt("GunnerRemaining"), 1, 11); fired = Math.clamp(tag.getInt("GunnerFired"), 0, 3);
+        double value = tag.getDouble("GunnerDamage"); damage = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0;
+        remaining = net.minecraft.util.Mth.clamp(tag.getInt("GunnerRemaining"), 1, 11); fired = net.minecraft.util.Mth.clamp(tag.getInt("GunnerFired"), 0, 3);
         if (!finite(targetEyes) || !finite(muzzle) || !finite(look)) fired = 3;
     }
     private static boolean finite(Vec3 vector) { return Double.isFinite(vector.x) && Double.isFinite(vector.y) && Double.isFinite(vector.z); }

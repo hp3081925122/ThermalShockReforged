@@ -19,8 +19,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 public final class RemainingGuiMenu extends AbstractContainerMenu implements Supplier<Map<Integer, Slot>> {
     public final RemainingGuiPage page;
@@ -39,7 +38,7 @@ public final class RemainingGuiMenu extends AbstractContainerMenu implements Sup
         super(RemainingGuiContent.type(page), id);
         this.page = page;
         owner = inventory.player;
-        level = owner.level();
+        level = owner.getLevel();
         anchor = data == null ? BlockPos.ZERO : data.readBlockPos().immutable();
         if (page == RemainingGuiPage.CHAR_TRADE_TEMPLATE) {
             if (data != null) bind(data);
@@ -53,19 +52,19 @@ public final class RemainingGuiMenu extends AbstractContainerMenu implements Sup
             byte hand = data.readByte();
             var stack = hand == 0 ? owner.getMainHandItem() : owner.getOffhandItem();
             boundItemMatcher = () -> stack == (hand == 0 ? owner.getMainHandItem() : owner.getOffhandItem());
-            bound = stack.getCapability(Capabilities.ItemHandler.ITEM) != null;
+            bound = stack.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).isPresent();
         } else if (data.readableBytes() > 1) {
             data.readByte();
             boundEntity = level.getEntity(data.readVarInt());
-            bound = boundEntity != null && boundEntity.getCapability(Capabilities.ItemHandler.ENTITY) != null;
+            bound = boundEntity != null && boundEntity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).isPresent();
         } else {
             boundBlockEntity = level.getBlockEntity(anchor);
-            bound = boundBlockEntity != null && level.getCapability(Capabilities.ItemHandler.BLOCK, anchor, null) != null;
+            bound = boundBlockEntity != null && boundBlockEntity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).isPresent();
         }
     }
 
     @Override public boolean stillValid(Player player) {
-        if (closed || player != owner || player.level() != level || !player.isAlive()) return false;
+        if (closed || player != owner || player.getLevel() != level || !player.isAlive()) return false;
         if (bound) {
             if (boundItemMatcher != null) return boundItemMatcher.get();
             if (boundBlockEntity != null) return AbstractContainerMenu.stillValid(ContainerLevelAccess.create(level, anchor), player, boundBlockEntity.getBlockState().getBlock());
@@ -88,7 +87,7 @@ public final class RemainingGuiMenu extends AbstractContainerMenu implements Sup
         boolean any = false;
         for (int slot = 0; slot < 3; slot++) any |= !customSlots.get(slot).getItem().isEmpty();
         if (any) {
-            var advancement = server.server.getAdvancements().get(RemainingGuiContent.id("whisper_advancement"));
+            var advancement = server.server.getAdvancements().getAdvancement(RemainingGuiContent.id("whisper_advancement"));
             if (advancement != null) {
                 var progress = server.getAdvancements().getOrStartProgress(advancement);
                 if (!progress.isDone()) for (String criterion : progress.getRemainingCriteria()) server.getAdvancements().award(advancement, criterion);
@@ -105,7 +104,7 @@ public final class RemainingGuiMenu extends AbstractContainerMenu implements Sup
     public boolean submitVaultCode(Player player, String code) {
         if (vaultClaimed || page != RemainingGuiPage.LIMBO_VAULT_GUI || !(player instanceof ServerPlayer server)
                 || player.containerMenu != this || player.isSpectator() || !stillValid(player) || !level.hasChunkAt(anchor)
-                || (!anchor.equals(BlockPos.ZERO) && player.distanceToSqr(anchor.getCenter()) > 64)
+                || (!anchor.equals(BlockPos.ZERO) && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(anchor)) > 64)
                 || code.length() > 64 || !code.equals("DumbBug")) return false;
         vaultClaimed = true;
         ItemHandlerHelper.giveItemToPlayer(server, new ItemStack(RemainingCombatContent.ANTENNAE.get(), 1));
@@ -122,7 +121,7 @@ public final class RemainingGuiMenu extends AbstractContainerMenu implements Sup
         var stack = slot.getItem();
         var original = stack.copy();
         if (index < 27 ? !moveItemStackTo(stack, 27, 36, true) : !moveItemStackTo(stack, 0, 27, false)) return ItemStack.EMPTY;
-        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
         if (stack.getCount() == original.getCount()) return ItemStack.EMPTY;
         slot.onTake(player, stack);
         return original;

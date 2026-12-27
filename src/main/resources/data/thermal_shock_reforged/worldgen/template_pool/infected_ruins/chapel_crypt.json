@@ -1,4 +1,5 @@
 {
+  "name": "thermal_shock_reforged:infected_ruins/chapel_crypt",
   "fallback": "minecraft:empty",
   "elements": [
     {

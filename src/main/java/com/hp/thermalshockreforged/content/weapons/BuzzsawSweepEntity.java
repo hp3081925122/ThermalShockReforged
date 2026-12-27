@@ -5,7 +5,7 @@ import com.hp.thermalshockreforged.content.ModDamageTypes;
 import com.hp.thermalshockreforged.world.timing.*;
 import java.util.Comparator;
 import java.util.UUID;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +16,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 public final class BuzzsawSweepEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private UUID owner;
     private int ownerEntityId;
     private int elapsed;
@@ -27,10 +31,10 @@ public final class BuzzsawSweepEntity extends Entity implements ServerEndTickTas
         sweep.setPos(wielder.position()); sweep.owner = wielder.getUUID(); sweep.ownerEntityId = wielder.getId(); sweep.armed = true;
         return level.addFreshEntity(sweep) ? sweep : null;
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
-    @Override public void tick() { super.tick(); if (level() instanceof ServerLevel server) { if (armed) ServerEndTickTasks.schedule(server, getUUID()); else discard(); } }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public void tick() { super.tick(); if (getLevel() instanceof ServerLevel server) { if (armed) ServerEndTickTasks.schedule(server, getUUID()); else discard(); } }
     @Override public void endTick(ServerLevel level) {
         if (!armed || isRemoved()) return;
         if (!(level.getEntity(owner) instanceof LivingEntity wielder) || wielder.getId() != ownerEntityId || !wielder.isAlive() || wielder.isRemoved()) {
@@ -51,7 +55,7 @@ public final class BuzzsawSweepEntity extends Entity implements ServerEndTickTas
                         && !(target instanceof TamableAnimal pet && pet.isTame()));
         targets.sort(Comparator.comparingDouble(target -> target.distanceToSqr(center)));
         var attacker = wielder instanceof Player ? wielder : null;
-        var damage = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ModDamageTypes.THERM_IFRAME_BYPASS), attacker, attacker);
+        var damage = com.hp.thermalshockreforged.content.ModDamageTypes.source(ModDamageTypes.THERM_IFRAME_BYPASS, attacker, attacker);
         for (Entity target : targets) {
             target.hurt(damage, 2);
             level.sendParticles(WeaponContent.BLOOD_SPLATTER.get(), target.getX(), target.getEyeY(), target.getZ(), 0, 0, 1, 0, 1);
@@ -63,7 +67,7 @@ public final class BuzzsawSweepEntity extends Entity implements ServerEndTickTas
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         owner = tag.hasUUID("BuzzsawOwner") ? tag.getUUID("BuzzsawOwner") : null;
-        ownerEntityId = tag.getInt("BuzzsawOwnerEntityId"); elapsed = Math.clamp(tag.getInt("BuzzsawElapsed"), 0, 4);
+        ownerEntityId = tag.getInt("BuzzsawOwnerEntityId"); elapsed = net.minecraft.util.Mth.clamp(tag.getInt("BuzzsawElapsed"), 0, 4);
         armed = owner != null && elapsed < 4 && tag.getBoolean("BuzzsawArmed");
     }
 }

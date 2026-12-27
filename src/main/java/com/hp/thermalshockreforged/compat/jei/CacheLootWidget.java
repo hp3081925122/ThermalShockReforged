@@ -1,4 +1,5 @@
 package com.hp.thermalshockreforged.compat.jei;
+import com.hp.thermalshockreforged.client.LegacyGui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -8,9 +9,8 @@ import mezz.jei.api.gui.inputs.IJeiUserInput;
 import mezz.jei.api.gui.inputs.RecipeSlotUnderMouse;
 import mezz.jei.api.gui.widgets.ISlottedRecipeWidget;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.ScreenPosition;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.util.Mth;
 
 import java.util.List;
@@ -23,7 +23,6 @@ public final class CacheLootWidget implements ISlottedRecipeWidget, IJeiInputHan
     private static final int SCROLLBAR_WIDTH = 6;
     private static final int GRID_WIDTH = COLUMNS * ROW;
     public static final int WIDTH = GRID_WIDTH + 2 + SCROLLBAR_WIDTH;
-    private static final ScreenPosition POSITION = new ScreenPosition(0, 0);
     private final CacheLootEntry entry;
     private final List<List<IRecipeSlotDrawable>> lines;
     private int firstRow;
@@ -37,11 +36,10 @@ public final class CacheLootWidget implements ISlottedRecipeWidget, IJeiInputHan
     private int hiddenRows() { return Math.max(0, entry.lines().size() - VISIBLE_ROWS); }
     private int height() { return VISIBLE_ROWS * ROW; }
 
-    @Override public ScreenPosition getPosition() { return POSITION; }
-    @Override public ScreenRectangle getArea() { return new ScreenRectangle(0, 0, WIDTH, height()); }
+    @Override public Rect2i getArea() { return new Rect2i(0, 0, WIDTH, height()); }
 
     @Override
-    public void drawWidget(GuiGraphics graphics, double mouseX, double mouseY) {
+    public void drawWidget(PoseStack graphics, double mouseX, double mouseY) {
         var font = Minecraft.getInstance().font;
         for (int visible = 0; visible < VISIBLE_ROWS; visible++) {
             int index = firstRow + visible;
@@ -49,8 +47,8 @@ public final class CacheLootWidget implements ISlottedRecipeWidget, IJeiInputHan
             var line = entry.lines().get(index);
             int y = visible * ROW;
             if (line.title() != null) {
-                graphics.fill(0, y, GRID_WIDTH, y + ROW, 0xFF9E9E9E);
-                graphics.drawString(font, line.title(), line.slots().size() * ROW + 4, y + 5, 0xFFFFFFFF, true);
+                net.minecraft.client.gui.GuiComponent.fill(graphics, 0, y, GRID_WIDTH, y + ROW, 0xFF9E9E9E);
+                LegacyGui.drawString(graphics, font, line.title(), line.slots().size() * ROW + 4, y + 5, 0xFFFFFFFF, true);
             }
             var slots = lines.get(index);
             for (int column = 0; column < slots.size(); column++) {
@@ -69,9 +67,9 @@ public final class CacheLootWidget implements ISlottedRecipeWidget, IJeiInputHan
             int thumb = Math.max(10, track * VISIBLE_ROWS / entry.lines().size());
             int thumbY = (track - thumb) * firstRow / hiddenRows();
             int x = WIDTH - SCROLLBAR_WIDTH;
-            graphics.fill(x, 0, WIDTH, track, 0xFF373737);
-            graphics.fill(x, thumbY, WIDTH, thumbY + thumb, 0xFFC6C6C6);
-            graphics.fill(x + 1, thumbY + 1, WIDTH - 1, thumbY + thumb - 1, 0xFF8B8B8B);
+            net.minecraft.client.gui.GuiComponent.fill(graphics, x, 0, WIDTH, track, 0xFF373737);
+            net.minecraft.client.gui.GuiComponent.fill(graphics, x, thumbY, WIDTH, thumbY + thumb, 0xFFC6C6C6);
+            net.minecraft.client.gui.GuiComponent.fill(graphics, x + 1, thumbY + 1, WIDTH - 1, thumbY + thumb - 1, 0xFF8B8B8B);
         }
     }
 
@@ -81,13 +79,13 @@ public final class CacheLootWidget implements ISlottedRecipeWidget, IJeiInputHan
     @Override
     public Optional<RecipeSlotUnderMouse> getSlotUnderMouse(double mouseX, double mouseY) {
         for (int index = firstRow; index < Math.min(lines.size(), firstRow + VISIBLE_ROWS); index++) {
-            for (var slot : lines.get(index)) if (slot.isMouseOver(mouseX, mouseY)) return Optional.of(new RecipeSlotUnderMouse(slot, POSITION));
+            for (var slot : lines.get(index)) if (slot.isMouseOver(mouseX, mouseY)) return Optional.of(new RecipeSlotUnderMouse(slot, 0, 0));
         }
         return Optional.empty();
     }
 
     @Override
-    public boolean handleMouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean handleMouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (hiddenRows() == 0) return false;
         if (scrollY > 0) firstRow = Math.max(0, firstRow - 1);
         if (scrollY < 0) firstRow = Math.min(hiddenRows(), firstRow + 1);

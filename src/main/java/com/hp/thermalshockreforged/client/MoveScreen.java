@@ -4,7 +4,7 @@ import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.winter.CallingCards.MoveMenu;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -29,33 +29,33 @@ public final class MoveScreen extends AbstractContainerScreen<MoveMenu> {
         }
     }
     @Override protected void containerTick() { frame = (frame + 1) % 12; }
-    @Override protected void renderBg(GuiGraphics graphics, float tick, int x, int y) {
+    @Override protected void renderBg(PoseStack graphics, float tick, int x, int y) {
         if (!menu.done) return;
-        graphics.blit(id("mainspeechbox"), leftPos, topPos + 103, 0, 0, 276, 276, 276, 276);
-        graphics.blit(id("mainlabelbox"), leftPos + 62, topPos - 30, 0, 0, 134, 134, 134, 134);
-        graphics.blit(id("concem2portrait"), leftPos - 32, topPos - 20, 0, frame * 128, 128, 128, 128, 1536);
+        LegacyGui.blit(graphics, id("mainspeechbox"), leftPos, topPos + 103, 0, 0, 276, 276, 276, 276);
+        LegacyGui.blit(graphics, id("mainlabelbox"), leftPos + 62, topPos - 30, 0, 0, 134, 134, 134, 134);
+        LegacyGui.blit(graphics, id("concem2portrait"), leftPos - 32, topPos - 20, 0, frame * 128, 128, 128, 128, 1536);
     }
-    @Override protected void renderLabels(GuiGraphics graphics, int x, int y) {
+    @Override protected void renderLabels(PoseStack graphics, int x, int y) {
         if (!menu.done) {
-            graphics.drawCenteredString(font, title, 88, 0, -52429);
-            for (int i = 1; i <= 5; i++) graphics.drawCenteredString(font,
+            net.minecraft.client.gui.GuiComponent.drawCenteredString(graphics, font, title, 88, 0, -52429);
+            for (int i = 1; i <= 5; i++) net.minecraft.client.gui.GuiComponent.drawCenteredString(graphics, font,
                     Component.translatable("gui.thermal_shock_reforged.calling_card_warn.label_line_" + i), 88, i == 5 ? 93 : 19 + 10 * i, -1);
             return;
         }
-        graphics.drawString(font, title, 67, 93, -1, false);
+        LegacyGui.drawString(graphics, font, title, 67, 93, -1, false);
         int line = 112;
         for (String key : java.util.List.of("kutty", "especially_if_you_have_xp", "touch_ups_topside_im_sur", "but_im_sure_you_dont_mind")) {
-            graphics.drawString(font, Component.translatable("gui.thermal_shock_reforged.concierge_card_move.label_" + key), 9, line, -1, false);
+            LegacyGui.drawString(graphics, font, Component.translatable("gui.thermal_shock_reforged.concierge_card_move.label_" + key), 9, line, -1, false);
             line += 11;
         }
     }
-    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/screens/" + path + ".png"); }
+    private static ResourceLocation id(String path) { return new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/screens/" + path + ".png"); }
     private final class ImageButton extends AbstractButton {
         private final int action;
         private final ResourceLocation texture;
         ImageButton(int action, int x, int y, int width, int height, String texture, Component label) { super(leftPos + x, topPos + y, width, height, label); this.action = action; this.texture = id("atlas/imagebutton_" + texture); }
         @Override public void onPress() { if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action); }
-        @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) { RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); graphics.blit(texture, getX(), getY(), 0, isHoveredOrFocused() ? height : 0, width, height, width, height * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, texture, getX(), getY(), width, height, isHoveredOrFocused()); RenderSystem.disableBlend(); }
-        @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
+        @Override public void renderButton(PoseStack graphics, int mouseX, int mouseY, float partialTick) { RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); LegacyGui.blit(graphics, texture, x, y, 0, isHoveredOrFocused() ? height : 0, width, height, width, height * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, texture, x, y, width, height, isHoveredOrFocused()); RenderSystem.disableBlend(); }
+        @Override public void updateNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
     }
 }

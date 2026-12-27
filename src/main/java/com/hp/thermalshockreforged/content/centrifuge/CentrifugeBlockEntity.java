@@ -11,27 +11,27 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.wrapper.SidedInvWrapper;
 
-public final class CentrifugeBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer {
+public final class CentrifugeBlockEntity extends com.hp.thermalshockreforged.backport.SidedContainer implements WorldlyContainer {
     private static final int[] SLOTS = {0, 1, 2};
     private NonNullList<ItemStack> items = NonNullList.withSize(3, ItemStack.EMPTY);
     private final IItemHandler[] handlers = java.util.Arrays.stream(Direction.values()).map(side -> new SidedInvWrapper(this, side)).toArray(IItemHandler[]::new);
     public CentrifugeBlockEntity(BlockPos pos, BlockState state) { super(CentrifugeContent.ENTITY.get(), pos, state); }
     public IItemHandler itemHandler(Direction side) { return side == null ? null : handlers[side.ordinal()]; }
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    @Override public void load(CompoundTag tag) {
+        super.load(tag);
         if (!tag.contains("NeoForgeData", 10) && tag.contains("ForgeData", 10)) getPersistentData().merge(tag.getCompound("ForgeData"));
         items = NonNullList.withSize(3, ItemStack.EMPTY);
-        if (!tryLoadLootTable(tag)) ContainerHelper.loadAllItems(tag, items, registries);
+        if (!tryLoadLootTable(tag)) ContainerHelper.loadAllItems(tag, items);
     }
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!trySaveLootTable(tag)) ContainerHelper.saveAllItems(tag, items, registries);
+    @Override protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        if (!trySaveLootTable(tag)) ContainerHelper.saveAllItems(tag, items);
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveWithoutMetadata(registries); }
+    @Override public CompoundTag getUpdateTag() { return saveWithoutMetadata(); }
     @Override public int getContainerSize() { return 3; }
     @Override public int getMaxStackSize() { return 64; }
     @Override protected Component getDefaultName() { return Component.translatable("block.thermal_shock_reforged.centrifuge"); }

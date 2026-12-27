@@ -6,7 +6,7 @@ import com.hp.thermalshockreforged.content.weapons.WeaponContent;
 import java.util.function.Supplier;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -19,17 +19,17 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class ElementalCombat {
-    private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, ThermalShockReforged.MOD_ID);
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> HIT_CRYO = PARTICLES.register("hit_cryo", () -> new SimpleParticleType(true));
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> HIT_PYRO = PARTICLES.register("hit_pyro", () -> new SimpleParticleType(true));
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> HIT_RESIST = PARTICLES.register("hit_resist", () -> new SimpleParticleType(true));
+    private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registry.PARTICLE_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<SimpleParticleType> HIT_CRYO = PARTICLES.register("hit_cryo", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> HIT_PYRO = PARTICLES.register("hit_pyro", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> HIT_RESIST = PARTICLES.register("hit_resist", () -> new SimpleParticleType(true));
     private static final Element[] ELEMENTS = Element.values();
     private static final ThreadLocal<Boolean> REENTRANT = ThreadLocal.withInitial(() -> false);
 
@@ -37,16 +37,16 @@ public final class ElementalCombat {
 
     public static void register(IEventBus bus) {
         PARTICLES.register(bus);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ElementalCombat::attack);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ElementalCombat::attack);
     }
 
     private static void attack(AttackAttemptEvent event) {
-        if (REENTRANT.get() || event.getSource().is(ModDamageTypes.THERM_IFRAME_BYPASS)) return;
+        if (REENTRANT.get() || ModDamageTypes.THERM_IFRAME_BYPASS.equals(event.getSource().getMsgId())) return;
         LivingEntity victim = event.getEntity();
         Entity attacker = event.getSource().getEntity();
         Entity direct = event.getSource().getDirectEntity();
         float amount = event.getAmount();
-        if (!(victim.level() instanceof ServerLevel level) || event.isCanceled() || attacker == null || attacker == victim || !(amount > 0) || !Float.isFinite(amount)) return;
+        if (!(victim.getLevel() instanceof ServerLevel level) || event.isCanceled() || attacker == null || attacker == victim || !(amount > 0) || !Float.isFinite(amount)) return;
         int active = 0;
         boolean resisted = false;
         for (Element element : ELEMENTS) {
@@ -55,7 +55,7 @@ public final class ElementalCombat {
             if (victim.getType().is(element.resist)) resisted = true;
         }
         if (active == 0) return;
-        DamageSource secondary = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ModDamageTypes.THERM_IFRAME_BYPASS), direct, attacker);
+        DamageSource secondary = com.hp.thermalshockreforged.content.ModDamageTypes.source(ModDamageTypes.THERM_IFRAME_BYPASS, direct, attacker);
         REENTRANT.set(true);
         try {
             if (resisted) {
@@ -88,7 +88,7 @@ public final class ElementalCombat {
 
     public static void recoilDirectSource(Entity direct) {
         double resistance = direct instanceof LivingEntity living ? living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) : 0;
-        double multiplier = Double.isFinite(resistance) ? 1 - Math.clamp(resistance, 0, 1) : 0;
+        double multiplier = Double.isFinite(resistance) ? 1 - net.minecraft.util.Mth.clamp(resistance, 0, 1) : 0;
         if (multiplier <= 0) return;
         direct.setDeltaMovement(direct.getLookAngle().scale(-.05 * multiplier));
         direct.hasImpulse = true;
@@ -110,10 +110,10 @@ public final class ElementalCombat {
         private final float pitch;
 
         Element(String name, Supplier<SimpleParticleType> particle, SoundEvent sound, float pitch) {
-            items = TagKey.create(Registries.ITEM, id(name + "_type"));
-            entities = TagKey.create(Registries.ENTITY_TYPE, id(name + "_type"));
-            weak = TagKey.create(Registries.ENTITY_TYPE, id(name + "_weak"));
-            resist = TagKey.create(Registries.ENTITY_TYPE, id(name + "_resist"));
+            items = TagKey.create(Registry.ITEM_REGISTRY, id(name + "_type"));
+            entities = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, id(name + "_type"));
+            weak = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, id(name + "_weak"));
+            resist = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, id(name + "_resist"));
             this.particle = particle;
             this.sound = sound;
             this.pitch = pitch;
@@ -131,6 +131,6 @@ public final class ElementalCombat {
                     || this == CLORO && living.getMainHandItem().is(WeaponContent.KNIGHTS_EDGE.get());
         }
 
-        private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path); }
+        private static ResourceLocation id(String path) { return new ResourceLocation(ThermalShockReforged.MOD_ID, path); }
     }
 }

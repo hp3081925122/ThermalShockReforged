@@ -1,21 +1,21 @@
 package com.hp.thermalshockreforged.entity.titans;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class TitanCombatConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue[] HEALTH = new ModConfigSpec.DoubleValue[3];
-    public static final ModConfigSpec.DoubleValue[] ARMOR = new ModConfigSpec.DoubleValue[3];
-    public static final ModConfigSpec.DoubleValue[] DAMAGE = new ModConfigSpec.DoubleValue[3];
-    public static final ModConfigSpec.DoubleValue[] SPEED = new ModConfigSpec.DoubleValue[3];
-    public static final ModConfigSpec.DoubleValue[] FOLLOW_RANGE = new ModConfigSpec.DoubleValue[3];
-    public static final ModConfigSpec.DoubleValue[] RESISTANCE = new ModConfigSpec.DoubleValue[3];
-    public static final ModConfigSpec.DoubleValue[] KNOCKBACK = new ModConfigSpec.DoubleValue[3];
-    public static final ModConfigSpec.DoubleValue[] SWING_MULTIPLIER = new ModConfigSpec.DoubleValue[3];
-    public static final ModConfigSpec.IntValue[] COOLDOWN = new ModConfigSpec.IntValue[3];
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue[] HEALTH = new ForgeConfigSpec.DoubleValue[3];
+    public static final ForgeConfigSpec.DoubleValue[] ARMOR = new ForgeConfigSpec.DoubleValue[3];
+    public static final ForgeConfigSpec.DoubleValue[] DAMAGE = new ForgeConfigSpec.DoubleValue[3];
+    public static final ForgeConfigSpec.DoubleValue[] SPEED = new ForgeConfigSpec.DoubleValue[3];
+    public static final ForgeConfigSpec.DoubleValue[] FOLLOW_RANGE = new ForgeConfigSpec.DoubleValue[3];
+    public static final ForgeConfigSpec.DoubleValue[] RESISTANCE = new ForgeConfigSpec.DoubleValue[3];
+    public static final ForgeConfigSpec.DoubleValue[] KNOCKBACK = new ForgeConfigSpec.DoubleValue[3];
+    public static final ForgeConfigSpec.DoubleValue[] SWING_MULTIPLIER = new ForgeConfigSpec.DoubleValue[3];
+    public static final ForgeConfigSpec.IntValue[] COOLDOWN = new ForgeConfigSpec.IntValue[3];
 
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         for (var kind : SkeletalTitanEntity.Kind.values()) {
             int index = kind.ordinal();
             builder.push(kind.id());

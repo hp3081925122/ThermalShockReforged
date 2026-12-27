@@ -6,7 +6,7 @@ import com.hp.thermalshockreforged.content.ModDamageTypes;
 import com.hp.thermalshockreforged.content.status.StatusContent;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -42,30 +42,30 @@ public final class ElementalBladeItem extends SwordItem {
         @Override public float getSpeed() { return speed; }
         @Override public float getAttackDamageBonus() { return damage; }
         @Override public int getEnchantmentValue() { return enchantment; }
-        @Override public TagKey<Block> getIncorrectBlocksForDrops() { return this == SHOCK_STICK ? BlockTags.INCORRECT_FOR_IRON_TOOL : BlockTags.INCORRECT_FOR_DIAMOND_TOOL; }
+        @Override public int getLevel() { return this == SHOCK_STICK ? 2 : 3; }
         @Override public Ingredient getRepairIngredient() { return this == SHOCK_STICK ? Ingredient.EMPTY : Ingredient.of(MaterialContent.items().get("stratus_alloy").get()); }
     }
-    private static final TagKey<EntityType<?>> FERRO_WEAK = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "ferro_weak"));
-    private static final TagKey<EntityType<?>> CLORO_WEAK = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "cloro_weak"));
+    private static final TagKey<EntityType<?>> FERRO_WEAK = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, new ResourceLocation(ThermalShockReforged.MOD_ID, "ferro_weak"));
+    private static final TagKey<EntityType<?>> CLORO_WEAK = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, new ResourceLocation(ThermalShockReforged.MOD_ID, "cloro_weak"));
     private final Kind kind;
-    public ElementalBladeItem(Kind kind) { super(kind, properties(kind)); this.kind = kind; }
+    public ElementalBladeItem(Kind kind) { super(kind, 3, kind == Kind.SHOCK_STICK ? -2 : -2.6F, properties(kind)); this.kind = kind; }
     private static Properties properties(Kind kind) {
-        var properties = new Properties().attributes(SwordItem.createAttributes(kind, 3, kind == Kind.SHOCK_STICK ? -2 : -2.6F));
+        var properties = new Properties();
         return kind == Kind.KNIGHTS_EDGE ? properties.fireResistant() : properties;
     }
     @Override public boolean hurtEnemy(ItemStack stack, LivingEntity victim, LivingEntity attacker) {
         boolean result = super.hurtEnemy(stack, victim, attacker);
-        if (!(victim.level() instanceof ServerLevel server) || victim == attacker) return result;
+        if (!(victim.getLevel() instanceof ServerLevel server) || victim == attacker) return result;
         boolean shock = kind == Kind.SHOCK_STICK;
         if (victim.getType().is(shock ? FERRO_WEAK : CLORO_WEAK)) {
             var credit = attacker instanceof Player ? attacker : null;
-            victim.hurt(new DamageSource(server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ModDamageTypes.THERM_IFRAME_BYPASS), credit, credit), shock ? 7 : 9);
+            victim.hurt(com.hp.thermalshockreforged.content.ModDamageTypes.source(ModDamageTypes.THERM_IFRAME_BYPASS, credit, credit), shock ? 7 : 9);
             server.playSound(null, victim.blockPosition(), shock ? SoundEvents.ANVIL_PLACE : SoundEvents.GRASS_BREAK, SoundSource.NEUTRAL, .4F, shock ? 3 : 1);
             server.playSound(null, victim.blockPosition(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.NEUTRAL, .5F, 1);
             server.sendParticles(shock ? WeaponContent.HIT_FERRO.get() : WeaponContent.HIT_CLORO.get(), victim.getX(), victim.getY() + victim.getBbHeight() / 2, victim.getZ(), 1, 0, 0, 0, 0);
             com.hp.thermalshockreforged.combat.ElementalCombat.recoilDirectSource(attacker);
         }
-        if (shock || attacker.hasEffect(StatusContent.KNIGHTS_EDGE_CHARGE)) BladeImpactEntity.submit(server, victim, attacker, shock);
+        if (shock || attacker.hasEffect(StatusContent.KNIGHTS_EDGE_CHARGE.get())) BladeImpactEntity.submit(server, victim, attacker, shock);
         return result;
     }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -79,12 +79,12 @@ public final class ElementalBladeItem extends SwordItem {
             server.sendParticles(ParticleTypes.FIREWORK, player.getX(), player.getY(), player.getZ(), 10, 1, 1, 1, 0);
             int duration = switch (level.getDifficulty()) { case NORMAL -> 18; case HARD -> 12; default -> 25; };
             int amplifier = switch (level.getDifficulty()) { case NORMAL -> 8; case HARD -> 7; default -> 9; };
-            player.addEffect(new MobEffectInstance(StatusContent.PARRYING, duration, amplifier));
+            player.addEffect(new MobEffectInstance(StatusContent.PARRYING.get(), duration, amplifier));
             ThermalShockReforged.LOGGER.debug("Knight's Edge parry window opened: player={}, hand={}, duration={}", player.getUUID(), hand, duration);
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         String id = kind == Kind.SHOCK_STICK ? "shock_stick" : "knights_edge";
         for (int index = 0; index < (kind == Kind.SHOCK_STICK ? 3 : 2); index++) lines.add(Component.translatable("item." + ThermalShockReforged.MOD_ID + "." + id + ".description_" + index));

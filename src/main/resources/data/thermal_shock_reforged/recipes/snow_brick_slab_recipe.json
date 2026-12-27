@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:snow_bricks"
+    }
+  },
+  "result": {
+    "count": 6,
+    "item": "thermal_shock_reforged:snow_brick_slab"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aba",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "minecraft:stick"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:shiverglitter_planks"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:shiverglitter_plank_fence_gate"
+  }
+}

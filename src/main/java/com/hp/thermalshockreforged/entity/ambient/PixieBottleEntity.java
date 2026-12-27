@@ -15,15 +15,14 @@ import net.minecraft.world.phys.*;
 public final class PixieBottleEntity extends AbstractArrow implements ItemSupplier {
     private boolean released;
     public PixieBottleEntity(EntityType<? extends PixieBottleEntity> type, Level level) { super(type, level); }
-    public PixieBottleEntity(LivingEntity owner, Level level) { super(AmbientContent.PIXIE_BOTTLE.get(), owner, level, new ItemStack(AmbientContent.BOTTLED_PIXIE.get()), null); }
+    public PixieBottleEntity(LivingEntity owner, Level level) { super(AmbientContent.PIXIE_BOTTLE.get(), owner, level); }
     @Override
     public ItemStack getItem() { return new ItemStack(AmbientContent.BOTTLED_PIXIE.get()); }
     @Override
-    protected ItemStack getDefaultPickupItem() { return getItem(); }
+    protected ItemStack getPickupItem() { return getItem(); }
     @Override
-    protected void doPostHurtEffects(LivingEntity target) { super.doPostHurtEffects(target); target.setArrowCount(target.getArrowCount() - 1); }
-    @Override
-    protected void doKnockback(LivingEntity target, DamageSource source) { }
+    protected void doPostHurtEffects(LivingEntity target) { impactKnockback(target); super.doPostHurtEffects(target); target.setArrowCount(target.getArrowCount() - 1); }
+    private void impactKnockback(LivingEntity target) { }
     @Override
     protected void onHitEntity(EntityHitResult result) {
         if (released) return;
@@ -34,12 +33,12 @@ public final class PixieBottleEntity extends AbstractArrow implements ItemSuppli
     @Override
     protected void onHitBlock(BlockHitResult result) { super.onHitBlock(result); var pos = result.getBlockPos(); releasePixie(pos.getX(), pos.getY(), pos.getZ()); }
     private void releasePixie(double x, double y, double z) {
-        if (released || !(level() instanceof ServerLevel server)) return;
+        if (released || !(getLevel() instanceof ServerLevel server)) return;
         released = true;
         pickup = Pickup.DISALLOWED;
-        var pixie = AmbientContent.PIXIE.get().spawn(server, BlockPos.containing(x + 0.5, y + 1, z + 0.5), MobSpawnType.MOB_SUMMONED);
+        var pixie = AmbientContent.PIXIE.get().spawn(server, null, null, null, new BlockPos(x + 0.5, y + 1, z + 0.5), MobSpawnType.MOB_SUMMONED, false, false);
         if (pixie != null) pixie.setDeltaMovement(Vec3.ZERO);
-        server.playSound(null, BlockPos.containing(x, y, z), SoundEvents.SPLASH_POTION_BREAK, SoundSource.NEUTRAL, 1, 1);
+        server.playSound(null, new BlockPos(x, y, z), SoundEvents.SPLASH_POTION_BREAK, SoundSource.NEUTRAL, 1, 1);
         discard();
     }
     @Override
@@ -62,13 +61,13 @@ public final class PixieBottleEntity extends AbstractArrow implements ItemSuppli
         return bottle;
     }
     public static PixieBottleEntity shoot(LivingEntity owner, LivingEntity target) {
-        var bottle = new PixieBottleEntity(owner, owner.level());
+        var bottle = new PixieBottleEntity(owner, owner.getLevel());
         double dx = target.getX() - owner.getX(), dz = target.getZ() - owner.getZ();
         double dy = target.getY() + target.getEyeHeight() - 1.1;
         bottle.shoot(dx, dy - bottle.getY() + Math.hypot(dx, dz) * 0.2, dz, 1.4F, 12);
         bottle.setSilent(true); bottle.setCritArrow(false); bottle.setBaseDamage(owner.getAttributeValue(Attributes.ATTACK_DAMAGE));
-        owner.level().addFreshEntity(bottle);
-        owner.level().playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.SPLASH_POTION_THROW, SoundSource.PLAYERS, 1, 1 / (owner.getRandom().nextFloat() * 0.5F + 1));
+        owner.getLevel().addFreshEntity(bottle);
+        owner.getLevel().playSound(null, owner.getX(), owner.getY(), owner.getZ(), SoundEvents.SPLASH_POTION_THROW, SoundSource.PLAYERS, 1, 1 / (owner.getRandom().nextFloat() * 0.5F + 1));
         return bottle;
     }
 }

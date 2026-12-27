@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ab",
+    "ba"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:marine_seaglass_pearl"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:violet_seaglass_pearl"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:seaglass_block"
+  }
+}

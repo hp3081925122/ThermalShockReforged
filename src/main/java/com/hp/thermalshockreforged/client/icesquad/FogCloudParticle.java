@@ -7,7 +7,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 
 final class FogCloudParticle extends TextureSheetParticle {
-    private static final ResourceLocation EFFECT = ResourceLocation.fromNamespaceAndPath("thermal_shock_reforged", "fogcloud");
+    private static final ResourceLocation EFFECT = new ResourceLocation("thermal_shock_reforged", "fogcloud");
     private FogCloudParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites) {
         super(level, x, y, z); setSize(0.2F, 0.2F); lifetime = 7; gravity = 0; hasPhysics = false;
         xd = dx; yd = dy; zd = dz; pickSprite(sprites);

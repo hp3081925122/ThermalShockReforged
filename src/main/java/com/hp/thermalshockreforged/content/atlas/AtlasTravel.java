@@ -18,10 +18,10 @@ final class AtlasTravel {
     static boolean travel(ServerPlayer player, BlockPos origin, int button) {
         ResourceKey<Level> destination = switch (button) { case 0 -> LoqendiaContent.DIMENSION; case 1 -> Level.OVERWORLD; case 2 -> AtlasContent.PALACE; default -> null; };
         if (destination == null) return false;
-        ResourceKey<Level> source = player.level().dimension();
+        ResourceKey<Level> source = player.getLevel().dimension();
         if ((!source.equals(Level.OVERWORLD) && !source.equals(LoqendiaContent.DIMENSION) && !source.equals(AtlasContent.PALACE)) || source.equals(destination)) {
             player.closeContainer();
-            player.level().playSound(null, origin, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.NEUTRAL, 1, 1);
+            player.getLevel().playSound(null, origin, SoundEvents.NOTE_BLOCK_BASS, SoundSource.NEUTRAL, 1, 1);
             player.displayClientMessage(Component.translatable("message.thermal_shock_reforged.atlas.already_here"), true);
             return true;
         }
@@ -32,7 +32,7 @@ final class AtlasTravel {
             return false;
         }
         var point = AtlasCoordinates.get(player, destination);
-        if (destination.equals(AtlasContent.PALACE) && !target.getBlockState(BlockPos.containing(point)).is(GeoDecorContent.block(GeoDecorKind.ATLAS))) {
+        if (destination.equals(AtlasContent.PALACE) && !target.getBlockState(new BlockPos(point)).is(GeoDecorContent.block(GeoDecorKind.ATLAS))) {
             boolean returnReady = target.getBlockState(PalaceGeneration.RETURN_ATLAS).is(GeoDecorContent.block(GeoDecorKind.ATLAS));
             if (!returnReady) returnReady = PalaceGeneration.ensureGenerated(target) && target.getBlockState(PalaceGeneration.RETURN_ATLAS).is(GeoDecorContent.block(GeoDecorKind.ATLAS));
             if (!returnReady) {
@@ -44,7 +44,7 @@ final class AtlasTravel {
         }
         player.closeContainer();
         player.teleportTo(target, point.x, point.y, point.z, player.getYRot(), player.getXRot());
-        if (player.serverLevel() != target) {
+        if (player.getLevel() != target) {
             ThermalShockReforged.LOGGER.debug("Atlas travel was cancelled: player={}, source={}, destination={}", player.getUUID(), source.location(), destination.location());
             return false;
         }

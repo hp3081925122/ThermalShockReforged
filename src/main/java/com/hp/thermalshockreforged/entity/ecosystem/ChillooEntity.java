@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.ecosystem;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
@@ -13,26 +21,22 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class ChillooEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(ChillooEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
 
     public ChillooEntity(EntityType<? extends ChillooEntity> type, Level level) {
         super(type, level);
         xpReward = 6;
     }
 
-    public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.MAX_HEALTH, 20).add(Attributes.ARMOR, 2).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6).add(Attributes.ATTACK_KNOCKBACK, 0.6); }
+    public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.MAX_HEALTH, 20).add(Attributes.ARMOR, 2).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F).add(Attributes.ATTACK_KNOCKBACK, 0.6); }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TEXTURE, "chilloo");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(TEXTURE, "chilloo");
     }
 
     public String texture() { return entityData.get(TEXTURE); }
@@ -49,10 +53,7 @@ public final class ChillooEntity extends PathfinderMob implements GeoEntity {
         goalSelector.addGoal(4, new TemptGoal(this, 1, net.minecraft.world.item.crafting.Ingredient.of(com.hp.thermalshockreforged.content.terrain.TerrainContent.DULL_LEAVES.get()), false));
     }
 
-    @Override
-    protected net.minecraft.world.phys.Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float partialTick) {
-        return new net.minecraft.world.phys.Vec3(0, dimensions.height() * .75 + .4, 0);
-    }
+    @Override public double getPassengersRidingOffset() { return getBbHeight() * .75 + .4; }
 
     @Override
     public void aiStep() {
@@ -73,15 +74,15 @@ public final class ChillooEntity extends PathfinderMob implements GeoEntity {
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP)
-                .triggerableAnim("idle", RawAnimation.begin().thenPlay("idle"))
-                .triggerableAnim("walk", RawAnimation.begin().thenPlay("walk"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
-                ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"))));
-        controllers.add(procedure);
+    public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP)
+                .triggerableAnim("idle", new AnimationBuilder().playOnce("idle"))
+                .triggerableAnim("walk", new AnimationBuilder().playOnce("walk"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
+                ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"))));
+        controllers.addAnimationController(procedure);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 }

@@ -1,4 +1,13 @@
 package com.hp.thermalshockreforged.entity.cavebloomer;
+import com.hp.thermalshockreforged.backport.AttackGoal;
+
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.status.aura.AuraContent;
@@ -7,7 +16,7 @@ import com.hp.thermalshockreforged.world.timing.ServerEndTickTask;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
 import com.hp.thermalshockreforged.world.WorldProgressData;
 import java.util.*;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
@@ -26,14 +35,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class AngryCavebloomerEntity extends Monster implements GeoEntity, ServerEndTickTask {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(AngryCavebloomerEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
     private final CavebloomerAttacks attacks = new CavebloomerAttacks(this);
     private final BossDeathSequence deathSequence = new BossDeathSequence();
     private final ServerBossEvent bossBar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.NOTCHED_6);
@@ -46,10 +51,10 @@ public final class AngryCavebloomerEntity extends Monster implements GeoEntity, 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 325).add(Attributes.ARMOR, 10).add(Attributes.ATTACK_DAMAGE, 7)
                 .add(Attributes.MOVEMENT_SPEED, 0.2).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 0.2)
-                .add(Attributes.ATTACK_KNOCKBACK, 0.6).add(Attributes.STEP_HEIGHT, 0.6);
+                .add(Attributes.ATTACK_KNOCKBACK, 0.6).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F);
     }
     void applyConfiguredAttributes() {
-        if (!(level() instanceof ServerLevel) || attributesApplied || !CavebloomerConfig.SPEC.isLoaded()) return;
+        if (!(getLevel() instanceof ServerLevel) || attributesApplied || !CavebloomerConfig.SPEC.isLoaded()) return;
         float health = getHealth();
         boolean wasFull = health >= getMaxHealth() - 1.0E-3F;
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(CavebloomerConfig.HEALTH.get()); getAttribute(Attributes.ARMOR).setBaseValue(CavebloomerConfig.ARMOR.get());
@@ -58,7 +63,7 @@ public final class AngryCavebloomerEntity extends Monster implements GeoEntity, 
         setHealth(!loadedFromSave || wasFull ? getMaxHealth() : Math.min(health, getMaxHealth()));
         attributesApplied = true;
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "angry_cavebloomer"); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(TEXTURE, "angry_cavebloomer"); }
     public String texture() { return entityData.get(TEXTURE); }
     public void setTexture(String texture) { entityData.set(TEXTURE, texture); }
     public void setAnimation(String animation) {
@@ -66,7 +71,7 @@ public final class AngryCavebloomerEntity extends Monster implements GeoEntity, 
     }
     @Override protected void registerGoals() {
         super.registerGoals(); targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, false, false));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 2, false) {
+        goalSelector.addGoal(2, new AttackGoal(this, 2, false) {
             @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && distanceToSqr(target) <= 36; }
         });
         goalSelector.addGoal(3, new RandomStrollGoal(this, 1)); targetSelector.addGoal(4, new HurtByTargetGoal(this));
@@ -75,34 +80,34 @@ public final class AngryCavebloomerEntity extends Monster implements GeoEntity, 
     @Override public boolean doHurtTarget(Entity target) { attacks.begin(target); return false; }
     void beginAttack(Entity target) { attacks.begin(target); }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    public void sound(SoundEvent sound, float volume, float pitch) { level().playSound(null, blockPosition(), sound, SoundSource.HOSTILE, volume, pitch); }
+    @Override public boolean canChangeDimensions() { return false; }
+    public void sound(SoundEvent sound, float volume, float pitch) { getLevel().playSound(null, blockPosition(), sound, SoundSource.HOSTILE, volume, pitch); }
     public void sound(String name, float volume, float pitch) { sound(soundEvent(name), volume, pitch); }
-    private SoundEvent soundEvent(String name) { return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, name)); }
+    private SoundEvent soundEvent(String name) { return Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, name)); }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return soundEvent("cavebloomer_hurt"); }
     @Override protected SoundEvent getDeathSound() { return soundEvent("cavebloomer_death"); }
     @Override public boolean hurt(DamageSource source, float amount) {
         if (source.getEntity() != null && source.getDirectEntity() instanceof CavebloomerBombEntity bomb) {
-            if (!level().isClientSide) bomb.discard(); return false;
+            if (!getLevel().isClientSide) bomb.discard(); return false;
         }
-        return !source.is(DamageTypes.FALL) && super.hurt(source, amount);
+        return !"fall".equals(source.getMsgId()) && super.hurt(source, amount);
     }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             attacks.tick(server);
             if (attacks.pending() || deathSequence.pending()) ServerEndTickTasks.schedule(server, getUUID());
-            bossBar.setProgress(Math.clamp(getHealth() / getMaxHealth(), 0, 1));
+            bossBar.setProgress(net.minecraft.util.Mth.clamp(getHealth() / getMaxHealth(), 0, 1));
         }
     }
     @Override public void baseTick() {
         super.baseTick();
-        if (!level().isClientSide && isAlive() && getHealth() < getMaxHealth() * CavebloomerConfig.AURA_HEALTH_FRACTION.get()) addEffect(new MobEffectInstance(AuraContent.DAMAGING_AURA, 20, 2));
+        if (!getLevel().isClientSide && isAlive() && getHealth() < getMaxHealth() * CavebloomerConfig.AURA_HEALTH_FRACTION.get()) addEffect(new MobEffectInstance(AuraContent.DAMAGING_AURA.get(), 20, 2));
     }
-    @Override public void onAddedToLevel() {
-        super.onAddedToLevel();
+    @Override public void onAddedToWorld() {
+        super.onAddedToWorld();
         applyConfiguredAttributes();
-        if ((attacks.pending() || deathSequence.pending()) && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+        if ((attacks.pending() || deathSequence.pending()) && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
     @Override public void endTick(ServerLevel server) {
         if (isRemoved()) return;
@@ -112,13 +117,13 @@ public final class AngryCavebloomerEntity extends Monster implements GeoEntity, 
     }
     @Override public void die(DamageSource source) {
         super.die(source);
-        if (!dead || deathCommitted || !(level() instanceof ServerLevel server)) return;
+        if (!dead || deathCommitted || !(getLevel() instanceof ServerLevel server)) return;
         deathCommitted = true; attacks.cancel(server); deathSequence.start(server, position(), getEyeHeight());
         ServerEndTickTasks.schedule(server, getUUID());
         server.playSound(null, blockPosition(), soundEvent("cavebloomer_death"), SoundSource.NEUTRAL, 1, 1);
         var center = position(); var players = server.getEntitiesOfClass(ServerPlayer.class, new AABB(center, center).inflate(24), player -> true);
         players.sort(Comparator.comparingDouble(player -> player.distanceToSqr(center)));
-        var advancement = server.getServer().getAdvancements().get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "cavebloomer_kill"));
+        var advancement = server.getServer().getAdvancements().getAdvancement(new ResourceLocation(ThermalShockReforged.MOD_ID, "cavebloomer_kill"));
         if (advancement == null) ThermalShockReforged.LOGGER.warn("Cavebloomer advancement chain is not available: cavebloomer_kill");
         else for (var player : players) {
             var progress = player.getAdvancements().getOrStartProgress(advancement);
@@ -131,17 +136,17 @@ public final class AngryCavebloomerEntity extends Monster implements GeoEntity, 
             progressData.advanceCrux(1);
         }
     }
-    @Override protected void dropExperience(Entity attacker) { experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
+    @Override protected void dropExperience() { var attacker = getKillCredit(); experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
     @Override protected void tickDeath() {
         if (++deathTime >= 60 && !isRemoved()) {
             remove(RemovalReason.KILLED);
-            if (experiencePending && level() instanceof ServerLevel server) {
-                experiencePending = false; super.dropExperience(experienceAttacker == null ? null : server.getEntity(experienceAttacker));
+            if (experiencePending && getLevel() instanceof ServerLevel server) {
+                experiencePending = false; super.dropExperience();
             }
         }
     }
     @Override public void remove(RemovalReason reason) {
-        if (reason.shouldDestroy() && level() instanceof ServerLevel server && attacks != null) attacks.cancel(server);
+        if (reason.shouldDestroy() && getLevel() instanceof ServerLevel server && attacks != null) attacks.cancel(server);
         super.remove(reason);
     }
     @Override public void startSeenByPlayer(ServerPlayer player) { super.startSeenByPlayer(player); bossBar.addPlayer(player); }
@@ -157,13 +162,13 @@ public final class AngryCavebloomerEntity extends Monster implements GeoEntity, 
         attacks.load(tag); deathSequence.load(tag); deathCommitted = tag.getBoolean("CavebloomerDeathCommitted"); experiencePending = tag.getBoolean("CavebloomerExperiencePending");
         experienceAttacker = tag.hasUUID("CavebloomerExperienceAttacker") ? tag.getUUID("CavebloomerExperienceAttacker") : null; bossBar.setName(getDisplayName());
     }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP);
-        for (String clip : new String[]{"0", "1", "2", "Idle", "walk", "prime", "prime2", "prime3", "prime4"}) procedure.triggerableAnim(clip, RawAnimation.begin().thenPlay(clip));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> {
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP);
+        for (String clip : new String[]{"0", "1", "2", "Idle", "walk", "prime", "prime2", "prime3", "prime4"}) procedure.triggerableAnim(clip, new AnimationBuilder().playOnce(clip));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> {
             if (procedure.isPlayingTriggeredAnimation()) return PlayState.STOP;
-            return state.setAndContinue(RawAnimation.begin().thenLoop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "Idle"));
-        })); controllers.add(procedure);
+            return ClipController.play(state, new AnimationBuilder().loop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "Idle"));
+        })); controllers.addAnimationController(procedure);
     }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
 }

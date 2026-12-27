@@ -1,10 +1,13 @@
 package com.hp.thermalshockreforged.entity.sootle;
+import com.hp.thermalshockreforged.backport.AttackGoal;
+
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 
 import com.hp.thermalshockreforged.content.ModDamageTypes;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTask;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.*;
@@ -16,7 +19,6 @@ import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animation.AnimationState;
 
 public final class SootleEntity extends AbstractSootleEntity implements ServerEndTickTask {
     private int cooldown;
@@ -31,7 +33,7 @@ public final class SootleEntity extends AbstractSootleEntity implements ServerEn
     @Override
     protected void registerGoals() {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, false, false));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, false) { @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); } });
+        goalSelector.addGoal(2, new AttackGoal(this, 1.2, false) { @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); } });
         goalSelector.addGoal(3, new RandomStrollGoal(this, 1));
         targetSelector.addGoal(4, new HurtByTargetGoal(this));
         goalSelector.addGoal(5, new RandomLookAroundGoal(this));
@@ -42,39 +44,39 @@ public final class SootleEntity extends AbstractSootleEntity implements ServerEn
     @Override
     public boolean doHurtTarget(Entity target) { if (target instanceof LivingEntity living) beginAttack(living); return false; }
     public void beginAttack(LivingEntity target) {
-        if (level().isClientSide || !isAlive() || cooldown > 0 || skillAge >= 0 || !target.isAlive() || target.level() != level()) return;
+        if (getLevel().isClientSide || !isAlive() || cooldown > 0 || skillAge >= 0 || !target.isAlive() || target.getLevel() != getLevel()) return;
         singleAttack = random.nextDouble() < 0.3;
         cooldown = singleAttack ? 30 : 40;
         actionLock = 18;
         skillAge = 0;
         skillTarget = target.getUUID();
-        skillDimension = level().dimension().location().toString();
+        skillDimension = getLevel().dimension().location().toString();
         origin = target.position();
         getNavigation().stop();
         setAnimation(singleAttack ? "attack" : "attack2");
         soundAtOrigin(SoundEvents.WOODEN_BUTTON_CLICK_ON, 1);
-        if (level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+        if (getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
     private LivingEntity skillTarget() {
-        if (!(level() instanceof ServerLevel server) || skillTarget == null || !skillDimension.equals(level().dimension().location().toString())) return null;
+        if (!(getLevel() instanceof ServerLevel server) || skillTarget == null || !skillDimension.equals(getLevel().dimension().location().toString())) return null;
         var found = server.getEntity(skillTarget);
-        return found instanceof LivingEntity living && living.isAlive() && living.level() == level() ? living : null;
+        return found instanceof LivingEntity living && living.isAlive() && living.getLevel() == getLevel() ? living : null;
     }
     private void cancelAttack() { skillAge = -1; skillTarget = null; actionLock = 0; resumeAnimation = false; }
     @Override
-    public void onAddedToLevel() {
-        super.onAddedToLevel();
-        if (skillAge >= 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+    public void onAddedToWorld() {
+        super.onAddedToWorld();
+        if (skillAge >= 0 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
     @Override
     public void tick() {
-        if (!level().isClientSide && (skillAge >= 0 || actionLock > 0) && !skillDimension.equals(level().dimension().location().toString())) cancelAttack();
-        if (!level().isClientSide) { if (cooldown > 0) cooldown--; if (actionLock > 0) actionLock--; }
+        if (!getLevel().isClientSide && (skillAge >= 0 || actionLock > 0) && !skillDimension.equals(getLevel().dimension().location().toString())) cancelAttack();
+        if (!getLevel().isClientSide) { if (cooldown > 0) cooldown--; if (actionLock > 0) actionLock--; }
         super.tick();
-        if (level().isClientSide) return;
+        if (getLevel().isClientSide) return;
         if (!isAlive()) { cancelAttack(); return; }
         if (actionLock > 0) getNavigation().stop();
-        if (skillAge >= 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+        if (skillAge >= 0 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
     @Override
     public void endTick(ServerLevel level) {
@@ -93,16 +95,16 @@ public final class SootleEntity extends AbstractSootleEntity implements ServerEn
         com.hp.thermalshockreforged.ThermalShockReforged.LOGGER.debug("Sootle strike at server end tick: entity={}, age={}, single={}, pitch={}, origin={}", getUUID(), skillAge, single, pitch, origin);
         soundAtOrigin(SoundEvents.PLAYER_ATTACK_SWEEP, pitch);
         if (distanceTo(target) > (single ? 2 : 3)) return;
-        var type = single ? DamageTypes.GENERIC : ModDamageTypes.THERM_IFRAME_BYPASS;
-        var source = new DamageSource(level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type));
+        var type = single ? "generic" : ModDamageTypes.THERM_IFRAME_BYPASS;
+        var source = com.hp.thermalshockreforged.content.ModDamageTypes.source(type);
         float damage = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * (single ? 4.0 / 3.0 : 1) - target.getArmorValue() * 0.4);
         target.hurt(source, Math.max(0, damage));
     }
-    private void soundAtOrigin(SoundEvent sound, float pitch) { level().playSound(null, BlockPos.containing(origin), sound, SoundSource.NEUTRAL, 1, pitch); }
+    private void soundAtOrigin(SoundEvent sound, float pitch) { getLevel().playSound(null, new BlockPos(origin), sound, SoundSource.NEUTRAL, 1, pitch); }
     @Override
     protected boolean isImmobile() { return actionLock > 0 || super.isImmobile(); }
     @Override
-    protected String movement(AnimationState<?> state) {
+    protected String movement(AnimationEvent<?> state) {
         if (!isAggressive() && (state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F)) return "walk";
         if (isShiftKeyDown()) return "dig";
         return isAggressive() && state.isMoving() ? "run" : "idle";

@@ -1,33 +1,29 @@
 package com.hp.thermalshockreforged.content.centrifuge;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.registries.*;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.registries.*;
 
 public final class CentrifugeContent {
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ThermalShockReforged.MOD_ID);
-    public static final DeferredBlock<CentrifugeBlock> BLOCK = BLOCKS.register("centrifuge", CentrifugeBlock::new);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CentrifugeBlockEntity>> ENTITY = ENTITIES.register("centrifuge", () -> BlockEntityType.Builder.of(CentrifugeBlockEntity::new, BLOCK.get()).build(null));
-    public static final DeferredHolder<MenuType<?>, MenuType<CentrifugeMenu>> MENU = MENUS.register("centrifuge_page", () -> IMenuTypeExtension.create(CentrifugeMenu::new));
-    static { ITEMS.registerSimpleBlockItem(BLOCK); }
+    private static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.BLOCKS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registry.BLOCK_ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registry.MENU_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<CentrifugeBlock> BLOCK = BLOCKS.register("centrifuge", CentrifugeBlock::new);
+    public static final RegistryObject<BlockEntityType<CentrifugeBlockEntity>> ENTITY = ENTITIES.register("centrifuge", () -> BlockEntityType.Builder.of(CentrifugeBlockEntity::new, BLOCK.get()).build(null));
+    public static final RegistryObject<MenuType<CentrifugeMenu>> MENU = MENUS.register("centrifuge_page", () -> IForgeMenuType.create(CentrifugeMenu::new));
+    static { ITEMS.register(BLOCK.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(BLOCK.get(), new net.minecraft.world.item.Item.Properties())); }
     private CentrifugeContent() { }
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
-        bus.addListener(CentrifugeContent::capabilities);
+
     }
-    private static void capabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENTITY.get(), (entity, side) -> entity.itemHandler(side));
-    }
+
 }

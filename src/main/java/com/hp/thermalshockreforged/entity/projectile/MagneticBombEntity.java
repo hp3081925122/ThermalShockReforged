@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.projectile;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTask;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
@@ -10,7 +18,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -23,18 +31,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class MagneticBombEntity extends PathfinderMob implements GeoEntity, ServerEndTickTask {
     private static final EntityDataAccessor<Boolean> DETONATING = SynchedEntityData.defineId(MagneticBombEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(MagneticBombEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory cache = GeckoLibUtil.createFactory(this);
     private int fuse = 40;
     private int detonatingTicks;
     public MagneticBombEntity(EntityType<? extends MagneticBombEntity> type, Level level) { super(type, level); xpReward = 0; setNoGravity(true); }
@@ -43,29 +44,29 @@ public final class MagneticBombEntity extends PathfinderMob implements GeoEntity
     public String texture() { return entityData.get(TEXTURE); }
     public static AttributeSupplier.Builder attributes(boolean epsilon) {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, .3).add(Attributes.MAX_HEALTH, 1)
-                .add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, epsilon ? 0 : 10).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.STEP_HEIGHT, 0);
+                .add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, epsilon ? 0 : 10).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0) - 0.6F);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder); builder.define(DETONATING, false); builder.define(TEXTURE, "magnetic_bomb_base");
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData(); entityData.define(DETONATING, false); entityData.define(TEXTURE, "magnetic_bomb_base");
     }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data) {
-        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data);
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data, net.minecraft.nbt.CompoundTag spawnTag) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, spawnTag);
         setNoGravity(true); fuse = 40;
         if (level instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
         return result;
     }
-    @Override public void onAddedToLevel() {
-        super.onAddedToLevel();
+    @Override public void onAddedToWorld() {
+        super.onAddedToWorld();
         setNoGravity(true);
-        if (!detonating() && fuse > 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+        if (!detonating() && fuse > 0 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
     @Override public void baseTick() {
         super.baseTick();
-        if (!epsilon() && level().isClientSide) level().addParticle(ProjectileContent.GREEN_PARTICLE.get(), getX(), getY(), getZ(), 0, 0, 0);
+        if (!epsilon() && getLevel().isClientSide) getLevel().addParticle(ProjectileContent.GREEN_PARTICLE.get(), getX(), getY(), getZ(), 0, 0, 0);
     }
     @Override public void tick() {
         super.tick();
-        if (!isRemoved() && level() instanceof ServerLevel server) {
+        if (!isRemoved() && getLevel() instanceof ServerLevel server) {
             if (detonating()) {
                 if (++detonatingTicks > 25) discard();
             } else if (fuse > 0) ServerEndTickTasks.schedule(server, getUUID());
@@ -83,27 +84,27 @@ public final class MagneticBombEntity extends PathfinderMob implements GeoEntity
         ThermalShockReforged.LOGGER.debug("Magnetic detonation committed once for {} (epsilon={})", getUUID(), epsilon());
     }
     @Override public boolean hurt(DamageSource source, float amount) {
-        if (source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.FALL) || source.is(DamageTypes.CACTUS)
-                || source.is(DamageTypes.DROWN) || source.is(DamageTypes.LIGHTNING_BOLT) || source.is(DamageTypes.FALLING_ANVIL)
-                || source.is(DamageTypes.DRAGON_BREATH) || source.is(DamageTypes.WITHER) || source.is(DamageTypes.WITHER_SKULL)
+        if ("inFire".equals(source.getMsgId()) || "fall".equals(source.getMsgId()) || "cactus".equals(source.getMsgId())
+                || "drown".equals(source.getMsgId()) || "lightningBolt".equals(source.getMsgId()) || "anvil".equals(source.getMsgId())
+                || "dragonBreath".equals(source.getMsgId()) || "wither".equals(source.getMsgId()) || "witherSkull".equals(source.getMsgId())
                 || source.getDirectEntity() instanceof ThrownPotion || source.getDirectEntity() instanceof AreaEffectCloud) return false;
         return super.hurt(source, amount);
     }
-    @Override public void die(DamageSource source) { super.die(source); if (level() instanceof ServerLevel server) prime(server); }
-    @Override protected void tickDeath() { if (++deathTime == 10) { remove(Entity.RemovalReason.KILLED); dropExperience(getLastDamageSource() == null ? null : getLastDamageSource().getEntity()); } }
+    @Override public void die(DamageSource source) { super.die(source); if (getLevel() instanceof ServerLevel server) prime(server); }
+    @Override protected void tickDeath() { if (++deathTime == 10) { remove(Entity.RemovalReason.KILLED); dropExperience(); } }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag); tag.putInt("MagneticFuse", fuse); tag.putBoolean("MagneticDetonating", detonating()); tag.putInt("MagneticDetonatingTicks", detonatingTicks); tag.putString("Texture", texture());
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag); fuse = tag.contains("MagneticFuse") ? Math.clamp(tag.getInt("MagneticFuse"), 0, 40) : 40;
+        super.readAdditionalSaveData(tag); fuse = tag.contains("MagneticFuse") ? net.minecraft.util.Mth.clamp(tag.getInt("MagneticFuse"), 0, 40) : 40;
         entityData.set(DETONATING, tag.getBoolean("MagneticDetonating"));
-        detonatingTicks = Math.clamp(tag.getInt("MagneticDetonatingTicks"), 0, 25);
+        detonatingTicks = net.minecraft.util.Mth.clamp(tag.getInt("MagneticDetonatingTicks"), 0, 25);
         setNoGravity(true);
         if (tag.contains("Texture") && tag.getString("Texture").matches("[a-z0-9_]+")) entityData.set(TEXTURE, tag.getString("Texture"));
     }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> detonating() ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop("0"))));
-        controllers.add(new AnimationController<>(this, "procedure", 4, state -> detonating() ? state.setAndContinue(RawAnimation.begin().thenPlay("1")) : PlayState.STOP));
+    @Override public void registerControllers(AnimationData controllers) {
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> detonating() ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop("0"))));
+        controllers.addAnimationController(new ClipController<>(this, "procedure", 4, state -> detonating() ? ClipController.play(state, new AnimationBuilder().playOnce("1")) : PlayState.STOP));
     }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+    @Override public AnimationFactory getFactory() { return cache; }
 }

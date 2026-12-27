@@ -10,6 +10,10 @@ import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
 public final class SnobolBlastEntity extends Entity {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private UUID owner;
     private boolean detached;
     private final List<Blast> pending = new ArrayList<>();
@@ -26,16 +30,16 @@ public final class SnobolBlastEntity extends Entity {
     }
 
     void enqueue(Vec3 position, double damage) {
-        if (pending.isEmpty() && !detached) pending.add(new Blast(position, Math.max(0, damage), 20, level().getGameTime()));
+        if (pending.isEmpty() && !detached) pending.add(new Blast(position, Math.max(0, damage), 20, getLevel().getGameTime()));
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) { }
+    protected void defineSynchedData() { }
 
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel server)) return;
+        if (!(getLevel() instanceof ServerLevel server)) return;
         Entity caster = owner == null ? null : server.getEntity(owner);
         if (!detached && (!(caster instanceof ExplosiveSnobolEntity living) || !living.isAlive())) {
             discard();
@@ -53,17 +57,17 @@ public final class SnobolBlastEntity extends Entity {
     }
 
     static void detonate(ServerLevel server, Vec3 position, double damage) {
-        var calculator = new ExplosionDamageCalculator() {
+        var calculator = new com.hp.thermalshockreforged.backport.Blast() {
             @Override
-            public float getEntityDamageAmount(Explosion explosion, Entity target) {
-                return (float) (super.getEntityDamageAmount(explosion, target) * damage);
+            public float getEntityDamageAmount(float originalDamage, Entity target) {
+                return (float) (originalDamage * damage);
             }
             @Override
             public float getKnockbackMultiplier(Entity target) {
                 return target instanceof LivingEntity living ? (float) (0.6 * (1 - living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE))) : 0.6F;
             }
         };
-        server.explode(null, null, calculator, position.x, position.y, position.z, 4, false, Level.ExplosionInteraction.MOB);
+        server.explode(null, null, calculator, position.x, position.y, position.z, 4, false, com.hp.thermalshockreforged.backport.Blast.interaction(server));
     }
 
     @Override

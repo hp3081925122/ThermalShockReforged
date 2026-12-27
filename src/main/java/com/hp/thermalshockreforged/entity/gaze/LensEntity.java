@@ -1,4 +1,5 @@
 package com.hp.thermalshockreforged.entity.gaze;
+import com.hp.thermalshockreforged.backport.AttackGoal;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.entity.base.AnimatedMonsterEntity;
@@ -6,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.*;
@@ -32,7 +33,7 @@ public final class LensEntity extends AnimatedMonsterEntity {
     static void clearGazeCache() { LAST_GAZE_TICK.clear(); }
     @Override protected void registerGoals() {
         super.registerGoals();
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, false) {
+        goalSelector.addGoal(1, new AttackGoal(this, 1.2, false) {
             @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); }
         });
         targetSelector.addGoal(2, new HurtByTargetGoal(this));
@@ -42,7 +43,7 @@ public final class LensEntity extends AnimatedMonsterEntity {
     @Override protected PathNavigation createNavigation(Level level) { return new FlyingPathNavigation(this, level); }
     @Override public void setNoGravity(boolean ignored) { super.setNoGravity(true); }
     @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
-    @Override public boolean hurt(DamageSource source, float amount) { return !source.is(DamageTypes.DROWN) && super.hurt(source, amount); }
+    @Override public boolean hurt(DamageSource source, float amount) { return !"drown".equals(source.getMsgId()) && super.hurt(source, amount); }
     @Override protected void tickEffects() {
         if (!com.hp.thermalshockreforged.content.remainingcombat.CryoCooldownVisual.tickClientEffects(
                 this, false, (effect, refresh) -> onEffectUpdated(effect, refresh, null))) super.tickEffects();
@@ -52,7 +53,7 @@ public final class LensEntity extends AnimatedMonsterEntity {
     @Override protected List<String> procedureAnimations() { return List.of("open", "idle"); }
     @Override public void baseTick() {
         super.baseTick();
-        if (!(level() instanceof ServerLevel server)) return;
+        if (!(getLevel() instanceof ServerLevel server)) return;
         boolean active = isAlive() && server.getNearestPlayer(this, 8) != null;
         setShiftKeyDown(active);
         if (!active) return;
@@ -73,10 +74,10 @@ public final class LensEntity extends AnimatedMonsterEntity {
         }
         server.sendParticles(random.nextBoolean() ? GazeContent.LENS_VISAGE_1.get() : GazeContent.LENS_VISAGE_2.get(), getX(), getY() + 2, getZ(), 1, .0001, .0001, .0001, 0);
     }
-    @Override protected SoundEvent getAmbientSound() { return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "lensambient")); }
+    @Override protected SoundEvent getAmbientSound() { return Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "lensambient")); }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.GENERIC_HURT; }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.GENERIC_DEATH; }
     public static AttributeSupplier.Builder createAttributes() {
-        return createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.MAX_HEALTH, 35).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, 1.5).add(Attributes.FLYING_SPEED, 0).add(Attributes.STEP_HEIGHT, 1);
+        return createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.MAX_HEALTH, 35).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, 1.5).add(Attributes.FLYING_SPEED, 0).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (1) - 0.6F);
     }
 }

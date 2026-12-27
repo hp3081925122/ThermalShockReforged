@@ -1,7 +1,7 @@
 package com.hp.thermalshockreforged.entity.fauna;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.monster.Monster;
@@ -9,56 +9,56 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
-import net.neoforged.neoforge.registries.*;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraftforge.registries.*;
 import com.hp.thermalshockreforged.entity.fauna.block.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public final class FaunaEntities {
-    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    public static final DeferredBlock<CauldronOfTrilobiteBlock> CAULDRON = BLOCKS.register("cauldron_of_trilobite", CauldronOfTrilobiteBlock::new);
-    public static final DeferredItem<CauldronOfTrilobiteItem> CAULDRON_ITEM = ITEMS.register("cauldron_of_trilobite", () -> new CauldronOfTrilobiteItem(CAULDRON.get(), new Item.Properties()));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CauldronOfTrilobiteBlockEntity>> CAULDRON_ENTITY = BLOCK_ENTITIES.register("cauldron_of_trilobite", () -> BlockEntityType.Builder.of(CauldronOfTrilobiteBlockEntity::new, CAULDRON.get()).build(null));
-    public static final DeferredHolder<EntityType<?>, EntityType<BonerahnaEntity>> BONERAHNA = TYPES.register("bonerahna", () -> EntityType.Builder.of(BonerahnaEntity::new, MobCategory.WATER_AMBIENT).sized(0.400F, 0.400F).clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:bonerahna"));
-    public static final DeferredHolder<EntityType<?>, EntityType<ChromefishEntity>> CHROMEFISH = TYPES.register("chromefish", () -> EntityType.Builder.of(ChromefishEntity::new, MobCategory.WATER_AMBIENT).sized(0.300F, 0.300F).clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:chromefish"));
-    public static final DeferredHolder<EntityType<?>, EntityType<TorpedoEntity>> TORPEDO = TYPES.register("torpedo", () -> EntityType.Builder.of(TorpedoEntity::new, MobCategory.WATER_AMBIENT).sized(1.120F, 0.280F).clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:torpedo"));
-    public static final DeferredHolder<EntityType<?>, EntityType<TrilobiteEntity>> TRILOBITE = TYPES.register("trilobite", () -> EntityType.Builder.of(TrilobiteEntity::new, MobCategory.MONSTER).sized(1.000F, 0.500F).fireImmune().clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:trilobite"));
-    public static final DeferredHolder<EntityType<?>, EntityType<WillogradeEntity>> WILLOGRADE = TYPES.register("willograde", () -> EntityType.Builder.of(WillogradeEntity::new, MobCategory.AMBIENT).sized(1.400F, 1.500F).clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:willograde"));
-    public static final DeferredHolder<EntityType<?>, EntityType<FlareEntity>> FLARE = TYPES.register("flare", () -> EntityType.Builder.of(FlareEntity::new, MobCategory.AMBIENT).sized(0.800F, 0.800F).fireImmune().clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:flare"));
+    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registry.ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.BLOCKS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registry.BLOCK_ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<CauldronOfTrilobiteBlock> CAULDRON = BLOCKS.register("cauldron_of_trilobite", CauldronOfTrilobiteBlock::new);
+    public static final RegistryObject<CauldronOfTrilobiteItem> CAULDRON_ITEM = ITEMS.register("cauldron_of_trilobite", () -> new CauldronOfTrilobiteItem(CAULDRON.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<CauldronOfTrilobiteBlockEntity>> CAULDRON_ENTITY = BLOCK_ENTITIES.register("cauldron_of_trilobite", () -> BlockEntityType.Builder.of(CauldronOfTrilobiteBlockEntity::new, CAULDRON.get()).build(null));
+    public static final RegistryObject<EntityType<BonerahnaEntity>> BONERAHNA = TYPES.register("bonerahna", () -> EntityType.Builder.of(BonerahnaEntity::new, MobCategory.WATER_AMBIENT).sized(0.400F, 0.400F).clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:bonerahna"));
+    public static final RegistryObject<EntityType<ChromefishEntity>> CHROMEFISH = TYPES.register("chromefish", () -> EntityType.Builder.of(ChromefishEntity::new, MobCategory.WATER_AMBIENT).sized(0.300F, 0.300F).clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:chromefish"));
+    public static final RegistryObject<EntityType<TorpedoEntity>> TORPEDO = TYPES.register("torpedo", () -> EntityType.Builder.of(TorpedoEntity::new, MobCategory.WATER_AMBIENT).sized(1.120F, 0.280F).clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:torpedo"));
+    public static final RegistryObject<EntityType<TrilobiteEntity>> TRILOBITE = TYPES.register("trilobite", () -> EntityType.Builder.of(TrilobiteEntity::new, MobCategory.MONSTER).sized(1.000F, 0.500F).fireImmune().clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:trilobite"));
+    public static final RegistryObject<EntityType<WillogradeEntity>> WILLOGRADE = TYPES.register("willograde", () -> EntityType.Builder.of(WillogradeEntity::new, MobCategory.AMBIENT).sized(1.400F, 1.500F).clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:willograde"));
+    public static final RegistryObject<EntityType<FlareEntity>> FLARE = TYPES.register("flare", () -> EntityType.Builder.of(FlareEntity::new, MobCategory.AMBIENT).sized(0.800F, 0.800F).fireImmune().clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:flare"));
 
-    private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, ThermalShockReforged.MOD_ID);
-    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> WHITE_ORB = PARTICLES.register("white_orb", () -> new net.minecraft.core.particles.SimpleParticleType(false));
-    public static final DeferredHolder<EntityType<?>, EntityType<GoreFlayerOrbEntity>> GORE_FLAYER_ORB = TYPES.register("gore_flayer_orb", () -> EntityType.Builder.<GoreFlayerOrbEntity>of(GoreFlayerOrbEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(64).updateInterval(1).build("thermal_shock_reforged:gore_flayer_orb"));
-    public static final DeferredItem<RawTorpedoItem> RAW_TORPEDO = ITEMS.register("raw_torpedo", RawTorpedoItem::new);
+    private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(Registry.PARTICLE_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> WHITE_ORB = PARTICLES.register("white_orb", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    public static final RegistryObject<EntityType<GoreFlayerOrbEntity>> GORE_FLAYER_ORB = TYPES.register("gore_flayer_orb", () -> EntityType.Builder.<GoreFlayerOrbEntity>of(GoreFlayerOrbEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).clientTrackingRange(64).updateInterval(1).build("thermal_shock_reforged:gore_flayer_orb"));
+    public static final RegistryObject<RawTorpedoItem> RAW_TORPEDO = ITEMS.register("raw_torpedo", RawTorpedoItem::new);
 
     static {
-        ITEMS.register("bonerahna_spawn_egg", () -> new DeferredSpawnEggItem(BONERAHNA, -1, -1, new Item.Properties()));
-        ITEMS.register("chromefish_spawn_egg", () -> new DeferredSpawnEggItem(CHROMEFISH, -1, -1, new Item.Properties()));
-        ITEMS.register("torpedo_spawn_egg", () -> new DeferredSpawnEggItem(TORPEDO, -1, -1, new Item.Properties()));
-        ITEMS.register("trilobite_spawn_egg", () -> new DeferredSpawnEggItem(TRILOBITE, -1, -1, new Item.Properties()));
-        ITEMS.register("willograde_spawn_egg", () -> new DeferredSpawnEggItem(WILLOGRADE, -1, -1, new Item.Properties()));
-        ITEMS.register("flare_spawn_egg", () -> new DeferredSpawnEggItem(FLARE, -1, -1, new Item.Properties()));
+        ITEMS.register("bonerahna_spawn_egg", () -> new ForgeSpawnEggItem(BONERAHNA, -1, -1, new Item.Properties()));
+        ITEMS.register("chromefish_spawn_egg", () -> new ForgeSpawnEggItem(CHROMEFISH, -1, -1, new Item.Properties()));
+        ITEMS.register("torpedo_spawn_egg", () -> new ForgeSpawnEggItem(TORPEDO, -1, -1, new Item.Properties()));
+        ITEMS.register("trilobite_spawn_egg", () -> new ForgeSpawnEggItem(TRILOBITE, -1, -1, new Item.Properties()));
+        ITEMS.register("willograde_spawn_egg", () -> new ForgeSpawnEggItem(WILLOGRADE, -1, -1, new Item.Properties()));
+        ITEMS.register("flare_spawn_egg", () -> new ForgeSpawnEggItem(FLARE, -1, -1, new Item.Properties()));
     }
 
     private FaunaEntities() { }
 
     public static Item item(String id) {
-        var key = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, id);
-        if (!BuiltInRegistries.ITEM.containsKey(key)) throw new IllegalStateException("Missing fauna item dependency: " + key);
-        return BuiltInRegistries.ITEM.get(key);
+        var key = new ResourceLocation(ThermalShockReforged.MOD_ID, id);
+        if (!Registry.ITEM.containsKey(key)) throw new IllegalStateException("Missing fauna item dependency: " + key);
+        return Registry.ITEM.get(key);
     }
 
     public static Block block(String id) {
-        var key = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, id);
-        if (!BuiltInRegistries.BLOCK.containsKey(key)) throw new IllegalStateException("Missing fauna block dependency: " + key);
-        return BuiltInRegistries.BLOCK.get(key);
+        var key = new ResourceLocation(ThermalShockReforged.MOD_ID, id);
+        if (!Registry.BLOCK.containsKey(key)) throw new IllegalStateException("Missing fauna block dependency: " + key);
+        return Registry.BLOCK.get(key);
     }
 
     public static void register(IEventBus bus) {
@@ -69,13 +69,11 @@ public final class FaunaEntities {
         BLOCK_ENTITIES.register(bus);
         bus.addListener(FaunaEntities::attributes);
         bus.addListener(FaunaEntities::placements);
-        bus.addListener(FaunaEntities::capabilities);
-        NeoForge.EVENT_BUS.addListener(FaunaEvents::incomingDamage);
+
+        MinecraftForge.EVENT_BUS.addListener(FaunaEvents::incomingDamage);
     }
 
-    private static void capabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, CAULDRON_ENTITY.get(), (cauldron, side) -> side == null ? null : new net.neoforged.neoforge.items.wrapper.SidedInvWrapper(cauldron, side));
-    }
+
 
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(BONERAHNA.get(), BonerahnaEntity.createAttributes().build());
@@ -87,16 +85,16 @@ public final class FaunaEntities {
     }
 
     private static boolean below(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.core.BlockPos pos, String... ids) {
-        var id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos.below()).getBlock());
+        var id = Registry.BLOCK.getKey(level.getBlockState(pos.below()).getBlock());
         return id.getNamespace().equals(ThermalShockReforged.MOD_ID) && java.util.Arrays.asList(ids).contains(id.getPath());
     }
 
-    private static void placements(RegisterSpawnPlacementsEvent event) {
-        event.register(BONERAHNA.get(), SpawnPlacementTypes.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> level.getBlockState(pos).is(Blocks.WATER) && level.getBlockState(pos.above()).is(Blocks.WATER) && true, RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        event.register(CHROMEFISH.get(), SpawnPlacementTypes.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> level.getBlockState(pos).is(Blocks.WATER) && level.getBlockState(pos.above()).is(Blocks.WATER) && true, RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        event.register(TORPEDO.get(), SpawnPlacementTypes.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> level.getBlockState(pos).is(Blocks.WATER) && level.getBlockState(pos.above()).is(Blocks.WATER) && random.nextDouble() < 0.03, RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        event.register(TRILOBITE.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && Monster.isDarkEnoughToSpawn(level, pos, random) && Mob.checkMobSpawnRules(type, level, reason, pos, random), RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        event.register(WILLOGRADE.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> below(level, pos, "mantlestone", "mossy_mantlestone", "vermillion_moss"), RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        event.register(FLARE.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> below(level, pos, "snowy_shale", "grassy_shale", "snowy_cobalt", "snowy_sanctum_bricks") && level.canSeeSkyFromBelowWater(pos), RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    private static void placements(SpawnPlacementRegisterEvent event) {
+        event.register(BONERAHNA.get(), SpawnPlacements.Type.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> level.getBlockState(pos).is(Blocks.WATER) && level.getBlockState(pos.above()).is(Blocks.WATER) && true, SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(CHROMEFISH.get(), SpawnPlacements.Type.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> level.getBlockState(pos).is(Blocks.WATER) && level.getBlockState(pos.above()).is(Blocks.WATER) && true, SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(TORPEDO.get(), SpawnPlacements.Type.IN_WATER, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> level.getBlockState(pos).is(Blocks.WATER) && level.getBlockState(pos.above()).is(Blocks.WATER) && random.nextDouble() < 0.03, SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(TRILOBITE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && Monster.isDarkEnoughToSpawn(level, pos, random) && Mob.checkMobSpawnRules(type, level, reason, pos, random), SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(WILLOGRADE.get(), SpawnPlacements.Type.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> below(level, pos, "mantlestone", "mossy_mantlestone", "vermillion_moss"), SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(FLARE.get(), SpawnPlacements.Type.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> below(level, pos, "snowy_shale", "grassy_shale", "snowy_cobalt", "snowy_sanctum_bricks") && level.canSeeSkyFromBelowWater(pos), SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

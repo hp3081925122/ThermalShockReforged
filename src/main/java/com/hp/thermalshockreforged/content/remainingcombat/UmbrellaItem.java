@@ -29,7 +29,7 @@ public final class UmbrellaItem extends AnimatedCombatItem {
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         lines.add(Component.translatable("item.thermal_shock_reforged.jelly_umbrella.description_0"));
         if (legendary) lines.add(Component.translatable("item.thermal_shock_reforged.legendary_jelly_umbrella.description_1"));

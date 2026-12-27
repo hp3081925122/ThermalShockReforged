@@ -4,8 +4,7 @@ import com.hp.thermalshockreforged.ThermalShockReforged;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -16,7 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapDecoration;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 
 public final class ErrandMaps {
@@ -32,15 +31,15 @@ public final class ErrandMaps {
             ThermalShockReforged.LOGGER.warn("Errand map skipped: Loqendia level unavailable, structure={}", structure);
             return;
         }
-        var key = ResourceKey.create(Registries.STRUCTURE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, structure));
-        var holder = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(key);
+        var key = ResourceKey.create(Registry.STRUCTURE_REGISTRY, new ResourceLocation(ThermalShockReforged.MOD_ID, structure));
+        var holder = level.registryAccess().registryOrThrow(Registry.STRUCTURE_REGISTRY).getHolder(key);
         if (holder.isEmpty()) {
             ThermalShockReforged.LOGGER.warn("Errand map skipped: structure missing, structure={}", structure);
             return;
         }
         Component name = Component.translatable("structure." + ThermalShockReforged.MOD_ID + "." + structure);
         BlockPos origin;
-        if (player.level() == level) origin = player.blockPosition();
+        if (player.getLevel() == level) origin = player.blockPosition();
         else origin = level.getSharedSpawnPos();
         long start = System.nanoTime();
         var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.<Structure>direct(holder.get()), origin, SEARCH_RADIUS, false);
@@ -52,10 +51,10 @@ public final class ErrandMaps {
         BlockPos target = found.getFirst();
         ItemStack map = MapItem.create(level, target.getX(), target.getZ(), ZOOM, true, true);
         MapItem.renderBiomePreviewMap(level, map);
-        MapItemSavedData.addTargetDecoration(map, target, "+", MapDecorationTypes.RED_X);
-        map.set(DataComponents.ITEM_NAME, Component.translatable(KEY + "name", name));
+        MapItemSavedData.addTargetDecoration(map, target, "+", MapDecoration.Type.RED_X);
+        map.setHoverName(Component.translatable(KEY + "name", name));
         if (!player.getInventory().add(map)) player.drop(map, false);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.PLAYERS, 1, 1);
+        player.getLevel().playSound(null, player.blockPosition(), SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, SoundSource.PLAYERS, 1, 1);
         player.sendSystemMessage(Component.translatable(KEY + "received", name).withStyle(ChatFormatting.GOLD));
     }
 }

@@ -17,5 +17,5 @@ public enum DialoguePage {
     public final int variant;
     public final List<Line> lines;
     DialoguePage(String id, int variant, List<Line> lines) { this.id = id; this.variant = variant; this.lines = lines; }
-    public static DialoguePage civilian(int variant) { return values()[Math.clamp(variant, 0, 7)]; }
+    public static DialoguePage civilian(int variant) { return values()[net.minecraft.util.Mth.clamp(variant, 0, 7)]; }
 }

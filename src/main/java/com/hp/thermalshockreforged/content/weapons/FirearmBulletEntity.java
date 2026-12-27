@@ -6,7 +6,7 @@ import com.hp.thermalshockreforged.content.decor.geo.*;
 import com.hp.thermalshockreforged.world.timing.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -30,18 +30,17 @@ public final class FirearmBulletEntity extends AbstractArrow implements ItemSupp
         remaining = isHailfall() ? 40 : 7;
         pickup = Pickup.DISALLOWED;
     }
-    private static TagKey<EntityType<?>> weak(String id) { return TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, id)); }
+    private static TagKey<EntityType<?>> weak(String id) { return TagKey.create(Registry.ENTITY_TYPE_REGISTRY, new ResourceLocation(ThermalShockReforged.MOD_ID, id)); }
     public boolean isHailfall() { return getType() == WeaponContent.HAILFALL_BULLET.get(); }
     @Override public ItemStack getItem() { return new ItemStack(GeoDecorContent.item(isHailfall() ? GeoDecorKind.HAIL : GeoDecorKind.YELLOW_ORB)); }
-    @Override protected ItemStack getDefaultPickupItem() { return getItem(); }
-    @Override protected ItemStack getPickupItem() { return ItemStack.EMPTY; }
+    @Override protected ItemStack getPickupItem() { return getItem(); }
     @Override public void setOwner(Entity owner) { super.setOwner(owner); pickup = Pickup.DISALLOWED; }
     @Override protected void doPostHurtEffects(LivingEntity target) { super.doPostHurtEffects(target); target.setArrowCount(Math.max(0, target.getArrowCount() - 1)); }
     @Override protected void onHitEntity(EntityHitResult hit) {
         super.onHitEntity(hit);
         Entity target = hit.getEntity();
-        if (!(level() instanceof ServerLevel server) || target instanceof Player) return;
-        DamageSource elemental = new DamageSource(server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ModDamageTypes.THERM_IFRAME_BYPASS));
+        if (!(getLevel() instanceof ServerLevel server) || target instanceof Player) return;
+        DamageSource elemental = com.hp.thermalshockreforged.content.ModDamageTypes.source(ModDamageTypes.THERM_IFRAME_BYPASS);
         if (isHailfall()) target.hurt(elemental, 1);
         sound(server, blockPosition(), SoundEvents.GENERIC_HURT, 1);
         sound(server, blockPosition(), isHailfall() ? SoundEvents.GLASS_BREAK : SoundEvents.FIREWORK_ROCKET_BLAST, isHailfall() ? 2 : 1);
@@ -49,7 +48,7 @@ public final class FirearmBulletEntity extends AbstractArrow implements ItemSupp
     }
     @Override protected void onHitBlock(BlockHitResult hit) {
         super.onHitBlock(hit);
-        if (isHailfall() && getOwner() != null && !(getOwner() instanceof Player) && level() instanceof ServerLevel server) {
+        if (isHailfall() && getOwner() != null && !(getOwner() instanceof Player) && getLevel() instanceof ServerLevel server) {
             discard(); sound(server, hit.getBlockPos(), SoundEvents.GENERIC_HURT, 1); sound(server, hit.getBlockPos(), SoundEvents.GLASS_BREAK, 2);
         }
     }
@@ -57,9 +56,9 @@ public final class FirearmBulletEntity extends AbstractArrow implements ItemSupp
     @Override public void tick() {
         super.tick();
         setNoGravity(true);
-        if (isHailfall()) level().addParticle(ParticleTypes.SNOWFLAKE, getX() + .5, getY() + .5, getZ() + .5, 0, 0, 0);
+        if (isHailfall()) getLevel().addParticle(ParticleTypes.SNOWFLAKE, getX() + .5, getY() + .5, getZ() + .5, 0, 0, 0);
         if (inGround) discard();
-        if (!isRemoved() && level() instanceof ServerLevel server) { armed = true; ServerEndTickTasks.schedule(server, getUUID()); }
+        if (!isRemoved() && getLevel() instanceof ServerLevel server) { armed = true; ServerEndTickTasks.schedule(server, getUUID()); }
     }
     @Override public void endTick(ServerLevel level) {
         if (isRemoved() || !armed) return;
@@ -68,7 +67,7 @@ public final class FirearmBulletEntity extends AbstractArrow implements ItemSupp
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putInt("FirearmRemaining", remaining); tag.putBoolean("FirearmArmed", armed); }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        remaining = tag.contains("FirearmRemaining") ? Math.clamp(tag.getInt("FirearmRemaining"), 1, isHailfall() ? 40 : 7) : isHailfall() ? 40 : 7;
+        remaining = tag.contains("FirearmRemaining") ? net.minecraft.util.Mth.clamp(tag.getInt("FirearmRemaining"), 1, isHailfall() ? 40 : 7) : isHailfall() ? 40 : 7;
         armed = tag.getBoolean("FirearmArmed"); pickup = Pickup.DISALLOWED;
         if (!Double.isFinite(getBaseDamage()) || getBaseDamage() < 0) setBaseDamage(0);
     }

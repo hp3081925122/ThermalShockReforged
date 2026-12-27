@@ -15,28 +15,28 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.registries.DeferredItem;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.TickEvent.PlayerTickEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
+import net.minecraftforge.registries.RegistryObject;
 
 final class ArmorSetEvents {
     private static final String REMAINING = "thermal_shock_reforged_carborundum_gravity_ticks";
-    private static final ResourceLocation GRAVITY = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "carborundum_set_gravity");
-    private static final ResourceLocation AQERON = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "aqeron");
-    private static final ResourceLocation ADVANCEMENT = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "carborundum_get");
-    private static final TagKey<Item> ZENITH = ItemTags.create(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "zenith"));
-    private static final TagKey<Item> RUBY_WEAPONS = ItemTags.create(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "ruby"));
-    private static final TagKey<Item> WEAPONS = ItemTags.create(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "weapon"));
-    private static final ResourceLocation ZENITH_ADVANCEMENT = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "zenith_get");
+    private static final java.util.UUID GRAVITY = java.util.UUID.nameUUIDFromBytes(new ResourceLocation(ThermalShockReforged.MOD_ID, "carborundum_set_gravity").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final ResourceLocation AQERON = new ResourceLocation(ThermalShockReforged.MOD_ID, "aqeron");
+    private static final ResourceLocation ADVANCEMENT = new ResourceLocation(ThermalShockReforged.MOD_ID, "carborundum_get");
+    private static final TagKey<Item> ZENITH = ItemTags.create(new ResourceLocation(ThermalShockReforged.MOD_ID, "zenith"));
+    private static final TagKey<Item> RUBY_WEAPONS = ItemTags.create(new ResourceLocation(ThermalShockReforged.MOD_ID, "ruby"));
+    private static final TagKey<Item> WEAPONS = ItemTags.create(new ResourceLocation(ThermalShockReforged.MOD_ID, "weapon"));
+    private static final ResourceLocation ZENITH_ADVANCEMENT = new ResourceLocation(ThermalShockReforged.MOD_ID, "zenith_get");
 
-    static void tick(PlayerTickEvent.Post event) {
-        Player player = event.getEntity();
-        if (player.level().isClientSide) return;
+    static void tick(PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        Player player = event.player;
+        if (player.getLevel().isClientSide) return;
         if (!player.isAlive()) {
             clear(player);
             return;
@@ -57,12 +57,12 @@ final class ArmorSetEvents {
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20, 0, false, false));
             if (player.getMainHandItem().is(WEAPONS)) player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1, false, false));
         }
-        boolean carbon = eligible && !player.isShiftKeyDown() && wearing(player, ArmorContent.CARBORUNDUM) && !player.level().dimension().location().equals(AQERON);
-        int remaining = carbon ? 3 : player.isShiftKeyDown() ? 0 : Math.clamp(player.getPersistentData().getInt(REMAINING) - 1, 0, 2);
-        var gravity = player.getAttribute(Attributes.GRAVITY);
+        boolean carbon = eligible && !player.isShiftKeyDown() && wearing(player, ArmorContent.CARBORUNDUM) && !player.getLevel().dimension().location().equals(AQERON);
+        int remaining = carbon ? 3 : player.isShiftKeyDown() ? 0 : net.minecraft.util.Mth.clamp(player.getPersistentData().getInt(REMAINING) - 1, 0, 2);
+        var gravity = player.getAttribute(net.minecraftforge.common.ForgeMod.ENTITY_GRAVITY.get());
         if (remaining > 0) {
             player.getPersistentData().putInt(REMAINING, remaining);
-            if (gravity != null && !gravity.hasModifier(GRAVITY)) gravity.addOrUpdateTransientModifier(new AttributeModifier(GRAVITY, -0.06, AttributeModifier.Operation.ADD_VALUE));
+            if (gravity != null && (gravity.getModifier(GRAVITY) == null)) gravity.addTransientModifier(new AttributeModifier(GRAVITY, "thermal_shock_reforged:gravity", -0.06, AttributeModifier.Operation.ADDITION));
         } else {
             clear(player);
         }
@@ -71,7 +71,7 @@ final class ArmorSetEvents {
 
     private static void award(Player player, ResourceLocation id) {
         if (player instanceof ServerPlayer serverPlayer) {
-            var advancement = serverPlayer.server.getAdvancements().get(id);
+            var advancement = serverPlayer.server.getAdvancements().getAdvancement(id);
             if (advancement != null) {
                 var progress = serverPlayer.getAdvancements().getOrStartProgress(advancement);
                 if (!progress.isDone()) for (String criterion : progress.getRemainingCriteria()) serverPlayer.getAdvancements().award(advancement, criterion);
@@ -79,10 +79,10 @@ final class ArmorSetEvents {
         }
     }
 
-    private static boolean wearing(Player player, List<DeferredItem<GeoSetArmorItem>> armor) {
+    private static boolean wearing(Player player, List<RegistryObject<GeoSetArmorItem>> armor) {
         for (var entry : armor) {
             var item = entry.get();
-            if (!player.getItemBySlot(item.getEquipmentSlot()).is(item)) return false;
+            if (!player.getItemBySlot(item.getSlot()).is(item)) return false;
         }
         return true;
     }
@@ -91,23 +91,24 @@ final class ArmorSetEvents {
         if (event.getEntity() instanceof Player player && wearing(player, ArmorContent.CARBORUNDUM)) event.setCanceled(true);
     }
 
-    static void serverTick(ServerTickEvent.Post event) {
+    static void serverTick(ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         if (event.getServer().getTickCount() % 20 != 0) return;
-        FeatureFlagSet features = null;
+        boolean active = false;
         for (Player player : event.getServer().getPlayerList().getPlayers()) {
             boolean eligible = player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(ZENITH)
                     || player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).is(ZENITH);
             if ((eligible && player.isAlive() && player.isShiftKeyDown() && wearing(player, ArmorContent.SENTRY))
                     || com.hp.thermalshockreforged.content.armor.fabricated.FabricatedArmorEvents.silencedSet(player)) {
-                features = player.level().enabledFeatures();
+                active = true;
                 break;
             }
         }
-        if (features == null) return;
+        if (!active) return;
         List<LivingEntity> targets = new ArrayList<>();
         for (var level : event.getServer().getAllLevels()) {
             for (var entity : level.getAllEntities()) {
-                if (entity instanceof LivingEntity living && entity.isAlive() && entity.getType().isEnabled(features)) {
+                if (entity instanceof LivingEntity living && entity.isAlive()) {
                     targets.add(living);
                 }
             }
@@ -117,16 +118,16 @@ final class ArmorSetEvents {
 
     private static void clear(Player player) {
         player.getPersistentData().remove(REMAINING);
-        var gravity = player.getAttribute(Attributes.GRAVITY);
+        var gravity = player.getAttribute(net.minecraftforge.common.ForgeMod.ENTITY_GRAVITY.get());
         if (gravity != null) gravity.removeModifier(GRAVITY);
     }
 
     static void death(LivingDeathEvent event) {
-        if (event.getEntity() instanceof Player player && !player.level().isClientSide) clear(player);
-        if (!event.getEntity().level().isClientSide && event.getSource().getEntity() instanceof Player attacker
+        if (event.getEntity() instanceof Player player && !player.getLevel().isClientSide) clear(player);
+        if (!event.getEntity().getLevel().isClientSide && event.getSource().getEntity() instanceof Player attacker
                 && wearing(attacker, ArmorContent.RUBY_ZENITH) && attacker.getMainHandItem().is(RUBY_WEAPONS)) {
             attacker.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1));
-            event.getEntity().level().playSound(null, event.getEntity().blockPosition(), SoundEvents.GLOW_ITEM_FRAME_ADD_ITEM,
+            event.getEntity().getLevel().playSound(null, event.getEntity().blockPosition(), SoundEvents.GLOW_ITEM_FRAME_ADD_ITEM,
                     SoundSource.NEUTRAL, 1.0F, 3.0F);
         }
     }

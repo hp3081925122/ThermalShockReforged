@@ -1,4 +1,7 @@
 package com.hp.thermalshockreforged.entity.sootle;
+import com.hp.thermalshockreforged.backport.AttackGoal;
+
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -9,7 +12,6 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animation.AnimationState;
 
 public final class SootleIdleEntity extends AbstractSootleEntity {
     private boolean conversionClaimed;
@@ -20,7 +22,7 @@ public final class SootleIdleEntity extends AbstractSootleEntity {
     @Override
     protected void registerGoals() {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, false, false));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, false) { @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); } });
+        goalSelector.addGoal(2, new AttackGoal(this, 1.2, false) { @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); } });
         goalSelector.addGoal(3, new FloatGoal(this));
     }
     @Override
@@ -30,32 +32,32 @@ public final class SootleIdleEntity extends AbstractSootleEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) { beginConversion(7); return super.hurt(source, amount); }
     public void beginConversion(int ticks) {
-        if (level().isClientSide || !isAlive() || conversionClaimed) return;
+        if (getLevel().isClientSide || !isAlive() || conversionClaimed) return;
         conversionClaimed = true;
         conversionRemaining = ticks == 7 ? 7 : 10;
-        conversionDimension = level().dimension().location().toString();
+        conversionDimension = getLevel().dimension().location().toString();
         setAnimation("alert");
     }
     @Override
     public void tick() {
         boolean wasPending = conversionRemaining >= 0;
         super.tick();
-        if (level().isClientSide || conversionRemaining < 0) return;
+        if (getLevel().isClientSide || conversionRemaining < 0) return;
         if (!isAlive()) { conversionRemaining = -1; resumeAnimation = false; return; }
-        if (!conversionDimension.equals(level().dimension().location().toString())) { conversionRemaining = -1; conversionClaimed = false; resumeAnimation = false; return; }
+        if (!conversionDimension.equals(getLevel().dimension().location().toString())) { conversionRemaining = -1; conversionClaimed = false; resumeAnimation = false; return; }
         if (!wasPending) return;
         if (resumeAnimation) { setAnimation("alert"); resumeAnimation = false; }
         if (--conversionRemaining > 0) return;
         conversionRemaining = -1;
-        if (!(level() instanceof ServerLevel server)) return;
-        var position = BlockPos.containing(position());
+        if (!(getLevel() instanceof ServerLevel server)) return;
+        var position = new BlockPos(position());
         float rotation = getYRot();
         discard();
-        var active = SootleContent.SOOTLE.get().spawn(server, position, MobSpawnType.MOB_SUMMONED);
+        var active = SootleContent.SOOTLE.get().spawn(server, null, null, null, position, MobSpawnType.MOB_SUMMONED, false, false);
         if (active != null) { active.setYRot(rotation); active.yBodyRot = rotation; active.yHeadRot = rotation; active.setDeltaMovement(0, 0, 0); }
     }
     @Override
-    protected String movement(AnimationState<?> state) { return "dig"; }
+    protected String movement(AnimationEvent<?> state) { return "dig"; }
     @Override
     public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("ConversionClaimed", conversionClaimed); tag.putInt("ConversionRemaining", conversionRemaining); tag.putString("ConversionDimension", conversionDimension); }
     @Override

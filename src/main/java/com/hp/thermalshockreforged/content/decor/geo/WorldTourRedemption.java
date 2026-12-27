@@ -3,16 +3,16 @@ package com.hp.thermalshockreforged.content.decor.geo;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 final class WorldTourRedemption {
     private static final String CLAIMED = "HasFschtTrophy";
@@ -45,7 +45,7 @@ final class WorldTourRedemption {
                     pitch = 2;
                 }
             }
-            source.getLevel().playSound(null, BlockPos.containing(source.getPosition()), BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, sound)), SoundSource.NEUTRAL, 1, pitch);
+            source.getLevel().playSound(null, new BlockPos(source.getPosition()), Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, sound)), SoundSource.NEUTRAL, 1, pitch);
             return 0;
         }));
     }

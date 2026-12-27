@@ -13,8 +13,8 @@ public final class ErrFieldEntity extends AttackCarrierBody {
     private int remaining;
     private boolean initialized;
     public ErrFieldEntity(EntityType<? extends ErrFieldEntity> type, Level level) { super(type, level); }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data) {
-        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data);
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data, net.minecraft.nbt.CompoundTag spawnTag) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, spawnTag);
         if (!initialized && level instanceof ServerLevel server) {
             initialized = true;
             remaining = 180;
@@ -24,7 +24,7 @@ public final class ErrFieldEntity extends AttackCarrierBody {
     }
     @Override public void baseTick() {
         super.baseTick();
-        if (!(level() instanceof ServerLevel server)) return;
+        if (!(getLevel() instanceof ServerLevel server)) return;
         if (--remaining <= 0) discard();
         for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, new AABB(position(), position()).inflate(2), entity -> true)) {
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 120, 4));
@@ -36,6 +36,6 @@ public final class ErrFieldEntity extends AttackCarrierBody {
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        remaining = Math.clamp(tag.getInt("ErrRemaining"), 0, 180); initialized = tag.getBoolean("ErrInitialized");
+        remaining = net.minecraft.util.Mth.clamp(tag.getInt("ErrRemaining"), 0, 180); initialized = tag.getBoolean("ErrInitialized");
     }
 }

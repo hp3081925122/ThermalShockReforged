@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "a a",
+    "aaa",
+    "a a"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:steelstem"
+    }
+  },
+  "result": {
+    "count": 6,
+    "item": "thermal_shock_reforged:steelstem_fence"
+  }
+}

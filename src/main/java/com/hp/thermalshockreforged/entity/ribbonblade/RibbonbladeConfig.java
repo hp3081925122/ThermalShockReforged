@@ -1,13 +1,13 @@
 package com.hp.thermalshockreforged.entity.ribbonblade;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class RibbonbladeConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue HEALTH, ARMOR, DAMAGE, SPEED, MULTIPLIER, KNOCKBACK;
-    public static final ModConfigSpec.IntValue STRIKE_COOLDOWN, TAUNT_COOLDOWN, BLOCK_COOLDOWN;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue HEALTH, ARMOR, DAMAGE, SPEED, MULTIPLIER, KNOCKBACK;
+    public static final ForgeConfigSpec.IntValue STRIKE_COOLDOWN, TAUNT_COOLDOWN, BLOCK_COOLDOWN;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         HEALTH = builder.comment("最大生命值 / Maximum health").defineInRange("maxHealth", 40.0, 1, 1000000);
         ARMOR = builder.comment("护甲 / Armor").defineInRange("armor", 10.0, 0, 1000);
         DAMAGE = builder.comment("技能基础攻击力 / Base attack damage for skills").defineInRange("attackDamage", 7.0, 0, 2048);

@@ -20,7 +20,7 @@ final class SparklerDetonations {
         try {
             while (!pending.isEmpty()) {
                 var next = pending.removeFirst(); var origin = next.pos(); var world = next.level();
-                world.explode(null, origin.getX(), origin.getY(), origin.getZ(), 1, Level.ExplosionInteraction.BLOCK);
+                world.explode(null, origin.getX(), origin.getY(), origin.getZ(), 1, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY);
                 world.sendParticles(ParticleTypes.END_ROD, origin.getX(), origin.getY(), origin.getZ(), 20, 1, 1, 1, .3);
                 processed++;
             }

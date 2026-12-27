@@ -14,7 +14,7 @@ public final class ChiselItem extends Item {
         if (!context.getLevel().isClientSide) context.getLevel().playSound(null, context.getClickedPos(), SoundEvents.UI_STONECUTTER_TAKE_RESULT, SoundSource.NEUTRAL, 1, 4);
         return InteractionResult.SUCCESS;
     }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag); lines.add(Component.translatable("item." + ThermalShockReforged.MOD_ID + ".chisel.description_0"));
     }
 }

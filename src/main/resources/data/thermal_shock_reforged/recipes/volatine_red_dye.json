@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "a"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:volatine"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "minecraft:red_dye"
+  }
+}

@@ -1,21 +1,22 @@
 package com.hp.thermalshockreforged.content.weapons;
 
+import com.hp.thermalshockreforged.animation.ItemAnimations;
+import software.bernie.geckolib3.core.IAnimatable;
+import software.bernie.geckolib3.core.manager.AnimationData;
+
 import java.util.HashMap;
 import java.util.Map;
-import software.bernie.geckolib.animatable.GeoAnimatable;
-import software.bernie.geckolib.animatable.instance.SingletonAnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
 
-final class BoundedItemAnimationCache extends SingletonAnimatableInstanceCache {
+final class BoundedItemAnimationCache extends ItemAnimations {
     private final Map<Long, Long> lastAccess = new HashMap<>();
     private long lastPruned;
 
-    BoundedItemAnimationCache(GeoAnimatable item) { super(item); }
+    BoundedItemAnimationCache(IAnimatable item) { super(item); }
 
     @Override
-    public synchronized AnimatableManager<?> getManagerForId(long id) {
-        lastAccess.put(id, System.nanoTime());
-        return super.getManagerForId(id);
+    public synchronized AnimationData getOrCreateAnimationData(int id) {
+        lastAccess.put((long) id, System.nanoTime());
+        return super.getOrCreateAnimationData(id);
     }
 
     synchronized void prune() {

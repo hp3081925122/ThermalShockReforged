@@ -1,5 +1,9 @@
 package com.hp.thermalshockreforged.client.weapons;
 
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.model.AnimatedGeoModel;
+import software.bernie.geckolib3.renderers.geo.GeoItemRenderer;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.weapons.MagneticCrossbowItem;
 import com.hp.thermalshockreforged.content.weapons.WeaponContent;
@@ -14,22 +18,17 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoItemRenderer;
+import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 final class MagneticCrossbowClient {
     private MagneticCrossbowClient() { }
-    static void extensions(RegisterClientExtensionsEvent event) {
+    static void extensions(com.hp.thermalshockreforged.client.ClientBindings event) {
         event.registerItem(new IClientItemExtensions() {
             private Renderer renderer;
             @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { if (renderer == null) renderer = new Renderer(); return renderer; }
             @Override public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
-                return !stack.isEmpty() && entity.getUsedItemHand() == hand ? ZapGauntletArmPose.POSE.getValue() : HumanoidModel.ArmPose.EMPTY;
+                return !stack.isEmpty() && entity.getUsedItemHand() == hand ? ZapGauntletArmPose.POSE : HumanoidModel.ArmPose.EMPTY;
             }
             @Override public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack stack, float partialTick, float equipProcess, float swingProcess) {
                 pose.translate((arm == HumanoidArm.RIGHT ? 1 : -1) * .56F, -.52F, -.72F);
@@ -38,17 +37,24 @@ final class MagneticCrossbowClient {
             }
         }, WeaponContent.MAGNETIC_CROSSBOW.get(), WeaponContent.ZENITH_CROSSBOW.get());
     }
-    private static ResourceLocation resource(String path) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path); }
+    private static ResourceLocation resource(String path) { return new ResourceLocation(ThermalShockReforged.MOD_ID, path); }
     private static final class Renderer extends GeoItemRenderer<MagneticCrossbowItem> {
+        private static TransformType perspective;
+        @Override public void renderByItem(ItemStack stack, TransformType type, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+            TransformType previous = perspective;
+            perspective = type;
+            try { super.renderByItem(stack, type, pose, buffers, light, overlay); }
+            finally { perspective = previous; }
+        }
         private Renderer() { super(new Model()); }
-        @Override public RenderType getRenderType(MagneticCrossbowItem item, ResourceLocation texture, MultiBufferSource buffers, float partialTick) { return RenderType.entityTranslucent(texture); }
+        @Override public RenderType getRenderType(MagneticCrossbowItem item, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers, com.mojang.blaze3d.vertex.VertexConsumer vertices, int light, ResourceLocation texture) { return RenderType.entityTranslucent(texture); }
     }
-    private static final class Model extends GeoModel<MagneticCrossbowItem> {
-        @Override public void setCustomAnimations(MagneticCrossbowItem item, long instanceId, AnimationState<MagneticCrossbowItem> state) {
+    private static final class Model extends AnimatedGeoModel<MagneticCrossbowItem> {
+        @Override public void setCustomAnimations(MagneticCrossbowItem item, int instanceId, AnimationEvent state) {
             super.setCustomAnimations(item, instanceId, state);
             if (!item.isZenith()) return;
-            var perspective = state.getData(DataTickets.ITEM_RENDER_PERSPECTIVE);
-            if (perspective != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND && perspective != ItemDisplayContext.FIRST_PERSON_LEFT_HAND) return;
+            var perspective = Renderer.perspective;
+            if (perspective != TransformType.FIRST_PERSON_RIGHT_HAND && perspective != TransformType.FIRST_PERSON_LEFT_HAND) return;
             var left = getAnimationProcessor().getBone("leftbowarm");
             var right = getAnimationProcessor().getBone("rightbowarm");
             if (left != null) { left.setScaleX(.75F); left.setScaleY(.75F); left.setScaleZ(.75F); }

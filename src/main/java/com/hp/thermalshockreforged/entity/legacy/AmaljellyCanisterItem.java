@@ -21,7 +21,7 @@ import net.minecraft.world.level.Level;
 
 public final class AmaljellyCanisterItem extends Item {
     public AmaljellyCanisterItem() { super(new Properties().stacksTo(1).rarity(Rarity.UNCOMMON)); }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable("item.thermal_shock_reforged.amaljelly_canister.description_0"));
     }
@@ -30,8 +30,8 @@ public final class AmaljellyCanisterItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
         if (level instanceof ServerLevel server) {
-            BlockPos pos = BlockPos.containing(player.getX(), player.getY() + 1, player.getZ());
-            LilJellyEntity jelly = LegacyContent.LIL_JELLY.get().spawn(server, pos, MobSpawnType.MOB_SUMMONED);
+            BlockPos pos = new BlockPos(player.getX(), player.getY() + 1, player.getZ());
+            LilJellyEntity jelly = LegacyContent.LIL_JELLY.get().spawn(server, null, null, null, pos, MobSpawnType.MOB_SUMMONED, false, false);
             if (jelly == null || jelly.isRemoved() || server.getEntity(jelly.getUUID()) != jelly) {
                 ThermalShockReforged.LOGGER.debug("Amaljelly deployment rejected: player={}, hand={}, position={}", player.getUUID(), hand, pos);
                 if (jelly != null && !jelly.isRemoved()) jelly.discard();

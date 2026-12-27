@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.content.tools;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.MaterialContent;
 import java.util.Map;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -19,7 +19,7 @@ final class CobaltAxe extends AxeItem {
             "ochre_wood", "stripped_ochre_wood", "vermilli_wood", "stripped_vermilli_wood",
             "shiverglitter_wood", "stripped_shiverglitter_wood", "kyaneos_wood", "stripped_kyaneos_wood");
 
-    CobaltAxe(Tier tier, Properties properties) { super(tier, properties); }
+    CobaltAxe(Tier tier, int damage, float speed, Properties properties) { super(tier, damage, speed, properties); }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
@@ -28,7 +28,7 @@ final class CobaltAxe extends AxeItem {
         var level = context.getLevel();
         var position = context.getClickedPos();
         var state = level.getBlockState(position);
-        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        var id = Registry.BLOCK.getKey(state.getBlock());
         if (!id.getNamespace().equals(ThermalShockReforged.MOD_ID)) return original;
         String target = STRIPPING.get(id.getPath());
         if (target == null) return original;
@@ -38,7 +38,7 @@ final class CobaltAxe extends AxeItem {
             level.setBlock(position, stripped, 3);
             level.playSound(null, position, SoundEvents.AXE_STRIP, SoundSource.NEUTRAL, 1, 1);
             if (context.getPlayer() != null) {
-                context.getItemInHand().hurtAndBreak(1, context.getPlayer(), net.minecraft.world.entity.LivingEntity.getSlotForHand(context.getHand()));
+                context.getItemInHand().hurtAndBreak(1, context.getPlayer(), broken -> broken.broadcastBreakEvent(context.getHand()));
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

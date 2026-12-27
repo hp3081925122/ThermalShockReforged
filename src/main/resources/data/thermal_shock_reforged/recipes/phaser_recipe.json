@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:phobotite"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:helion_slag"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:malachite"
+    }
+  },
+  "result": {
+    "count": 4,
+    "item": "thermal_shock_reforged:phaser"
+  }
+}

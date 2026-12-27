@@ -2,7 +2,7 @@ package com.hp.thermalshockreforged.client.projectile;
 
 import com.hp.thermalshockreforged.entity.projectile.ProjectileContent;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 
 public final class ProjectileRenderers {
     private ProjectileRenderers() { }

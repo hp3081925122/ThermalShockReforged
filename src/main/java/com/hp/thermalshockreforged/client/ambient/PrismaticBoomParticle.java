@@ -7,7 +7,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 
 final class PrismaticBoomParticle extends TextureSheetParticle {
-    private static final ResourceLocation EFFECT = ResourceLocation.fromNamespaceAndPath("thermal_shock_reforged", "purpleexplode");
+    private static final ResourceLocation EFFECT = new ResourceLocation("thermal_shock_reforged", "purpleexplode");
 
     private PrismaticBoomParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites) {
         super(level, x, y, z);

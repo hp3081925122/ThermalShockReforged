@@ -1,4 +1,7 @@
 package com.hp.thermalshockreforged.world.loqendiaportal;
+import com.hp.thermalshockreforged.backport.LegacyMaterial;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.world.LoqendiaContent;
@@ -18,27 +21,24 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.Portal;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.material.PushReaction;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.material.MaterialColor;
+import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class LoqendiaPortalBlock extends Block implements Portal {
-    public static final MapCodec<LoqendiaPortalBlock> CODEC = simpleCodec(LoqendiaPortalBlock::new);
+public final class LoqendiaPortalBlock extends Block {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
     private static final VoxelShape X_SHAPE = Block.box(0, 0, 6, 16, 16, 10);
     private static final VoxelShape Z_SHAPE = Block.box(6, 0, 0, 10, 16, 16);
 
     public LoqendiaPortalBlock() {
-        this(Properties.of().mapColor(MapColor.COLOR_PURPLE).noCollission().randomTicks().pushReaction(PushReaction.BLOCK)
+        this(Properties.of(LegacyMaterial.of(NoteBlockInstrument.HARP, PushReaction.BLOCK, false, false, true, false, false)).color(MaterialColor.COLOR_PURPLE).noCollission().randomTicks()
                 .strength(-1).sound(SoundType.GLASS).lightLevel(state -> 15).noLootTable());
     }
 
@@ -47,17 +47,16 @@ public final class LoqendiaPortalBlock extends Block implements Portal {
         registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X));
     }
 
-    @Override public MapCodec<LoqendiaPortalBlock> codec() { return CODEC; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(AXIS); }
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(AXIS) == Direction.Axis.X ? X_SHAPE : Z_SHAPE;
     }
-    @Override protected BlockState rotate(BlockState state, Rotation rotation) {
+    @Override public BlockState rotate(BlockState state, Rotation rotation) {
         return rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90
                 ? state.setValue(AXIS, state.getValue(AXIS) == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X) : state;
     }
-    @Override public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) { return ItemStack.EMPTY; }
-    @Override protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    @Override public ItemStack getCloneItemStack(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state) { return ItemStack.EMPTY; }
+    @Override public BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         boolean perpendicular = side.getAxis().isHorizontal() && side.getAxis() != state.getValue(AXIS);
         return !perpendicular && !neighbor.is(this) && !new LoqendiaPortalShape(level, pos, state.getValue(AXIS)).isComplete()
                 ? Blocks.AIR.defaultBlockState() : state;
@@ -68,23 +67,31 @@ public final class LoqendiaPortalBlock extends Block implements Portal {
         return LoqendiaPortalShape.findEmpty(level, pos, Direction.Axis.X).map(LoqendiaPortalShape::createPortalBlocks).orElse(false);
     }
 
-    @Override protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    @Override public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (!(level instanceof ServerLevel server) || entity.isRemoved() || entity.isPassenger() || entity.isVehicle()) return;
         ServerLevel destination = server.getServer().getLevel(server.dimension() == LoqendiaContent.DIMENSION ? Level.OVERWORLD : LoqendiaContent.DIMENSION);
-        if (destination == null || !entity.canChangeDimensions(server, destination)) return;
+        if (destination == null || !entity.canChangeDimensions()) return;
         if (entity.isOnPortalCooldown()) {
             entity.setPortalCooldown();
             return;
         }
         entity.setPortalCooldown();
         var transition = LoqendiaPortalTravel.destination(server, destination, entity, pos);
-        if (entity.changeDimension(transition) != null) {
+        if (entity.changeDimension(destination, new net.minecraftforge.common.util.ITeleporter() {
+            @Override public PortalInfo getPortalInfo(Entity traveler, ServerLevel target, java.util.function.Function<ServerLevel, PortalInfo> fallback) {
+                return transition;
+            }
+            @Override public Entity placeEntity(Entity traveler, ServerLevel source, ServerLevel target, float yaw,
+                    java.util.function.Function<Boolean, Entity> reposition) {
+                return reposition.apply(false);
+            }
+        }) != null) {
             ThermalShockReforged.LOGGER.debug("Loqendia portal travel completed: entity={}, from={}, to={}, entrance={}",
                     entity.getUUID(), server.dimension().location(), destination.dimension().location(), pos);
         }
     }
 
-    @Override public DimensionTransition getPortalDestination(ServerLevel level, Entity entity, BlockPos pos) {
+    public PortalInfo getPortalDestination(ServerLevel level, Entity entity, BlockPos pos) {
         ServerLevel destination = level.getServer().getLevel(level.dimension() == LoqendiaContent.DIMENSION ? Level.OVERWORLD : LoqendiaContent.DIMENSION);
         return destination == null ? null : LoqendiaPortalTravel.destination(level, destination, entity, pos);
     }
@@ -109,7 +116,7 @@ public final class LoqendiaPortalBlock extends Block implements Portal {
         }
         if (random.nextInt(110) == 0) {
             level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    SoundEvents.AMBIENT_WARPED_FOREST_ADDITIONS.value(), SoundSource.BLOCKS, 0.5F, random.nextFloat() * 0.4F + 0.8F, false);
+                    SoundEvents.AMBIENT_WARPED_FOREST_ADDITIONS, SoundSource.BLOCKS, 0.5F, random.nextFloat() * 0.4F + 0.8F, false);
         }
     }
 }

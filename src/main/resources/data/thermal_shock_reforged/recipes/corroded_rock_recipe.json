@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "abc",
+    "ccc"
+  ],
+  "key": {
+    "a": {
+      "item": "minecraft:raw_copper"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:corroded_rock"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:ferrous_rock"
+    }
+  },
+  "result": {
+    "count": 2,
+    "item": "thermal_shock_reforged:corroded_rock"
+  }
+}

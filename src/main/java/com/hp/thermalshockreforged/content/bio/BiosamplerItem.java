@@ -1,6 +1,6 @@
 package com.hp.thermalshockreforged.content.bio;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -16,8 +16,8 @@ final class BiosamplerItem extends Item {
 
     @Override public boolean hurtEnemy(ItemStack stack, LivingEntity victim, LivingEntity attacker) {
         boolean result = super.hurtEnemy(stack, victim, attacker);
-        if (!(victim.level() instanceof ServerLevel level) || victim.hasEffect(MobEffects.WEAKNESS)) return result;
-        var id = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
+        if (!(victim.getLevel() instanceof ServerLevel level) || victim.hasEffect(MobEffects.WEAKNESS)) return result;
+        var id = Registry.ENTITY_TYPE.getKey(victim.getType());
         if (!id.getNamespace().equals(com.hp.thermalshockreforged.ThermalShockReforged.MOD_ID)) return result;
         String cell = switch (id.getPath()) {
             case "sentrarius", "slickpede" -> "sentrapede";
@@ -28,12 +28,12 @@ final class BiosamplerItem extends Item {
             default -> null;
         };
         if (cell == null) return result;
-        stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
+        stack.hurtAndBreak(1, attacker, broken -> broken.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         var drop = new ItemEntity(level, victim.getX(), victim.getY(), victim.getZ(), new ItemStack(BioContent.item(cell + "_cell")));
         drop.setPickUpDelay(10);
         level.addFreshEntity(drop);
         victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, cell.equals("pondler") ? 2000 : 24000));
-        level.playSound(null, victim.blockPosition(), BuiltInRegistries.SOUND_EVENT.get(BioContent.id("sampling")), SoundSource.NEUTRAL, 1, 1);
+        level.playSound(null, victim.blockPosition(), Registry.SOUND_EVENT.get(BioContent.id("sampling")), SoundSource.NEUTRAL, 1, 1);
         return result;
     }
 }

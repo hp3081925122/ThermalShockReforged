@@ -1,6 +1,6 @@
 package com.hp.thermalshockreforged.entity.growth;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.*;
 import net.minecraft.world.effect.*;
@@ -13,14 +13,14 @@ import net.minecraft.world.phys.EntityHitResult;
 
 public final class GelshooterBulletEntity extends AbstractArrow implements ItemSupplier {
     public GelshooterBulletEntity(EntityType<? extends GelshooterBulletEntity> type,Level level) { super(type,level); }
-    public GelshooterBulletEntity(LivingEntity owner) { super(GrowthEntities.GELSHOOTER_BULLET.get(),owner,owner.level(),projectileItem(),null); }
-    private static ItemStack projectileItem() { return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("thermal_shock_reforged","springelatin_ball"))); }
+    public GelshooterBulletEntity(LivingEntity owner) { super(GrowthEntities.GELSHOOTER_BULLET.get(),owner,owner.getLevel()); }
+    private static ItemStack projectileItem() { return new ItemStack(Registry.ITEM.get(new ResourceLocation("thermal_shock_reforged","springelatin_ball"))); }
     @Override public ItemStack getItem() { return projectileItem(); }
-    @Override protected ItemStack getDefaultPickupItem() { return projectileItem(); }
+    @Override protected ItemStack getPickupItem() { return projectileItem(); }
     @Override protected void doPostHurtEffects(LivingEntity target) { super.doPostHurtEffects(target); target.setArrowCount(target.getArrowCount()-1); }
     @Override protected void onHitEntity(EntityHitResult hit) {
         super.onHitEntity(hit);
-        if(!level().isClientSide&&hit.getEntity() instanceof LivingEntity target) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,20,0));
+        if(!getLevel().isClientSide&&hit.getEntity() instanceof LivingEntity target) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,20,0));
     }
     @Override public void tick() { super.tick(); if(inGround)discard(); }
     public static GelshooterBulletEntity shoot(LivingEntity owner,LivingEntity target) {
@@ -32,8 +32,8 @@ public final class GelshooterBulletEntity extends AbstractArrow implements ItemS
         arrow.setSilent(true);
         arrow.setCritArrow(false);
         arrow.setBaseDamage(owner.getAttributeValue(Attributes.ATTACK_DAMAGE)*(2d/3d));
-        owner.level().addFreshEntity(arrow);
-        owner.level().playSound(null,owner.getX(),owner.getY(),owner.getZ(),SoundEvents.DISPENSER_LAUNCH,SoundSource.PLAYERS,1,1/(owner.getRandom().nextFloat()*.5f+1));
+        owner.getLevel().addFreshEntity(arrow);
+        owner.getLevel().playSound(null,owner.getX(),owner.getY(),owner.getZ(),SoundEvents.DISPENSER_LAUNCH,SoundSource.PLAYERS,1,1/(owner.getRandom().nextFloat()*.5f+1));
         return arrow;
     }
 }

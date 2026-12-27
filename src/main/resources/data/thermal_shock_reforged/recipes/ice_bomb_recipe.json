@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:permafrost"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:cobalt"
+    },
+    "c": {
+      "item": "minecraft:gunpowder"
+    }
+  },
+  "result": {
+    "count": 6,
+    "item": "thermal_shock_reforged:ice_bomb"
+  }
+}

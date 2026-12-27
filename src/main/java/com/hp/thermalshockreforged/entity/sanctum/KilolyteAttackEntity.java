@@ -5,7 +5,7 @@ import com.hp.thermalshockreforged.entity.ZapWarningEntity;
 import com.hp.thermalshockreforged.world.timing.*;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.*;
@@ -18,7 +18,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class KilolyteAttackEntity extends Entity implements ServerEndTickTask {
-    private static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "errant_damage"));
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    private static final String DAMAGE = new ResourceLocation(ThermalShockReforged.MOD_ID, "errant_damage").getPath();
     private static final int[][] OFFSETS = {{3,0,-3,0}, {0,3,0,-3}, {2,2,-2,-2}, {2,-2,-2,2}};
     private UUID caster;
     private UUID target;
@@ -43,9 +47,9 @@ public final class KilolyteAttackEntity extends Entity implements ServerEndTickT
         task.ring = ring; task.remaining = ring ? 22 : 17; task.setPos(owner.position());
         return level.addFreshEntity(task);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (caster != null && phase < (ring ? 4 : 1) && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (caster != null && phase < (ring ? 4 : 1) && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     private void capture(ServerLevel level) {
         if (level.getEntity(caster) instanceof KilolyteEntity owner) {
             sourcePosition = owner.position(); baseDamage = finiteDamage(owner.getAttributeValue(Attributes.ATTACK_DAMAGE)); setPos(sourcePosition);
@@ -53,7 +57,7 @@ public final class KilolyteAttackEntity extends Entity implements ServerEndTickT
     }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (caster == null || phase >= (ring ? 4 : 1) || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             capture(server); ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -74,7 +78,7 @@ public final class KilolyteAttackEntity extends Entity implements ServerEndTickT
             }
             int[] offsets = OFFSETS[current];
             for (int i = 0; i < 4; i += 2) {
-                var pos = BlockPos.containing(sourcePosition.x + offsets[i], sourcePosition.y, sourcePosition.z + offsets[i + 1]);
+                var pos = new BlockPos(sourcePosition.x + offsets[i], sourcePosition.y, sourcePosition.z + offsets[i + 1]);
                 var zap = ZapWarningEntity.spawn(level, pos, caster, finiteDamage(baseDamage * zapMultiplier), true);
                 if (zap != null) zap.setYRot(level.random.nextFloat() * 360);
             }
@@ -84,12 +88,12 @@ public final class KilolyteAttackEntity extends Entity implements ServerEndTickT
             if (target != null && level.getEntity(target) instanceof LivingEntity victim && !caster.equals(victim.getUUID()) && victim.isAlive() && (float) Math.sqrt(victim.position().distanceToSqr(sourcePosition)) <= 3) {
                 double rawDamage = baseDamage * meleeMultiplier - victim.getArmorValue() * armorFactor;
                 if (rawDamage < 0) ThermalShockReforged.LOGGER.debug("Clamped negative kilolyte strike damage: caster={}, target={}, rawDamage={}", caster, target, rawDamage);
-                if (Double.isFinite(rawDamage)) victim.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE)), (float) finiteDamage(rawDamage));
+                if (Double.isFinite(rawDamage)) victim.hurt(com.hp.thermalshockreforged.content.ModDamageTypes.source(DAMAGE), (float) finiteDamage(rawDamage));
             }
         }
         if (phase >= (ring ? 4 : 1)) discard(); else ServerEndTickTasks.schedule(level, getUUID());
     }
-    private static double finiteDamage(double value) { return Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0; }
+    private static double finiteDamage(double value) { return Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0; }
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         if (caster != null) tag.putUUID("KilolyteCaster", caster); if (target != null) tag.putUUID("KilolyteTarget", target);
         tag.putDouble("KilolyteSourceX", sourcePosition.x); tag.putDouble("KilolyteSourceY", sourcePosition.y); tag.putDouble("KilolyteSourceZ", sourcePosition.z);
@@ -103,8 +107,8 @@ public final class KilolyteAttackEntity extends Entity implements ServerEndTickT
         soundOrigin = BlockPos.of(tag.getLong("KilolyteSoundOrigin")); dimension = tag.getString("KilolyteDimension");
         baseDamage = finiteDamage(tag.getDouble("KilolyteBaseDamage")); meleeMultiplier = Math.min(100, finiteDamage(tag.getDouble("KilolyteMeleeMultiplier")));
         armorFactor = Math.min(100, finiteDamage(tag.getDouble("KilolyteArmorFactor"))); zapMultiplier = Math.min(100, finiteDamage(tag.getDouble("KilolyteZapMultiplier")));
-        ring = tag.getBoolean("KilolyteRing"); phase = Math.clamp(tag.getInt("KilolytePhase"), 0, ring ? 4 : 1);
-        remaining = Math.clamp(tag.getInt("KilolyteRemaining"), 1, phase == 0 ? (ring ? 22 : 17) : 2);
+        ring = tag.getBoolean("KilolyteRing"); phase = net.minecraft.util.Mth.clamp(tag.getInt("KilolytePhase"), 0, ring ? 4 : 1);
+        remaining = net.minecraft.util.Mth.clamp(tag.getInt("KilolyteRemaining"), 1, phase == 0 ? (ring ? 22 : 17) : 2);
         if (!Double.isFinite(sourcePosition.x) || !Double.isFinite(sourcePosition.y) || !Double.isFinite(sourcePosition.z)) phase = ring ? 4 : 1;
     }
 }

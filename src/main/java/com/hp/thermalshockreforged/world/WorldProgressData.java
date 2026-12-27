@@ -1,14 +1,12 @@
 package com.hp.thermalshockreforged.world;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
 public final class WorldProgressData extends SavedData {
     private static final String ID = ThermalShockReforged.MOD_ID + "_world_progress";
-    private static final Factory<WorldProgressData> FACTORY = new Factory<>(WorldProgressData::new, WorldProgressData::load);
     private static final java.util.concurrent.ConcurrentMap<net.minecraft.server.MinecraftServer, WorldProgressData> LOADED = new java.util.concurrent.ConcurrentHashMap<>();
     private double worldCrux;
     private volatile boolean altarUnlocked;
@@ -38,15 +36,15 @@ public final class WorldProgressData extends SavedData {
     private volatile int oreTier2;
 
     public static void register() {
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(WorldProgressData::levelLoaded);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(WorldProgressData::serverStopped);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WorldProgressData::levelLoaded);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WorldProgressData::serverStopped);
     }
-    private static void levelLoaded(net.neoforged.neoforge.event.level.LevelEvent.Load event) {
+    private static void levelLoaded(net.minecraftforge.event.level.LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)) {
             LOADED.put(level.getServer(), get(level));
         }
     }
-    private static void serverStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) { LOADED.remove(event.getServer()); }
+    private static void serverStopped(net.minecraftforge.event.server.ServerStoppedEvent event) { LOADED.remove(event.getServer()); }
     public static WorldProgressData forGeneration(ServerLevel level) {
         WorldProgressData data = LOADED.get(level.getServer());
         if (data == null) throw new IllegalStateException("World progress was not loaded before chunk generation");
@@ -71,7 +69,7 @@ public final class WorldProgressData extends SavedData {
     }
 
     public static WorldProgressData get(ServerLevel level) {
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, ID);
+        return level.getServer().overworld().getDataStorage().computeIfAbsent(WorldProgressData::load, WorldProgressData::new, ID);
     }
     public boolean palaceExists() { return palaceExists; }
     public boolean beginPalacePlacement() {
@@ -147,7 +145,7 @@ public final class WorldProgressData extends SavedData {
             setDirty();
         }
     }
-    private static WorldProgressData load(CompoundTag tag, HolderLookup.Provider lookup) {
+    private static WorldProgressData load(CompoundTag tag) {
         var data = new WorldProgressData();
         double value = tag.getDouble("WorldCrux");
         data.worldCrux = Double.isFinite(value) ? Math.max(0, value) : 0;
@@ -171,7 +169,7 @@ public final class WorldProgressData extends SavedData {
         return data;
     }
     private static int validOreTier(int value) { return value == 1 || value == 2 ? value : 0; }
-    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider lookup) {
+    @Override public CompoundTag save(CompoundTag tag) {
         tag.putDouble("WorldCrux", worldCrux);
         tag.putBoolean("AltarUnlocked", altarUnlocked);
         tag.putBoolean("SquallSpawn", squallSpawn);

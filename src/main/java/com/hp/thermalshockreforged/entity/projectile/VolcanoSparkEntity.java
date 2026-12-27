@@ -19,6 +19,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 public final class VolcanoSparkEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private final List<PendingSpark> pending = new ArrayList<>(3);
     private UUID source;
     private static final class PendingSpark {
@@ -46,11 +50,11 @@ public final class VolcanoSparkEntity extends Entity implements ServerEndTickTas
         ServerEndTickTasks.schedule(level, task.getUUID());
         return task.getUUID();
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (pending.isEmpty()) discard();
             else ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -87,7 +91,7 @@ public final class VolcanoSparkEntity extends Entity implements ServerEndTickTas
         ListTag sparks = tag.getList("PendingSparks", Tag.TAG_COMPOUND);
         for (int i = 0; i < Math.min(3, sparks.size()); i++) {
             CompoundTag value = sparks.getCompound(i);
-            pending.add(new PendingSpark(Math.clamp(value.getInt("Delay"), 1, 3), BlockPos.of(value.getLong("SoundAnchor"))));
+            pending.add(new PendingSpark(net.minecraft.util.Mth.clamp(value.getInt("Delay"), 1, 3), BlockPos.of(value.getLong("SoundAnchor"))));
         }
         if (!Double.isFinite(getX()) || !Double.isFinite(getY()) || !Double.isFinite(getZ())) pending.clear();
     }

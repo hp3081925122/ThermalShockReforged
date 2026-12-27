@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "aba",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:jellercel_cell"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:springelatin_bucket"
+    }
+  },
+  "result": {
+    "count": 8,
+    "item": "thermal_shock_reforged:springelatin_ball"
+  }
+}

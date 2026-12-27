@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.content.remainingutility;
 import java.util.Comparator;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
@@ -18,7 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 public final class DevCharacterToolItem extends Item {
-    private static final TagKey<EntityType<?>> CHARACTERS = TagKey.create(Registries.ENTITY_TYPE, RemainingUtilityContent.id("character_mobs"));
+    private static final TagKey<EntityType<?>> CHARACTERS = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, RemainingUtilityContent.id("character_mobs"));
     private final boolean delete;
 
     DevCharacterToolItem(boolean delete) {
@@ -35,7 +35,7 @@ public final class DevCharacterToolItem extends Item {
             for (Entity target : targets) {
                 if (delete) {
                     target.discard();
-                    level.playSound(null, BlockPos.containing(center), RemainingUtilityContent.sound("infestorkill"), SoundSource.NEUTRAL, 1, 1);
+                    level.playSound(null, new BlockPos(center), RemainingUtilityContent.sound("infestorkill"), SoundSource.NEUTRAL, 1, 1);
                 } else {
                     target.lookAt(EntityAnchorArgument.Anchor.EYES, center);
                 }

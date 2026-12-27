@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.level.portal.PortalShape;
 import net.minecraft.world.phys.Vec3;
 
@@ -30,7 +30,7 @@ public final class LoqendiaPortalTravel {
 
     private LoqendiaPortalTravel(ServerLevel level) { this.level = level; }
 
-    public static DimensionTransition destination(ServerLevel source, ServerLevel destination, Entity entity, BlockPos entrance) {
+    public static PortalInfo destination(ServerLevel source, ServerLevel destination, Entity entity, BlockPos entrance) {
         double scale = DimensionType.getTeleportationScale(source.dimensionType(), destination.dimensionType());
         WorldBorder border = destination.getWorldBorder();
         BlockPos search = border.clampToBounds(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
@@ -43,8 +43,8 @@ public final class LoqendiaPortalTravel {
         if (exit.isEmpty()) {
             int safeY = Mth.clamp(destination.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, search.getX(), search.getZ()),
                     destination.getMinBuildHeight() + 1, destination.getMaxBuildHeight() - 2);
-            var safePos = PortalShape.findCollisionFreePosition(Vec3.atBottomCenterOf(search.atY(safeY)), destination, entity, entity.getDimensions(entity.getPose()));
-            return new DimensionTransition(destination, safePos, Vec3.ZERO, entity.getYRot(), entity.getXRot(), DimensionTransition.PLAY_PORTAL_SOUND);
+            var safePos = findCollisionFreePosition(Vec3.atBottomCenterOf(search.atY(safeY)), destination, entity, entity.getDimensions(entity.getPose()));
+            return new PortalInfo(safePos, Vec3.ZERO, entity.getYRot(), entity.getXRot());
         }
         var entryState = source.getBlockState(entrance);
         Direction.Axis entryAxis = entryState.getOptionalValue(LoqendiaPortalBlock.AXIS).orElse(Direction.Axis.X);
@@ -58,16 +58,16 @@ public final class LoqendiaPortalTravel {
         var origin = rectangle.minCorner;
         Direction.Axis exitAxis = destination.getBlockState(origin).getOptionalValue(LoqendiaPortalBlock.AXIS).orElse(Direction.Axis.X);
         var dimensions = entity.getDimensions(entity.getPose());
-        double across = dimensions.width() / 2.0 + ((double) rectangle.axis1Size - dimensions.width()) * relative.x();
-        double height = ((double) rectangle.axis2Size - dimensions.height()) * relative.y();
+        double across = dimensions.width / 2.0 + ((double) rectangle.axis1Size - dimensions.width) * relative.x();
+        double height = ((double) rectangle.axis2Size - dimensions.height) * relative.y();
         double normal = 0.5 + relative.z();
         boolean xAxis = exitAxis == Direction.Axis.X;
         var point = new Vec3(origin.getX() + (xAxis ? across : normal), origin.getY() + height, origin.getZ() + (xAxis ? normal : across));
-        point = PortalShape.findCollisionFreePosition(point, destination, entity, dimensions);
+        point = findCollisionFreePosition(point, destination, entity, dimensions);
         Vec3 velocity = entity.getDeltaMovement();
         boolean rotate = entryAxis != exitAxis;
         if (rotate) velocity = new Vec3(velocity.z, velocity.y, -velocity.x);
-        return new DimensionTransition(destination, point, velocity, entity.getYRot() + (rotate ? 90 : 0), entity.getXRot(), DimensionTransition.PLAY_PORTAL_SOUND);
+        return new PortalInfo(point, velocity, entity.getYRot() + (rotate ? 90 : 0), entity.getXRot());
     }
 
     private Optional<BlockUtil.FoundRectangle> findPortal(BlockPos search, WorldBorder border) {
@@ -157,7 +157,7 @@ public final class LoqendiaPortalTravel {
 
     private boolean canReplace(BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        return state.canBeReplaced() && state.getFluidState().isEmpty();
+        return state.getMaterial().isReplaceable() && state.getFluidState().isEmpty();
     }
 
     private boolean canHostFrame(BlockPos origin, BlockPos.MutableBlockPos scratch, Direction along, int side) {
@@ -166,9 +166,18 @@ public final class LoqendiaPortalTravel {
             for (int y = -1; y < 4; y++) {
                 scratch.setWithOffset(origin, x * along.getStepX() + side * normal.getStepX(), y,
                         x * along.getStepZ() + side * normal.getStepZ());
-                if (y < 0 ? !level.getBlockState(scratch).isSolid() : !canReplace(scratch)) return false;
+                if (y < 0 ? !level.getBlockState(scratch).getMaterial().isSolid() : !canReplace(scratch)) return false;
             }
         }
         return true;
+    }
+
+    private static Vec3 findCollisionFreePosition(Vec3 feet, ServerLevel world, Entity entity, net.minecraft.world.entity.EntityDimensions size) {
+        if (size.width > 4 || size.height > 4) return feet;
+        double half = size.height / 2D;
+        Vec3 center = feet.add(0, half, 0);
+        var bounds = net.minecraft.world.phys.AABB.ofSize(center, size.width, 0, size.width).expandTowards(0, 1, 0).inflate(1E-6);
+        return world.findFreePosition(entity, net.minecraft.world.phys.shapes.Shapes.create(bounds), center, size.width, size.height, size.width)
+                .map(point -> point.subtract(0, half, 0)).orElse(feet);
     }
 }

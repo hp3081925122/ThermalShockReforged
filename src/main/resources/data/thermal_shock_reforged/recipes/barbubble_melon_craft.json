@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:barbubble_melon"
+    }
+  ],
+  "result": {
+    "count": 6,
+    "item": "thermal_shock_reforged:barbubble_melon_slice"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:cobalt"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "item": "thermal_shock_reforged:cobalt_rod"
+  }
+}

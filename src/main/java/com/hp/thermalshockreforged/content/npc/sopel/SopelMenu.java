@@ -22,12 +22,12 @@ public final class SopelMenu extends AbstractContainerMenu {
         this.page = page;
         anchor = pos.immutable();
         owner = inventory.player;
-        level = owner.level();
+        level = owner.getLevel();
         this.body = body;
     }
     @Override public boolean stillValid(Player player) {
-        if (player != owner || player.level() != level || !player.isAlive() || !level.hasChunkAt(anchor)) return false;
-        if (page == SopelPage.END) return level.isClientSide || body != null && body.isAlive() && body.level() == level
+        if (player != owner || player.getLevel() != level || !player.isAlive() || !level.hasChunkAt(anchor)) return false;
+        if (page == SopelPage.END) return level.isClientSide || body != null && body.isAlive() && body.getLevel() == level
                 && body.getType() == SopelEntityContent.DOWNED.get() && player.distanceToSqr(body) <= 64;
         return AbstractContainerMenu.stillValid(ContainerLevelAccess.create(level, anchor), player, GeoDecorContent.block(GeoDecorKind.DESK_DIRECTOR));
     }

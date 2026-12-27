@@ -20,6 +20,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class EpsilonAttackEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private UUID caster;
     private UUID target;
     private Vec3 casterPosition = Vec3.ZERO;
@@ -40,7 +44,7 @@ public final class EpsilonAttackEntity extends Entity implements ServerEndTickTa
         return level.addFreshEntity(task) ? task.getUUID() : null;
     }
     void capture(ProtoiEpsilonEntity owner) {
-        if (!owner.getUUID().equals(caster) || owner.level() != level()) return;
+        if (!owner.getUUID().equals(caster) || owner.getLevel() != getLevel()) return;
         casterPosition = owner.position(); eyeHeight = owner.getEyeHeight(); setPos(casterPosition);
     }
     private void sampleTarget(ServerLevel level) {
@@ -59,12 +63,12 @@ public final class EpsilonAttackEntity extends Entity implements ServerEndTickTa
         setYRot(Mth.wrapDegrees((float)(Mth.atan2(delta.z, delta.x) * 180.0F / (float)Math.PI) - 90.0F));
         return calculateViewVector(getXRot(), getYRot());
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (caster != null && phase < 2 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (caster != null && phase < 2 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (caster == null || phase >= 2 || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             sampleTarget(server);
             if (server.getEntity(caster) instanceof ProtoiEpsilonEntity owner) capture(owner);
@@ -81,7 +85,7 @@ public final class EpsilonAttackEntity extends Entity implements ServerEndTickTa
         remaining = 20;
         if (action == 0) {
             level.playSound(null, soundOrigin, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1, 1);
-            var bomb = ProjectileContent.EPSILON_BOMB.get().spawn(level, BlockPos.containing(casterPosition.x, casterPosition.y + 1, casterPosition.z), MobSpawnType.MOB_SUMMONED);
+            var bomb = ProjectileContent.EPSILON_BOMB.get().spawn(level, null, null, null, new BlockPos(casterPosition.x, casterPosition.y + 1, casterPosition.z), MobSpawnType.MOB_SUMMONED, false, false);
             if (bomb != null && !bomb.isRemoved()) {
                 bomb.setYRot(getYRot()); bomb.setYBodyRot(getYRot()); bomb.setYHeadRot(getYRot()); bomb.setXRot(getXRot());
                 bomb.setDeltaMovement(look.x * 2, look.y * 1.5, look.z * 2);
@@ -90,7 +94,7 @@ public final class EpsilonAttackEntity extends Entity implements ServerEndTickTa
         } else {
             level.playSound(null, soundOrigin, SoundEvents.FIREWORK_ROCKET_BLAST_FAR, SoundSource.HOSTILE, 1, -3);
             if (owner != null) {
-                owner.addEffect(new MobEffectInstance(AuraContent.DAMAGING_AURA, 20, 6, false, true));
+                owner.addEffect(new MobEffectInstance(AuraContent.DAMAGING_AURA.get(), 20, 6, false, true));
                 float dx = (float)(targetPosition.x - casterPosition.x), dy = (float)(targetPosition.y - casterPosition.y), dz = (float)(targetPosition.z - casterPosition.z);
                 boolean distant = Mth.sqrt(dx * dx + dy * dy + dz * dz) > 14;
                 owner.setDeltaMovement(look.x * (distant ? 2.2 : 1), look.y * (distant ? 1.2 : .7), look.z * (distant ? 2.2 : 1));
@@ -115,7 +119,7 @@ public final class EpsilonAttackEntity extends Entity implements ServerEndTickTa
         targetPosition = new Vec3(tag.getDouble("TargetX"), tag.getDouble("TargetY"), tag.getDouble("TargetZ"));
         targetEyes = new Vec3(tag.getDouble("EyesX"), tag.getDouble("EyesY"), tag.getDouble("EyesZ"));
         eyeHeight = tag.getDouble("EyeHeight"); soundOrigin = BlockPos.of(tag.getLong("SoundOrigin")); dimension = tag.getString("Dimension");
-        remaining = Math.clamp(tag.getInt("Remaining"), 1, 20); phase = Math.clamp(tag.getInt("Phase"), 0, 2);
+        remaining = net.minecraft.util.Mth.clamp(tag.getInt("Remaining"), 1, 20); phase = net.minecraft.util.Mth.clamp(tag.getInt("Phase"), 0, 2);
         if (!finite(casterPosition) || !finite(targetPosition) || !finite(targetEyes) || !Double.isFinite(eyeHeight)) phase = 2;
     }
     private static boolean finite(Vec3 value) { return Double.isFinite(value.x) && Double.isFinite(value.y) && Double.isFinite(value.z); }

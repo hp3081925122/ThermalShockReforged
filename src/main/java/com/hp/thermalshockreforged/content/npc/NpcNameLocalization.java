@@ -6,8 +6,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 
 public final class NpcNameLocalization {
     private record NameEntry(String key, String english) { }
@@ -28,7 +28,7 @@ public final class NpcNameLocalization {
 
     private NpcNameLocalization() { }
 
-    public static void register() { NeoForge.EVENT_BUS.addListener(NpcNameLocalization::join); }
+    public static void register() { MinecraftForge.EVENT_BUS.addListener(NpcNameLocalization::join); }
 
     private static void join(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;

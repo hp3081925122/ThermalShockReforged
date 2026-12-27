@@ -14,7 +14,7 @@ public final class AtlasEffectDisplay {
         List<MobEffectInstance> display = new ArrayList<>(real.size() + 1);
         int amplifier = 9, duration = arrival.arrivalProtectionTicks();
         for (var effect : real) {
-            if (effect.is(MobEffects.DAMAGE_RESISTANCE)) {
+            if (effect.getEffect() == MobEffects.DAMAGE_RESISTANCE) {
                 if (effect.getAmplifier() > amplifier) { amplifier = effect.getAmplifier(); duration = effect.getDuration(); }
                 else if (effect.getAmplifier() == amplifier) duration = Math.max(duration, effect.getDuration());
             } else display.add(effect);

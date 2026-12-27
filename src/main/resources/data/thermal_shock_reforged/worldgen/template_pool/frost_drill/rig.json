@@ -1,4 +1,5 @@
 {
+  "name": "thermal_shock_reforged:frost_drill/rig",
   "fallback": "minecraft:empty",
   "elements": [
     {

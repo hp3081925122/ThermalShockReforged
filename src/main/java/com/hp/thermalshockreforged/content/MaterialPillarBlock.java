@@ -4,13 +4,13 @@ import com.hp.thermalshockreforged.ThermalShockReforged;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.ItemAbilities;
-import net.neoforged.neoforge.common.ItemAbility;
+import net.minecraftforge.common.ToolActions;
+import net.minecraftforge.common.ToolAction;
 
 public final class MaterialPillarBlock extends RotatedPillarBlock {
     public static final Map<String, String> STRIPPING = Map.of(
@@ -26,7 +26,7 @@ public final class MaterialPillarBlock extends RotatedPillarBlock {
     }
 
     @Override
-    protected int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
+    public int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
         return 15;
     }
 
@@ -36,9 +36,9 @@ public final class MaterialPillarBlock extends RotatedPillarBlock {
     }
 
     @Override
-    public BlockState getToolModifiedState(BlockState state, UseOnContext context, ItemAbility itemAbility, boolean simulate) {
-        if (itemAbility == ItemAbilities.AXE_STRIP) {
-            var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+    public BlockState getToolModifiedState(BlockState state, UseOnContext context, ToolAction itemAbility, boolean simulate) {
+        if (itemAbility == ToolActions.AXE_STRIP) {
+            var id = Registry.BLOCK.getKey(state.getBlock());
             if (id.getNamespace().equals(ThermalShockReforged.MOD_ID)) {
                 String target = STRIPPING.get(id.getPath());
                 if (target != null) {

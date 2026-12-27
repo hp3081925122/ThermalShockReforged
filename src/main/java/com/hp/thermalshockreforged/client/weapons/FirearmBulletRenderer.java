@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.client.weapons;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.weapons.*;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.mojang.math.Vector3f;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.client.renderer.*;
@@ -11,11 +11,11 @@ import net.minecraft.client.renderer.entity.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 
 public final class FirearmBulletRenderer extends EntityRenderer<FirearmBulletEntity> {
-    public static final ModelLayerLocation LAYER = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "model_small_laser_beam"), "main");
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/entities/gruntglow.png");
+    public static final ModelLayerLocation LAYER = new ModelLayerLocation(new ResourceLocation(ThermalShockReforged.MOD_ID, "model_small_laser_beam"), "main");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/entities/gruntglow.png");
     private final ModelPart group;
     public FirearmBulletRenderer(EntityRendererProvider.Context context) { super(context); group = context.bakeLayer(LAYER).getChild("group"); }
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -33,9 +33,9 @@ public final class FirearmBulletRenderer extends EntityRenderer<FirearmBulletEnt
     }
     @Override public void render(FirearmBulletEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90));
-        pose.mulPose(Axis.ZP.rotationDegrees(90 + Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
-        group.render(pose, buffers.getBuffer(RenderType.entityCutout(TEXTURE)), light, OverlayTexture.NO_OVERLAY, -1);
+        pose.mulPose(Vector3f.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90));
+        pose.mulPose(Vector3f.ZP.rotationDegrees(90 + Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
+        group.render(pose, buffers.getBuffer(RenderType.entityCutout(TEXTURE)), light, OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
         pose.popPose();
         super.render(entity, yaw, partialTick, pose, buffers, light);
     }

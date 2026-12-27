@@ -18,12 +18,12 @@ public final class LautMenu extends AbstractContainerMenu {
     private final Level level;
     private boolean committed;
     public LautMenu(LautPage page, int id, Inventory inventory, int npcId, UUID npcUuid, BlockPos anchor) {
-        super(LautContent.menu(page), id); this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.anchor = anchor.immutable(); owner = inventory.player; level = owner.level();
+        super(LautContent.menu(page), id); this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.anchor = anchor.immutable(); owner = inventory.player; level = owner.getLevel();
     }
     private LautEntity npc() { return level.getEntity(npcId) instanceof LautEntity npc && npc.getUUID().equals(npcUuid) ? npc : null; }
     @Override public boolean stillValid(Player player) {
         var npc = npc();
-        return player == owner && player.level() == level && player.isAlive() && npc != null && npc.isAlive() && !npc.isRemoved() && player.distanceToSqr(npc) <= 64 && (page.terminal() || !npc.completed());
+        return player == owner && player.getLevel() == level && player.isAlive() && npc != null && npc.isAlive() && !npc.isRemoved() && player.distanceToSqr(npc) <= 64 && (page.terminal() || !npc.completed());
     }
     @Override public boolean clickMenuButton(Player player, int button) {
         if (committed || !(player instanceof ServerPlayer server) || player.containerMenu != this || !stillValid(player)) return false;

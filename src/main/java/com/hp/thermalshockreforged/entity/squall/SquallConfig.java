@@ -1,16 +1,16 @@
 package com.hp.thermalshockreforged.entity.squall;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class SquallConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue HEALTH, ARMOR, DAMAGE, SPEED, RESISTANCE;
-    public static final ModConfigSpec.DoubleValue DRIFT_SPEED, PHASE_RATIO, PHASE_COOLDOWN_SCALE, SKILL_KNOCKBACK;
-    public static final ModConfigSpec.DoubleValue SURGE_MULTIPLIER, SURGE_RADIUS, GALE_MULTIPLIER, GALE_RADIUS, GALE_PULL_RADIUS, GALE_PULL_STRENGTH, BOLT_MULTIPLIER, BOLT_RADIUS;
-    public static final ModConfigSpec.IntValue SURGE_COOLDOWN, GALE_COOLDOWN, BOLT_COOLDOWN, BOLT_COUNT, LIGHT_LEVEL;
-    public static final ModConfigSpec.DoubleValue LIGHT_DAMAGE_MULTIPLIER, AURA_RADIUS;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue HEALTH, ARMOR, DAMAGE, SPEED, RESISTANCE;
+    public static final ForgeConfigSpec.DoubleValue DRIFT_SPEED, PHASE_RATIO, PHASE_COOLDOWN_SCALE, SKILL_KNOCKBACK;
+    public static final ForgeConfigSpec.DoubleValue SURGE_MULTIPLIER, SURGE_RADIUS, GALE_MULTIPLIER, GALE_RADIUS, GALE_PULL_RADIUS, GALE_PULL_STRENGTH, BOLT_MULTIPLIER, BOLT_RADIUS;
+    public static final ForgeConfigSpec.IntValue SURGE_COOLDOWN, GALE_COOLDOWN, BOLT_COOLDOWN, BOLT_COUNT, LIGHT_LEVEL;
+    public static final ForgeConfigSpec.DoubleValue LIGHT_DAMAGE_MULTIPLIER, AURA_RADIUS;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         builder.push("attributes");
         HEALTH = builder.comment("最大生命值 / Maximum health").defineInRange("maxHealth", 554.0, 1, 1000000);
         ARMOR = builder.comment("护甲 / Armor").defineInRange("armor", 0.0, 0, 1000);

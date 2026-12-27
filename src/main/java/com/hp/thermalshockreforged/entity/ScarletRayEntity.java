@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import com.hp.thermalshockreforged.content.MaterialContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -10,7 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -23,36 +31,29 @@ import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.neoforged.neoforge.common.NeoForgeMod;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraftforge.common.ForgeMod;
 
 public final class ScarletRayEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(ScarletRayEntity.class, EntityDataSerializers.STRING);
-    private static final RawAnimation SWIM = RawAnimation.begin().thenLoop("swim");
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private static final AnimationBuilder SWIM = new AnimationBuilder().loop("swim");
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
 
     public ScarletRayEntity(EntityType<? extends ScarletRayEntity> type, Level level) {
         super(type, level);
         xpReward = 1;
-        setPathfindingMalus(PathType.WATER, 0);
+        setPathfindingMalus(BlockPathTypes.WATER, 0);
         moveControl = new PassiveSwimMoveControl(this);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 1).add(Attributes.MAX_HEALTH, 6).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6).add(NeoForgeMod.SWIM_SPEED, 1);
+        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 1).add(Attributes.MAX_HEALTH, 6).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F).add(ForgeMod.SWIM_SPEED.get(), 1);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TEXTURE, "scarletray");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(TEXTURE, "scarletray");
     }
 
     public String texture() {
@@ -100,7 +101,7 @@ public final class ScarletRayEntity extends PathfinderMob implements GeoEntity {
 
     @Override
     public boolean hurt(DamageSource source, float damage) {
-        return !source.is(DamageTypes.DROWN) && super.hurt(source, damage);
+        return !"drown".equals(source.getMsgId()) && super.hurt(source, damage);
     }
 
     @Override
@@ -126,14 +127,14 @@ public final class ScarletRayEntity extends PathfinderMob implements GeoEntity {
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> state.setAndContinue(SWIM)));
-        controllers.add(new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP)
-                .triggerableAnim("swim", RawAnimation.begin().thenPlay("swim")));
+    public void registerControllers(AnimationData controllers) {
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> ClipController.play(state, SWIM)));
+        controllers.addAnimationController(new ClipController<>(this, "procedure", 4, state -> PlayState.STOP)
+                .triggerableAnim("swim", new AnimationBuilder().playOnce("swim")));
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
+    public AnimationFactory getFactory() {
         return animations;
     }
 }

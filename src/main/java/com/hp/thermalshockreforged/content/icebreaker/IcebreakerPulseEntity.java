@@ -19,6 +19,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 public final class IcebreakerPulseEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private BlockPos anchor = BlockPos.ZERO;
     private String dimension = "";
     private int phase;
@@ -50,16 +54,16 @@ public final class IcebreakerPulseEntity extends Entity implements ServerEndTick
         return true;
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() {
-        super.onAddedToLevel();
-        if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() {
+        super.onAddedToWorld();
+        if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
 
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!valid(server)) { discard(); return; }
             setPos(anchor.getX() + .5, anchor.getY() + .5, anchor.getZ() + .5);
             ServerEndTickTasks.schedule(server, getUUID());
@@ -133,7 +137,7 @@ public final class IcebreakerPulseEntity extends Entity implements ServerEndTick
         anchor = BlockPos.of(tag.getLong("IcebreakerAnchor"));
         dimension = tag.getString("IcebreakerDimension");
         phase = tag.getInt("IcebreakerPhase");
-        remaining = Math.clamp(tag.getInt("IcebreakerRemaining"), 1, phase == 0 ? 20 : 10);
+        remaining = net.minecraft.util.Mth.clamp(tag.getInt("IcebreakerRemaining"), 1, phase == 0 ? 20 : 10);
         armed = tag.getBoolean("IcebreakerArmed") && tag.contains("IcebreakerAnchor") && phase >= 0 && phase < 2;
         noPhysics = true;
         setNoGravity(true);

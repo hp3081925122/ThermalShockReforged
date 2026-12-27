@@ -1,7 +1,15 @@
 package com.hp.thermalshockreforged.entity;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import net.minecraft.core.BlockPos;
-import net.minecraft.tags.DamageTypeTags;
+
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -15,7 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -28,38 +36,31 @@ import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.neoforged.neoforge.common.NeoForgeMod;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraftforge.common.ForgeMod;
 
 public final class PondlerEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(PondlerEntity.class, EntityDataSerializers.STRING);
-    private static final RawAnimation WATER_IDLE = RawAnimation.begin().thenLoop("idle");
-    private static final RawAnimation LAND_IDLE = RawAnimation.begin().thenLoop("landidle");
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private static final AnimationBuilder WATER_IDLE = new AnimationBuilder().loop("idle");
+    private static final AnimationBuilder LAND_IDLE = new AnimationBuilder().loop("landidle");
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
     private int jumpCooldown;
 
     public PondlerEntity(EntityType<? extends PondlerEntity> type, Level level) {
         super(type, level);
         xpReward = 2;
-        setPathfindingMalus(PathType.WATER, 0);
+        setPathfindingMalus(BlockPathTypes.WATER, 0);
         moveControl = new PassiveSwimMoveControl(this);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 1).add(Attributes.MAX_HEALTH, 2).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6).add(NeoForgeMod.SWIM_SPEED, 1);
+        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 1).add(Attributes.MAX_HEALTH, 2).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F).add(ForgeMod.SWIM_SPEED.get(), 1);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TEXTURE, "green_pondler");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(TEXTURE, "green_pondler");
     }
 
     public String texture() {
@@ -86,8 +87,8 @@ public final class PondlerEntity extends PathfinderMob implements GeoEntity {
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
-        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, group);
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, group, spawnTag);
         setTexture(random.nextDouble() < 0.5 ? "orange_pondler" : "green_pondler");
         return result;
     }
@@ -95,10 +96,10 @@ public final class PondlerEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void baseTick() {
         super.baseTick();
-        if (level().isClientSide || !isAlive()) return;
+        if (getLevel().isClientSide || !isAlive()) return;
         if (jumpCooldown > 0) jumpCooldown--;
-        if (jumpCooldown > 0 || level().getBlockState(blockPosition().below()).canOcclude()) return;
-        if (level().getBlockState(blockPosition()).is(Blocks.AIR)) {
+        if (jumpCooldown > 0 || getLevel().getBlockState(blockPosition().below()).canOcclude()) return;
+        if (getLevel().getBlockState(blockPosition()).is(Blocks.AIR)) {
             var look = getLookAngle();
             setDeltaMovement(look.x * 0.2, 1, look.z * 0.2);
             jumpCooldown = (int) Math.round(80 + random.nextDouble() * 220);
@@ -111,14 +112,11 @@ public final class PondlerEntity extends PathfinderMob implements GeoEntity {
 
     @Override
     protected float getDamageAfterMagicAbsorb(DamageSource source, float damage) {
-        if (!level().getBlockState(blockPosition()).is(Blocks.AIR) && !source.is(DamageTypeTags.BYPASSES_EFFECTS) && !source.is(DamageTypeTags.BYPASSES_RESISTANCE)) {
+        if (!getLevel().getBlockState(blockPosition()).is(Blocks.AIR) && !source.isBypassMagic() && !source.equals(net.minecraft.world.damagesource.DamageSource.OUT_OF_WORLD)) {
             if (Float.isFinite(damage) && damage > 0) {
-                if (!damageContainers.empty()) damageContainers.peek().setReduction(net.neoforged.neoforge.common.damagesource.DamageContainer.Reduction.MOB_EFFECTS, damage);
                 if (damage < 3.4028235E37F && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
                     player.awardStat(net.minecraft.stats.Stats.DAMAGE_DEALT_RESISTED, Math.round(damage * 10));
                 }
-            } else if (!damageContainers.empty()) {
-                damageContainers.peek().setNewDamage(0);
             }
             return 0;
         }
@@ -147,12 +145,12 @@ public final class PondlerEntity extends PathfinderMob implements GeoEntity {
 
     @Override
     public boolean hurt(DamageSource source, float damage) {
-        if (!level().getBlockState(blockPosition()).is(Blocks.AIR)) {
+        if (!getLevel().getBlockState(blockPosition()).is(Blocks.AIR)) {
             var look = getLookAngle();
             setDeltaMovement(look.x, 0, look.z);
             hasImpulse = true;
         }
-        return !source.is(DamageTypes.DROWN) && super.hurt(source, damage);
+        return !"drown".equals(source.getMsgId()) && super.hurt(source, damage);
     }
 
     @Override
@@ -180,18 +178,18 @@ public final class PondlerEntity extends PathfinderMob implements GeoEntity {
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP)
-                .triggerableAnim("jump", RawAnimation.begin().thenPlay("jump"))
-                .triggerableAnim("landidle", RawAnimation.begin().thenPlay("landidle"))
-                .triggerableAnim("idle", RawAnimation.begin().thenPlay("idle"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
-                ? PlayState.STOP : state.setAndContinue(isInWaterOrBubble() ? WATER_IDLE : LAND_IDLE)));
-        controllers.add(procedure);
+    public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP)
+                .triggerableAnim("jump", new AnimationBuilder().playOnce("jump"))
+                .triggerableAnim("landidle", new AnimationBuilder().playOnce("landidle"))
+                .triggerableAnim("idle", new AnimationBuilder().playOnce("idle"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
+                ? PlayState.STOP : ClipController.play(state, isInWaterOrBubble() ? WATER_IDLE : LAND_IDLE)));
+        controllers.addAnimationController(procedure);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
+    public AnimationFactory getFactory() {
         return animations;
     }
 }

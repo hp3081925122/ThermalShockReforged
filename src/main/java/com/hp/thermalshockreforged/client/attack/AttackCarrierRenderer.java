@@ -13,6 +13,6 @@ public final class AttackCarrierRenderer<T extends AttackCarrierBody> extends Mo
         super(context, new CodModel<>(context.bakeLayer(ModelLayers.COD)), 0);
         ThermalShockReforged.LOGGER.debug("Attack carrier renderer initialized with legacy Cod model and zero shadow");
     }
-    @Override public ResourceLocation getTextureLocation(T entity) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/entities/zerkglow.png"); }
+    @Override public ResourceLocation getTextureLocation(T entity) { return new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/entities/zerkglow.png"); }
     @Override protected boolean isBodyVisible(T entity) { return false; }
 }

@@ -19,10 +19,9 @@ public final class IceBulletEntity extends AbstractArrow implements ItemSupplier
     private int lifetime;
     private double impactKnockback;
     public IceBulletEntity(EntityType<? extends IceBulletEntity> type, Level level) { super(type, level); pickup = Pickup.DISALLOWED; }
-    @Override protected ItemStack getPickupItem() { return ItemStack.EMPTY; }
     @Override public void setOwner(Entity owner) { super.setOwner(owner); pickup = Pickup.DISALLOWED; }
     @Override public ItemStack getItem() { return new ItemStack(MaterialContent.items().get("ice_projectile").get()); }
-    @Override protected ItemStack getDefaultPickupItem() { return new ItemStack(MaterialContent.items().get("ice_projectile").get()); }
+    @Override protected ItemStack getPickupItem() { return new ItemStack(MaterialContent.items().get("ice_projectile").get()); }
     public void configure(IceCreatureEntity source, boolean owned, double multiplier, double knockback) {
         caster = source.getUUID();
         if (owned) setOwner(source);
@@ -40,25 +39,25 @@ public final class IceBulletEntity extends AbstractArrow implements ItemSupplier
     public void configureUnowned(UUID source, double damage) {
         caster = source;
         setOwner(null);
-        setBaseDamage(Double.isFinite(damage) ? Math.clamp(damage, 0, Float.MAX_VALUE) : 0);
+        setBaseDamage(Double.isFinite(damage) ? net.minecraft.util.Mth.clamp(damage, 0, Float.MAX_VALUE) : 0);
         impactKnockback = 0;
         pickup = Pickup.DISALLOWED;
         setSilent(true); setCritArrow(false);
     }
     @Override protected boolean canHitEntity(Entity entity) { return (caster == null || !caster.equals(entity.getUUID())) && super.canHitEntity(entity); }
-    @Override protected void doPostHurtEffects(LivingEntity entity) { super.doPostHurtEffects(entity); entity.setArrowCount(Math.max(0, entity.getArrowCount() - 1)); }
-    @Override protected void doKnockback(LivingEntity target, DamageSource source) {
-        double resistance = Math.clamp(1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
+    @Override protected void doPostHurtEffects(LivingEntity entity) { impactKnockback(entity); super.doPostHurtEffects(entity); entity.setArrowCount(Math.max(0, entity.getArrowCount() - 1)); }
+    private void impactKnockback(LivingEntity target) {
+        double resistance = net.minecraft.util.Mth.clamp(1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
         var impulse = getDeltaMovement().multiply(1, 0, 1).normalize().scale(impactKnockback * resistance);
         if (impulse.lengthSqr() > 0) { target.push(impulse.x, 0.1 * resistance, impulse.z); target.hurtMarked = true; }
     }
     @Override public void tick() {
-        if (!level().isClientSide && lifetime >= 40) { discard(); return; }
+        if (!getLevel().isClientSide && lifetime >= 40) { discard(); return; }
         super.tick();
         setNoGravity(true);
-        level().addParticle(FaunaEntities.WHITE_ORB.get(), getX(), getY(), getZ(), 0, 0, 0);
+        getLevel().addParticle(FaunaEntities.WHITE_ORB.get(), getX(), getY(), getZ(), 0, 0, 0);
         if (inGround) discard();
-        if (!isRemoved() && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+        if (!isRemoved() && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
     @Override public void endTick(ServerLevel level) { if (!isRemoved() && ++lifetime >= 40) discard(); }
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putInt("IceLifetime", lifetime); tag.putDouble("IceKnockback", impactKnockback); if (caster != null) tag.putUUID("IceCaster", caster); }

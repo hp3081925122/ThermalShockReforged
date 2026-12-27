@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "aba",
+    "aca"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:slushball"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:permafrost"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:skorio_waffle"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:icy_snowcone"
+  }
+}

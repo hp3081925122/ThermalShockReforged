@@ -1,5 +1,4 @@
 {
-  "has_precipitation": true,
   "temperature": 0.15,
   "downfall": 1,
   "effects": {
@@ -42,5 +41,6 @@
       "minecraft:seagrass_simple"
     ],
     []
-  ]
+  ],
+  "precipitation": "rain"
 }

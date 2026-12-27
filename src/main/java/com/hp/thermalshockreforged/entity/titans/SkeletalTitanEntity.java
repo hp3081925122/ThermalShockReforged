@@ -1,9 +1,14 @@
 package com.hp.thermalshockreforged.entity.titans;
 
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.entity.base.AnimatedMonsterEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityDimensions;
@@ -24,7 +29,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import com.hp.thermalshockreforged.backport.AttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -35,11 +40,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
+import net.minecraftforge.event.ForgeEventFactory;
 
 public final class SkeletalTitanEntity extends AnimatedMonsterEntity {
     public enum Kind {
@@ -52,8 +53,8 @@ public final class SkeletalTitanEntity extends AnimatedMonsterEntity {
         public double speed() { return speed; }
     }
 
-    private static final ResourceLocation MANTLESTONE = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "mantlestone");
-    private static final ResourceLocation MOVEMENT_LOCK = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "titan_movement_lock");
+    private static final ResourceLocation MANTLESTONE = new ResourceLocation(ThermalShockReforged.MOD_ID, "mantlestone");
+    private static final java.util.UUID MOVEMENT_LOCK = java.util.UUID.nameUUIDFromBytes(new ResourceLocation(ThermalShockReforged.MOD_ID, "titan_movement_lock").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private final Kind kind;
     private boolean attributesApplied;
     private boolean loadedFromSave;
@@ -69,10 +70,10 @@ public final class SkeletalTitanEntity extends AnimatedMonsterEntity {
     }
 
     public Kind kind() { return kind; }
-    @Override protected EntityDimensions getDefaultDimensions(Pose pose) { return super.getDefaultDimensions(pose).scale(1.6F); }
+    @Override public EntityDimensions getDimensions(Pose pose) { return super.getDimensions(pose).scale(1.6F); }
     @Override protected void registerGoals() {
         super.registerGoals();
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1, false) {
+        goalSelector.addGoal(1, new AttackGoal(this, 1, false) {
             @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); }
         });
         targetSelector.addGoal(2, new HurtByTargetGoal(this));
@@ -83,7 +84,7 @@ public final class SkeletalTitanEntity extends AnimatedMonsterEntity {
     @Override public boolean isWithinMeleeAttackRange(LivingEntity target) { return distanceToSqr(target) <= 16; }
 
     public void beginAttack(LivingEntity victim) {
-        if (!(level() instanceof ServerLevel server) || !isAlive() || !victim.isAlive() || victim == this || victim.level() != level() || cooldown > 0) return;
+        if (!(getLevel() instanceof ServerLevel server) || !isAlive() || !victim.isAlive() || victim == this || victim.getLevel() != getLevel() || cooldown > 0) return;
         if (!TitanSwingEntity.submit(server, this, victim)) {
             ThermalShockReforged.LOGGER.warn("Titan swing scheduling failed: caster={}, target={}", getUUID(), victim.getUUID());
             return;
@@ -96,32 +97,32 @@ public final class SkeletalTitanEntity extends AnimatedMonsterEntity {
     }
 
     private void syncMovementLock() {
-        if (level().isClientSide) return;
+        if (getLevel().isClientSide) return;
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (movementLock > 0) {
-            if (!speed.hasModifier(MOVEMENT_LOCK)) speed.addTransientModifier(new AttributeModifier(MOVEMENT_LOCK, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            if ((speed.getModifier(MOVEMENT_LOCK) == null)) speed.addTransientModifier(new AttributeModifier(MOVEMENT_LOCK, "thermal_shock_reforged:movement_lock", -1, AttributeModifier.Operation.MULTIPLY_TOTAL));
         } else speed.removeModifier(MOVEMENT_LOCK);
     }
 
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 0, state -> PlayState.STOP);
-        for (String clip : new String[] {"idle", "bigswing1", "bigswing2", "hurt", "walk", "walk2"}) procedure.triggerableAnim(clip, RawAnimation.begin().thenPlay(clip));
-        controllers.add(new AnimationController<>(this, "movement", 0, state -> {
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 0, state -> PlayState.STOP);
+        for (String clip : new String[] {"idle", "bigswing1", "bigswing2", "hurt", "walk", "walk2"}) procedure.triggerableAnim(clip, new AnimationBuilder().playOnce(clip));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 0, state -> {
             if (procedure.isPlayingTriggeredAnimation()) return PlayState.STOP;
             boolean moving = state.isMoving() || state.getLimbSwingAmount() <= -.15F || state.getLimbSwingAmount() >= .15F;
-            if (moving && !isAggressive()) return state.setAndContinue(RawAnimation.begin().thenLoop("walk"));
-            if (isAggressive() && state.isMoving()) return state.setAndContinue(RawAnimation.begin().thenLoop("walk2"));
-            return state.setAndContinue(RawAnimation.begin().thenLoop("idle"));
+            if (moving && !isAggressive()) return ClipController.play(state, new AnimationBuilder().loop("walk"));
+            if (isAggressive() && state.isMoving()) return ClipController.play(state, new AnimationBuilder().loop("walk2"));
+            return ClipController.play(state, new AnimationBuilder().loop("idle"));
         }));
-        controllers.add(procedure);
+        controllers.addAnimationController(procedure);
     }
     @Override protected java.util.List<String> procedureAnimations() { return java.util.List.of("idle", "bigswing1", "bigswing2", "hurt", "walk", "walk2"); }
 
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data) {
-        var result = super.finalizeSpawn(world, difficulty, reason, data);
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(world, difficulty, reason, data, spawnTag);
         if (kind != Kind.SKELETITAN || spawnVariantChecked || !(world instanceof ServerLevel server)) return result;
         spawnVariantChecked = true;
-        boolean mantle = BuiltInRegistries.BLOCK.getKey(world.getBlockState(BlockPos.containing(getX(), getY() - 1, getZ())).getBlock()).equals(MANTLESTONE);
+        boolean mantle = Registry.BLOCK.getKey(world.getBlockState(new BlockPos(getX(), getY() - 1, getZ())).getBlock()).equals(MANTLESTONE);
         EntityType<SkeletalTitanEntity> variant = mantle ? TitanContent.MANTLETITAN.get() : random.nextDouble() < .12 ? TitanContent.FROST_TITAN.get() : null;
         if (variant == null) return result;
         var replacement = variant.create(server);
@@ -130,10 +131,10 @@ public final class SkeletalTitanEntity extends AnimatedMonsterEntity {
         replacement.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, server.random.nextFloat() * 360, 0);
         replacement.yHeadRot = replacement.getYRot();
         replacement.yBodyRot = replacement.getYRot();
-        EventHooks.finalizeMobSpawn(replacement, server, server.getCurrentDifficultyAt(pos), MobSpawnType.MOB_SUMMONED, null);
-        if (replacement.isSpawnCancelled() || replacement.isRemoved()) {
+        com.hp.thermalshockreforged.backport.SpawnHooks.initialize(replacement, server, server.getCurrentDifficultyAt(pos), MobSpawnType.MOB_SUMMONED, null);
+        if (replacement.isRemoved()) {
             replacement.discard();
-            ThermalShockReforged.LOGGER.debug("Skeletitan variant initialization rejected: source={}, type={}", getUUID(), BuiltInRegistries.ENTITY_TYPE.getKey(variant));
+            ThermalShockReforged.LOGGER.debug("Skeletitan variant initialization rejected: source={}, type={}", getUUID(), Registry.ENTITY_TYPE.getKey(variant));
             return result;
         }
         replacement.playAmbientSound();
@@ -143,34 +144,34 @@ public final class SkeletalTitanEntity extends AnimatedMonsterEntity {
         replacement.setYHeadRot(getYRot());
         replacement.setDeltaMovement(Vec3.ZERO);
         if (server.addFreshEntity(replacement)) {
-            ThermalShockReforged.LOGGER.debug("Skeletitan variant committed: source={}, replacement={}, type={}", getUUID(), replacement.getUUID(), BuiltInRegistries.ENTITY_TYPE.getKey(variant));
+            ThermalShockReforged.LOGGER.debug("Skeletitan variant committed: source={}, replacement={}, type={}", getUUID(), replacement.getUUID(), Registry.ENTITY_TYPE.getKey(variant));
             discard();
         } else {
             replacement.discard();
-            ThermalShockReforged.LOGGER.debug("Skeletitan variant join rejected: source={}, type={}", getUUID(), BuiltInRegistries.ENTITY_TYPE.getKey(variant));
+            ThermalShockReforged.LOGGER.debug("Skeletitan variant join rejected: source={}, type={}", getUUID(), Registry.ENTITY_TYPE.getKey(variant));
         }
         return result;
     }
 
     @Override public void baseTick() {
         super.baseTick();
-        if (!level().isClientSide) {
+        if (!getLevel().isClientSide) {
             if (cooldown > 0) cooldown--;
             if (movementLock > 0 && --movementLock == 0) syncMovementLock();
         }
-        if (!level().isClientSide && kind == Kind.FROST && isUnderWater()) {
+        if (!getLevel().isClientSide && kind == Kind.FROST && isUnderWater()) {
             addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 10, 2, false, false));
             addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 10, 2, false, false));
         }
     }
-    @Override public boolean hurt(DamageSource source, float amount) { return !(kind == Kind.FROST && source.is(DamageTypes.DROWN)) && super.hurt(source, amount); }
+    @Override public boolean hurt(DamageSource source, float amount) { return !(kind == Kind.FROST && "drown".equals(source.getMsgId())) && super.hurt(source, amount); }
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.SKELETON_AMBIENT; }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "bone_hit")); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "bone_hit")); }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.SKELETON_DEATH; }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(SoundEvents.SKELETON_STEP, .15F, 1); }
 
     private void applyConfiguredAttributes() {
-        if (level().isClientSide || attributesApplied || !TitanCombatConfig.SPEC.isLoaded()) return;
+        if (getLevel().isClientSide || attributesApplied || !TitanCombatConfig.SPEC.isLoaded()) return;
         int index = kind.ordinal();
         float previousHealth = getHealth();
         boolean wasFull = previousHealth >= getMaxHealth() - 1.0E-3F;
@@ -184,7 +185,7 @@ public final class SkeletalTitanEntity extends AnimatedMonsterEntity {
         setHealth(!loadedFromSave || wasFull ? getMaxHealth() : Math.min(previousHealth, getMaxHealth()));
         attributesApplied = true;
     }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); applyConfiguredAttributes(); syncMovementLock(); }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); applyConfiguredAttributes(); syncMovementLock(); }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("AttributesConfigured", attributesApplied);
@@ -198,14 +199,14 @@ public final class SkeletalTitanEntity extends AnimatedMonsterEntity {
         spawnVariantChecked = tag.getBoolean("TitanSpawnVariantChecked");
         attributesApplied = tag.getBoolean("AttributesConfigured");
         applyConfiguredAttributes();
-        cooldown = Math.clamp(tag.getInt("TitanCooldown"), 0, 72000);
-        movementLock = Math.clamp(tag.getInt("TitanMovementLock"), 0, 20);
+        cooldown = net.minecraft.util.Mth.clamp(tag.getInt("TitanCooldown"), 0, 72000);
+        movementLock = net.minecraft.util.Mth.clamp(tag.getInt("TitanMovementLock"), 0, 20);
         syncMovementLock();
     }
 
     public static AttributeSupplier.Builder createAttributes(Kind kind) {
         return createMobAttributes().add(Attributes.MAX_HEALTH, 32).add(Attributes.ARMOR, 6).add(Attributes.ATTACK_DAMAGE, 6)
             .add(Attributes.MOVEMENT_SPEED, kind.speed()).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.KNOCKBACK_RESISTANCE, .2)
-            .add(Attributes.ATTACK_KNOCKBACK, .5).add(Attributes.STEP_HEIGHT, .6);
+            .add(Attributes.ATTACK_KNOCKBACK, .5).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (.6) - 0.6F);
     }
 }

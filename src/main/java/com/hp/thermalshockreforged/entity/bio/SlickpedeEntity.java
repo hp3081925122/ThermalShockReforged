@@ -33,7 +33,7 @@ public final class SlickpedeEntity extends AnimatedPathfinderEntity {
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override public void tick() {
         super.tick();
-        if (!isAlive() || !(level() instanceof ServerLevel server)) return;
+        if (!isAlive() || !(getLevel() instanceof ServerLevel server)) return;
         BlockPos pos = blockPosition();
         if (server.isEmptyBlock(pos) && server.getBlockState(pos.below()).canOcclude()
                 && server.setBlock(pos, BioContent.TRAIL.get().defaultBlockState(), 3)) {

@@ -1,20 +1,16 @@
 package com.hp.thermalshockreforged.entity.icesquad;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-public record StriderFirePayload() implements CustomPacketPayload {
+public record StriderFirePayload() {
     public static final StriderFirePayload INSTANCE = new StriderFirePayload();
-    public static final Type<StriderFirePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "strider_fire"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, StriderFirePayload> CODEC = StreamCodec.unit(INSTANCE);
-    @Override public Type<StriderFirePayload> type() { return TYPE; }
-    public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(TYPE, CODEC, (payload, context) -> {
-            var player = context.player();
+    public static void register(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) {
+        com.hp.thermalshockreforged.backport.Packets.register(7, StriderFirePayload.class, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER,
+                (m, b) -> {  }, b -> StriderFirePayload.INSTANCE,
+                (payload, context) -> {
+            var player = context;
             if (player.getVehicle() instanceof IcidrostriderEntity strider) strider.requestFire(player);
         });
     }

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "minecraft:gold_ingot"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:malachite"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:panacea"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:purifier"
+  }
+}

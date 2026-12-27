@@ -1,8 +1,12 @@
 package com.hp.thermalshockreforged.content.doors;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 
 import com.hp.thermalshockreforged.content.MaterialContent;
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import com.hp.thermalshockreforged.content.decor.nativeblocks.NativeDecorContent;
 import java.util.List;
@@ -22,7 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.level.material.*;
-import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
 
@@ -38,11 +42,11 @@ public class SpecialDoorBlock extends Block implements EntityBlock {
         registerDefaultState(defaultBlockState().setValue(BLOCKSTATE, 0).setValue(ANIMATION, 0).setValue(FACING, Direction.NORTH));
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(BLOCKSTATE, ANIMATION, FACING); }
-    @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.ENTITYBLOCK_ANIMATED; }
+    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.ENTITYBLOCK_ANIMATED; }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new SpecialDoorBlockEntity(kind, pos, state); }
-    @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
-    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
+    @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return kind == DoorKind.MAW ? kind.cellShape(state.getValue(FACING), state.getValue(BLOCKSTATE) == 1, BlockPos.ZERO) : kind.shape(state.getValue(FACING), state.getValue(BLOCKSTATE) == 1);
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) { return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()); }
@@ -52,7 +56,7 @@ public class SpecialDoorBlock extends Block implements EntityBlock {
             for (BlockPos offset : MawDoorPartBlock.offsets(state.getValue(FACING))) {
                 if (offset.equals(BlockPos.ZERO)) continue;
                 BlockPos part = pos.offset(offset);
-                if (!level.getBlockState(part).canBeReplaced()) {
+                if (!level.getBlockState(part).getMaterial().isReplaceable()) {
                     level.destroyBlock(pos, true);
                     return;
                 }
@@ -62,14 +66,14 @@ public class SpecialDoorBlock extends Block implements EntityBlock {
             }
         }
     }
-    @Override protected BlockState rotate(BlockState state, Rotation rotation) { return state.setValue(FACING, rotation.rotate(state.getValue(FACING))); }
-    @Override protected BlockState mirror(BlockState state, Mirror mirror) { return state.rotate(mirror.getRotation(state.getValue(FACING))); }
-    @Override protected MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) { return level.getBlockEntity(pos) instanceof SpecialDoorBlockEntity entity ? entity : null; }
-    @Override protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+    @Override public BlockState rotate(BlockState state, Rotation rotation) { return state.setValue(FACING, rotation.rotate(state.getValue(FACING))); }
+    @Override public BlockState mirror(BlockState state, Mirror mirror) { return state.rotate(mirror.getRotation(state.getValue(FACING))); }
+    @Override public MenuProvider getMenuProvider(BlockState state, Level level, BlockPos pos) { return level.getBlockEntity(pos) instanceof SpecialDoorBlockEntity entity ? entity : null; }
+    @Override public boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
         super.triggerEvent(state, level, pos, id, param);
         return level.getBlockEntity(pos) instanceof SpecialDoorBlockEntity entity && entity.triggerEvent(id, param);
     }
-    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
+    @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
         if (!state.is(replacement.getBlock())) {
             if (kind == DoorKind.MAW && !level.isClientSide) {
                 MawDoorPartBlock.clean(() -> {
@@ -100,40 +104,46 @@ public class SpecialDoorBlock extends Block implements EntityBlock {
             level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 1, 1);
             level.playSound(null, pos, SoundEvents.MINECART_RIDING, SoundSource.NEUTRAL, 1, 1);
         } else {
-            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.NEUTRAL, 1, 1);
+            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS, SoundSource.NEUTRAL, 1, 1);
             player.displayClientMessage(Component.translatable("message.thermal_shock_reforged.door.herald_keys"), true);
         }
     }
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (kind != DoorKind.MAW) return super.useItemOn(stack, state, level, pos, player, hand, hit);
-        unlockMaw(state, level, pos, player);
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
-    }
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (kind != DoorKind.MAW) return super.useWithoutItem(state, level, pos, player, hit);
+    private InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (kind != DoorKind.MAW) return super.use(state, level, pos, player, hand, hit);
         unlockMaw(state, level, pos, player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        InteractionResult result = useItemOn(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+        if (result != InteractionResult.PASS) return result;
+        return hand == InteractionHand.MAIN_HAND ? useWithoutItem(state, level, pos, player, hit) : InteractionResult.PASS;
+    }
+
+    private InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (kind != DoorKind.MAW) return super.use(state, level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        unlockMaw(state, level, pos, player);
+        return InteractionResult.sidedSuccess(level.isClientSide);
+}
 
     public static final class Bunker extends SpecialDoorBlock implements SimpleWaterloggedBlock {
         public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
         Bunker() { super(DoorKind.BUNKER); registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { super.createBlockStateDefinition(builder); builder.add(WATERLOGGED); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext context) { return super.getStateForPlacement(context).setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER); }
-        @Override protected FluidState getFluidState(BlockState state) { return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state); }
-        @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return state.getFluidState().isEmpty(); }
-        @Override protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        @Override public FluidState getFluidState(BlockState state) { return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state); }
+        @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return state.getFluidState().isEmpty(); }
+        @Override public BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
             if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
             return super.updateShape(state, side, neighbor, level, pos, neighborPos);
         }
         @Override public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, Direction side) { return true; }
-        @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos fromPos, boolean moving) {
+        @Override public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos fromPos, boolean moving) {
             super.neighborChanged(state, level, pos, neighbor, fromPos, moving);
             if (!(level instanceof ServerLevel) || state.getValue(BLOCKSTATE) != 0 || level.getBestNeighborSignal(pos) <= 0) return;
             BlockState current = level.getBlockState(pos);
             if (!current.is(this) || current.getValue(BLOCKSTATE) != 0) return;
             if (!level.setBlock(pos, current.setValue(BLOCKSTATE, 1).setValue(ANIMATION, 1), 3)) return;
-            level.playSound(null, pos, BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "bunker_door")), SoundSource.NEUTRAL, 1, 1);
+            level.playSound(null, pos, Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "bunker_door")), SoundSource.NEUTRAL, 1, 1);
             BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
             for (int y = -4; y <= 4; y++) for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
                 cursor.set(pos.getX() + x, pos.getY() + y, pos.getZ() + z);

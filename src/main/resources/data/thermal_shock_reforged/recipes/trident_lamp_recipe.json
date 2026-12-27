@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:trident_flower"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:trident_lamp"
+  }
+}

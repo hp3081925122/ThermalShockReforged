@@ -11,6 +11,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 public final class SpeleothemSoundEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private int remaining = 35;
     private int firstRemaining = 3;
     private boolean armed;
@@ -39,9 +43,9 @@ public final class SpeleothemSoundEntity extends Entity implements ServerEndTick
         if (task == null) return;
         task.setPos(x, y, z); task.remaining = delay; task.single = true; task.singleVolume = volume; task.singlePitch = pitch; task.armed = true; level.addFreshEntity(task);
     }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void tick() { super.tick(); if (level() instanceof ServerLevel server) { if (armed) ServerEndTickTasks.schedule(server, getUUID()); else discard(); } }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void tick() { super.tick(); if (getLevel() instanceof ServerLevel server) { if (armed) ServerEndTickTasks.schedule(server, getUUID()); else discard(); } }
     @Override public void endTick(ServerLevel level) {
         if (!armed || isRemoved()) return;
         remaining--;
@@ -56,14 +60,14 @@ public final class SpeleothemSoundEntity extends Entity implements ServerEndTick
         if (remaining == 0) { level.playSound(null, origin, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, .4F, 1); armed = false; discard(); }
         else ServerEndTickTasks.schedule(level, getUUID());
     }
-    @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) { }
+    @Override protected void defineSynchedData() { }
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         if (wielder != null) tag.putUUID("SpearSoundWielder", wielder);
         tag.putInt("SpearSoundRemaining", remaining); tag.putInt("SpearSoundFirst", firstRemaining); tag.putBoolean("SpearSoundArmed", armed); tag.putBoolean("SpearSoundSingle", single); tag.putFloat("SpearSoundVolume", singleVolume); tag.putFloat("SpearSoundPitch", singlePitch); }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         wielder = tag.hasUUID("SpearSoundWielder") ? tag.getUUID("SpearSoundWielder") : null;
-        remaining = Math.clamp(tag.getInt("SpearSoundRemaining"), 1, 55); firstRemaining = Math.clamp(tag.getInt("SpearSoundFirst"), 1, 29); armed = tag.getBoolean("SpearSoundArmed"); single = tag.getBoolean("SpearSoundSingle");
-        singleVolume = Float.isFinite(tag.getFloat("SpearSoundVolume")) ? Math.clamp(tag.getFloat("SpearSoundVolume"), 0, 1) : .7F;
-        singlePitch = Float.isFinite(tag.getFloat("SpearSoundPitch")) ? Math.clamp(tag.getFloat("SpearSoundPitch"), 0, 4) : 3;
+        remaining = net.minecraft.util.Mth.clamp(tag.getInt("SpearSoundRemaining"), 1, 55); firstRemaining = net.minecraft.util.Mth.clamp(tag.getInt("SpearSoundFirst"), 1, 29); armed = tag.getBoolean("SpearSoundArmed"); single = tag.getBoolean("SpearSoundSingle");
+        singleVolume = Float.isFinite(tag.getFloat("SpearSoundVolume")) ? net.minecraft.util.Mth.clamp(tag.getFloat("SpearSoundVolume"), 0, 1) : .7F;
+        singlePitch = Float.isFinite(tag.getFloat("SpearSoundPitch")) ? net.minecraft.util.Mth.clamp(tag.getFloat("SpearSoundPitch"), 0, 4) : 3;
     }
 }

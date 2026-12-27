@@ -15,9 +15,9 @@ public final class HuntressMenu extends AbstractContainerMenu {
     private final Player owner;
     private final Level level;
     private boolean changedPage;
-    public HuntressMenu(HuntressPage page, int id, Inventory inventory, int npcId, UUID npcUuid, int intro) { super(HuntressMenus.menu(page), id); this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.intro = intro; owner = inventory.player; level = owner.level(); }
+    public HuntressMenu(HuntressPage page, int id, Inventory inventory, int npcId, UUID npcUuid, int intro) { super(HuntressMenus.menu(page), id); this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.intro = intro; owner = inventory.player; level = owner.getLevel(); }
     private HuntressEntity npc() { return level.getEntity(npcId) instanceof HuntressEntity npc && npc.getUUID().equals(npcUuid) ? npc : null; }
-    @Override public boolean stillValid(Player player) { var npc = npc(); return player == owner && player.level() == level && player.isAlive() && npc != null && npc.isAlive() && !npc.isRemoved() && player.distanceToSqr(npc) <= 64; }
+    @Override public boolean stillValid(Player player) { var npc = npc(); return player == owner && player.getLevel() == level && player.isAlive() && npc != null && npc.isAlive() && !npc.isRemoved() && player.distanceToSqr(npc) <= 64; }
     @Override public boolean clickMenuButton(Player player, int button) {
         if (changedPage || page == HuntressPage.MAIN || button != 0 || !(player instanceof ServerPlayer server) || player.containerMenu != this || !stillValid(player)) return false;
         changedPage = true;

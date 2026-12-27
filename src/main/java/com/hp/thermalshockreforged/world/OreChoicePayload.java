@@ -1,26 +1,19 @@
 package com.hp.thermalshockreforged.world;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import com.hp.thermalshockreforged.backport.Packets;
 
-public record OreChoicePayload(int tier1, int tier2) implements CustomPacketPayload {
+public record OreChoicePayload(int tier1, int tier2) {
     private static volatile int clientTier1;
     private static volatile int clientTier2;
-    public static final Type<OreChoicePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "ore_choice"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, OreChoicePayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, OreChoicePayload::tier1, ByteBufCodecs.VAR_INT, OreChoicePayload::tier2, OreChoicePayload::new);
-    @Override public Type<OreChoicePayload> type() { return TYPE; }
     public static int tier1(Level level) {
         if (level instanceof ServerLevel server) return WorldProgressData.get(server).oreTier1();
         return clientTier1;
@@ -39,13 +32,15 @@ public record OreChoicePayload(int tier1, int tier2) implements CustomPacketPayl
     }
     public static void broadcast(ServerLevel level) {
         var payload = of(level);
-        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) PacketDistributor.sendToPlayer(player, payload);
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) Packets.sendToPlayer(player, payload);
     }
     private static void send(PlayerEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) PacketDistributor.sendToPlayer(player, of(player.serverLevel()));
+        if (event.getEntity() instanceof ServerPlayer player) Packets.sendToPlayer(player, of(player.getLevel()));
     }
-    private static void registerPayload(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, CODEC, (payload, context) -> {
+    private static void registerPayload(net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) {
+        com.hp.thermalshockreforged.backport.Packets.register(1, OreChoicePayload.class, net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT,
+                (m, b) -> { b.writeVarInt(m.tier1()).writeVarInt(m.tier2()); }, b -> new OreChoicePayload(b.readVarInt(), b.readVarInt()),
+                (payload, context) -> {
             clientTier1 = payload.tier1();
             clientTier2 = payload.tier2();
             ThermalShockReforged.LOGGER.debug("Ore choices synchronized: tier1={}, tier2={}", payload.tier1(), payload.tier2());
@@ -53,6 +48,6 @@ public record OreChoicePayload(int tier1, int tier2) implements CustomPacketPayl
     }
     public static void register(IEventBus bus) {
         bus.addListener(OreChoicePayload::registerPayload);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> send(event));
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> send(event));
     }
 }

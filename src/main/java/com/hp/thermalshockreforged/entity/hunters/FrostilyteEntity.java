@@ -1,11 +1,20 @@
 package com.hp.thermalshockreforged.entity.hunters;
+import com.hp.thermalshockreforged.backport.AttackGoal;
+
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTask;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
 import net.minecraft.resources.*;
@@ -22,16 +31,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class FrostilyteEntity extends Monster implements GeoEntity, ServerEndTickTask {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(FrostilyteEntity.class, EntityDataSerializers.STRING);
-    private static final ResourceLocation MOVEMENT_LOCK = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "frostilyte_movement_lock");
-    private static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "errant_damage"));
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private static final java.util.UUID MOVEMENT_LOCK = java.util.UUID.nameUUIDFromBytes(new ResourceLocation(ThermalShockReforged.MOD_ID, "frostilyte_movement_lock").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final String DAMAGE = new ResourceLocation(ThermalShockReforged.MOD_ID, "errant_damage").getPath();
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
     private int cooldown;
     private int movementLock;
     private int attackRemaining = -1;
@@ -48,16 +53,16 @@ public final class FrostilyteEntity extends Monster implements GeoEntity, Server
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.2).add(Attributes.MAX_HEALTH, 15).add(Attributes.ARMOR, 1.2)
-                .add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.FOLLOW_RANGE, 8).add(Attributes.STEP_HEIGHT, 0.6);
+                .add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.FOLLOW_RANGE, 8).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "frostilyte_a"); }
+    protected void defineSynchedData() { super.defineSynchedData(); entityData.define(TEXTURE, "frostilyte_a"); }
     public String texture() { return entityData.get(TEXTURE); }
     public void setTexture(String value) { entityData.set(TEXTURE, value); }
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, true) {
+        goalSelector.addGoal(1, new AttackGoal(this, 1.2, true) {
             @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && distanceToSqr(target) <= 2.25 && getSensing().hasLineOfSight(target); }
         });
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true, true));
@@ -69,47 +74,47 @@ public final class FrostilyteEntity extends Monster implements GeoEntity, Server
     }
 
     void startAttack(LivingEntity target) {
-        if (!(level() instanceof ServerLevel server) || !isAlive() || target == this || cooldown > 0) return;
-        combatDimension = level().dimension().location().toString();
+        if (!(getLevel() instanceof ServerLevel server) || !isAlive() || target == this || cooldown > 0) return;
+        combatDimension = getLevel().dimension().location().toString();
         pendingTarget = target.getUUID();
         attackOrigin = target.position();
         attackRemaining = 11;
         cooldown = 12;
         movementLock = 20;
-        startedAt = level().getGameTime();
+        startedAt = getLevel().getGameTime();
         syncMovementLock();
         triggerAnim("procedure", "attack");
-        level().playSound(null, BlockPos.containing(attackOrigin), SoundEvents.STRAY_AMBIENT, SoundSource.HOSTILE, 1, 3);
+        getLevel().playSound(null, new BlockPos(attackOrigin), SoundEvents.STRAY_AMBIENT, SoundSource.HOSTILE, 1, 3);
         ServerEndTickTasks.schedule(server, getUUID());
     }
 
     private void syncMovementLock() {
         var attribute = getAttribute(Attributes.MOVEMENT_SPEED);
-        if (movementLock > 0 && !attribute.hasModifier(MOVEMENT_LOCK)) attribute.addTransientModifier(new AttributeModifier(MOVEMENT_LOCK, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        if (movementLock > 0 && (attribute.getModifier(MOVEMENT_LOCK) == null)) attribute.addTransientModifier(new AttributeModifier(MOVEMENT_LOCK, "thermal_shock_reforged:movement_lock", -1, AttributeModifier.Operation.MULTIPLY_TOTAL));
         if (movementLock <= 0) attribute.removeModifier(MOVEMENT_LOCK);
     }
 
     private void clearCombat() { cooldown = 0; movementLock = 0; attackRemaining = -1; pendingTarget = null; syncMovementLock(); }
 
     @Override
-    public void onAddedToLevel() {
-        super.onAddedToLevel();
-        if (attackRemaining >= 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+    public void onAddedToWorld() {
+        super.onAddedToWorld();
+        if (attackRemaining >= 0 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
 
     @Override
     public void tick() {
-        if (!level().isClientSide) {
-            String dimension = level().dimension().location().toString();
+        if (!getLevel().isClientSide) {
+            String dimension = getLevel().dimension().location().toString();
             if (!combatDimension.isEmpty() && !combatDimension.equals(dimension) || !isAlive()) clearCombat();
             combatDimension = dimension;
             syncMovementLock();
         }
         super.tick();
-        if (!(level() instanceof ServerLevel server)) return;
+        if (!(getLevel() instanceof ServerLevel server)) return;
         if (!isAlive()) { clearCombat(); return; }
         if (attackRemaining >= 0) ServerEndTickTasks.schedule(server, getUUID());
-        if (level().getGameTime() == startedAt) return;
+        if (getLevel().getGameTime() == startedAt) return;
         if (cooldown > 0) cooldown--;
         if (movementLock > 0) { movementLock--; syncMovementLock(); }
     }
@@ -123,22 +128,22 @@ public final class FrostilyteEntity extends Monster implements GeoEntity, Server
         attackRemaining = -1;
         pendingTarget = null;
         ThermalShockReforged.LOGGER.debug("Frostilyte strike at server end tick: entity={}, target={}, origin={}", getUUID(), targetId, attackOrigin);
-        server.playSound(null, BlockPos.containing(attackOrigin), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1, 2);
+        server.playSound(null, new BlockPos(attackOrigin), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1, 2);
         if (targetId == null || !(server.getEntity(targetId) instanceof LivingEntity target) || !target.isAlive() || target == this || distanceTo(target) > 1.5F) return;
         double damage = getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.5 - target.getArmorValue() * 0.6;
         if (!Double.isFinite(damage)) return;
-        target.hurt(new DamageSource(server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE)), (float)Math.max(0, damage));
+        target.hurt(com.hp.thermalshockreforged.content.ModDamageTypes.source(DAMAGE), (float)Math.max(0, damage));
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) { return !source.is(DamageTypes.DROWN) && super.hurt(source, amount); }
+    public boolean hurt(DamageSource source, float amount) { return !"drown".equals(source.getMsgId()) && super.hurt(source, amount); }
     @Override
     public void die(DamageSource source) { super.die(source); if (dead) clearCombat(); }
     @Override
     public boolean removeWhenFarAway(double distance) { return false; }
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
-        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, group);
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, group, spawnTag);
         setTexture("frostilyte_" + (char)('a' + random.nextInt(3)));
         return result;
     }
@@ -171,14 +176,14 @@ public final class FrostilyteEntity extends Monster implements GeoEntity, Server
         if (!Double.isFinite(attackOrigin.x) || !Double.isFinite(attackOrigin.y) || !Double.isFinite(attackOrigin.z)) { pendingTarget = null; attackRemaining = -1; }
         combatDimension = tag.getString("CombatDimension");
         startedAt = Long.MIN_VALUE;
-        if (!level().isClientSide) syncMovementLock();
+        if (!getLevel().isClientSide) syncMovementLock();
     }
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP).triggerableAnim("attack", RawAnimation.begin().thenPlay("attack"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP
-                : state.setAndContinue(RawAnimation.begin().thenLoop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"))));
-        controllers.add(procedure);
+    public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP).triggerableAnim("attack", new AnimationBuilder().playOnce("attack"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP
+                : ClipController.play(state, new AnimationBuilder().loop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"))));
+        controllers.addAnimationController(procedure);
     }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
 }

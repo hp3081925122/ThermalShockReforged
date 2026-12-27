@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "wooden_slab",
+  "pattern": [
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:shiverglitter_planks"
+    }
+  },
+  "result": {
+    "count": 6,
+    "item": "thermal_shock_reforged:shiverglitter_plank_slab"
+  }
+}

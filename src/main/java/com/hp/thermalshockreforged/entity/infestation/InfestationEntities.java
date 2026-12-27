@@ -1,32 +1,32 @@
 package com.hp.thermalshockreforged.entity.infestation;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.*;
-import net.neoforged.neoforge.event.entity.*;
-import net.neoforged.neoforge.registries.*;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.*;
+import net.minecraftforge.event.entity.*;
+import net.minecraftforge.registries.*;
 
 public final class InfestationEntities {
-    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    public static final DeferredHolder<EntityType<?>, EntityType<InfestophageSeedEntity>> SEED = TYPES.register("infestophage_seed", () -> EntityType.Builder.of(InfestophageSeedEntity::new, MobCategory.AMBIENT).sized(0, 0).fireImmune().clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:infestophage_seed"));
-    public static final DeferredHolder<EntityType<?>, EntityType<InfestophageEntity>> INFESTOPHAGE = TYPES.register("infestophage", () -> EntityType.Builder.of(InfestophageEntity::new, MobCategory.MONSTER).sized(0.8F, 2).clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:infestophage"));
-    public static final DeferredHolder<EntityType<?>, EntityType<LouseEntity>> LOUSE = TYPES.register("louse", () -> EntityType.Builder.of(LouseEntity::new, MobCategory.AMBIENT).sized(0.2F, 0.2F).clientTrackingRange(32).updateInterval(3).build("thermal_shock_reforged:louse"));
+    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registry.ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<EntityType<InfestophageSeedEntity>> SEED = TYPES.register("infestophage_seed", () -> EntityType.Builder.of(InfestophageSeedEntity::new, MobCategory.AMBIENT).sized(0, 0).fireImmune().clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:infestophage_seed"));
+    public static final RegistryObject<EntityType<InfestophageEntity>> INFESTOPHAGE = TYPES.register("infestophage", () -> EntityType.Builder.of(InfestophageEntity::new, MobCategory.MONSTER).sized(0.8F, 2).clientTrackingRange(64).updateInterval(3).build("thermal_shock_reforged:infestophage"));
+    public static final RegistryObject<EntityType<LouseEntity>> LOUSE = TYPES.register("louse", () -> EntityType.Builder.of(LouseEntity::new, MobCategory.AMBIENT).sized(0.2F, 0.2F).clientTrackingRange(32).updateInterval(3).build("thermal_shock_reforged:louse"));
 
     static {
-        ITEMS.register("infestophage_seed_spawn_egg", () -> new DeferredSpawnEggItem(SEED, -1, -1, new Item.Properties()));
-        ITEMS.register("louse_spawn_egg", () -> new DeferredSpawnEggItem(LOUSE, -1, -1, new Item.Properties()));
+        ITEMS.register("infestophage_seed_spawn_egg", () -> new ForgeSpawnEggItem(SEED, -1, -1, new Item.Properties()));
+        ITEMS.register("louse_spawn_egg", () -> new ForgeSpawnEggItem(LOUSE, -1, -1, new Item.Properties()));
     }
 
     private InfestationEntities() { }
 
     static boolean hasType(LivingEntity entity, String path) {
-        return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).equals(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path));
+        return Registry.ENTITY_TYPE.getKey(entity.getType()).equals(new ResourceLocation(ThermalShockReforged.MOD_ID, path));
     }
 
     public static void register(IEventBus bus) {
@@ -42,13 +42,13 @@ public final class InfestationEntities {
         event.put(LOUSE.get(), LouseEntity.createAttributes().build());
     }
 
-    private static void placements(RegisterSpawnPlacementsEvent event) {
-        event.register(SEED.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> {
-            var id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos.below()).getBlock());
+    private static void placements(SpawnPlacementRegisterEvent event) {
+        event.register(SEED.get(), SpawnPlacements.Type.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, level, reason, pos, random) -> {
+            var id = Registry.BLOCK.getKey(level.getBlockState(pos.below()).getBlock());
             return id.getNamespace().equals(ThermalShockReforged.MOD_ID)
                     && java.util.Set.of("snowy_shale", "grassy_shale", "snowy_cobalt", "snowy_sanctum_bricks").contains(id.getPath())
                     && level.canSeeSkyFromBelowWater(pos);
-        }, RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        event.register(LOUSE.get(), SpawnPlacementTypes.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mob::checkMobSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        }, SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(LOUSE.get(), SpawnPlacements.Type.NO_RESTRICTIONS, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mob::checkMobSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

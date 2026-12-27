@@ -1,4 +1,7 @@
 package com.hp.thermalshockreforged.content.plants;
+import com.hp.thermalshockreforged.backport.LegacyMaterial;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,7 +18,7 @@ final class VermillionRootsBlock extends Block implements SimpleWaterloggedBlock
     private static final VoxelShape SHAPE = box(5, 0, 5, 11, 16, 11);
 
     VermillionRootsBlock() {
-        super(Properties.of().mapColor(MapColor.COLOR_RED).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.FUNGUS)
+        super(Properties.of(LegacyMaterial.of(NoteBlockInstrument.BASEDRUM, PushReaction.NORMAL, false, false, false, false, false)).color(MaterialColor.COLOR_RED).sound(SoundType.FUNGUS)
                 .strength(0.2F, 0).lightLevel(state -> 7).noCollission().speedFactor(0.7F).jumpFactor(0.9F).noOcclusion()
                 .hasPostProcess((s, l, p) -> true).emissiveRendering((s, l, p) -> true).isRedstoneConductor((s, l, p) -> false));
         registerDefaultState(stateDefinition.any().setValue(WATERLOGGED, false));
@@ -28,18 +31,18 @@ final class VermillionRootsBlock extends Block implements SimpleWaterloggedBlock
         return defaultBlockState().setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER);
     }
     @Override
-    protected FluidState getFluidState(BlockState state) { return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state); }
+    public FluidState getFluidState(BlockState state) { return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state); }
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return state.getFluidState().isEmpty(); }
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return state.getFluidState().isEmpty(); }
     @Override
-    protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
+    public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
     @Override
-    protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return Shapes.empty(); }
+    public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return Shapes.empty(); }
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
 }

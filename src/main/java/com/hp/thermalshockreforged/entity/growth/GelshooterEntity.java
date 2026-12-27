@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.growth;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import com.hp.thermalshockreforged.content.growth.GrowthContent;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -15,17 +23,13 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.*;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class GelshooterEntity extends PathfinderMob implements RangedAttackMob,GeoEntity {
     private static final byte SHOOT_EVENT=120;
     private static final EntityDataAccessor<Boolean> SHOOT=SynchedEntityData.defineId(GelshooterEntity.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> ANIMATION=SynchedEntityData.defineId(GelshooterEntity.class,EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> TEXTURE=SynchedEntityData.defineId(GelshooterEntity.class,EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations=GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations=GeckoLibUtil.createFactory(this);
     public String animationprocedure="empty";
     private String previousAnimation="empty";
     private boolean swinging;
@@ -34,9 +38,9 @@ public final class GelshooterEntity extends PathfinderMob implements RangedAttac
     public GelshooterEntity(EntityType<? extends GelshooterEntity> type,Level level) { super(type,level); xpReward=0; setPersistenceRequired(); }
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED,0).add(Attributes.MAX_HEALTH,10).add(Attributes.ARMOR,0).add(Attributes.ATTACK_DAMAGE,3)
-                .add(Attributes.FOLLOW_RANGE,64).add(Attributes.KNOCKBACK_RESISTANCE,1).add(Attributes.STEP_HEIGHT,.6);
+                .add(Attributes.FOLLOW_RANGE,64).add(Attributes.KNOCKBACK_RESISTANCE,1).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (.6) - 0.6F);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(SHOOT,false); builder.define(ANIMATION,"undefined"); builder.define(TEXTURE,"gelshooter"); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(SHOOT,false); entityData.define(ANIMATION,"undefined"); entityData.define(TEXTURE,"gelshooter"); }
     public String texture() { return entityData.get(TEXTURE); }
     public void setTexture(String texture) { entityData.set(TEXTURE,texture); }
     public String getSyncedAnimation() { return entityData.get(ANIMATION); }
@@ -52,7 +56,7 @@ public final class GelshooterEntity extends PathfinderMob implements RangedAttac
         });
     }
     @Override public void performRangedAttack(LivingEntity target,float distanceFactor) {
-        if(!(level() instanceof ServerLevel server))return;
+        if(!(getLevel() instanceof ServerLevel server))return;
         entityData.set(SHOOT,true);
         server.broadcastEntityEvent(this,SHOOT_EVENT);
         GelshooterBulletEntity.shoot(this,target);
@@ -62,38 +66,38 @@ public final class GelshooterEntity extends PathfinderMob implements RangedAttac
         else super.handleEntityEvent(event);
     }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    @Override public boolean hurt(DamageSource source,float amount) { return !source.is(DamageTypes.FALL)&&super.hurt(source,amount); }
+    @Override public boolean hurt(DamageSource source,float amount) { return !"fall".equals(source.getMsgId())&&super.hurt(source,amount); }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.GENERIC_HURT; }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.GENERIC_DEATH; }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,MobSpawnType reason,SpawnGroupData group) {
-        var result=super.finalizeSpawn(level,difficulty,reason,group);
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,MobSpawnType reason,SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result=super.finalizeSpawn(level,difficulty,reason,group, spawnTag);
         if (level instanceof ServerLevel server) server.sendParticles(ParticleTypes.POOF,getX(),getY(),getZ(),5,.1,.1,.1,.1);
         return result;
     }
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putString("Texture",texture()); }
     @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); setPersistenceRequired(); if(tag.contains("Texture"))setTexture(tag.getString("Texture")); }
     @Override public void aiStep() { super.aiStep(); updateSwingTime(); }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this,"movement",4,state->animationprocedure.equals("empty")?state.setAndContinue(RawAnimation.begin().thenLoop("0")):PlayState.STOP));
-        controllers.add(new AnimationController<>(this,"attacking",4,state->{
-            if(getAttackAnim(state.getPartialTick())>0&&!swinging) { swinging=true; lastSwing=level().getGameTime(); }
-            if(swinging&&lastSwing+7<=level().getGameTime())swinging=false;
-            if((shootAnimationRequested||swinging||entityData.get(SHOOT))&&state.getController().getAnimationState()==AnimationController.State.STOPPED) {
+    @Override public void registerControllers(AnimationData controllers) {
+        controllers.addAnimationController(new ClipController<>(this,"movement",4,state->animationprocedure.equals("empty")?ClipController.play(state, new AnimationBuilder().loop("0")):PlayState.STOP));
+        controllers.addAnimationController(new ClipController<>(this,"attacking",4,state->{
+            if(getAttackAnim(state.getPartialTick())>0&&!swinging) { swinging=true; lastSwing=getLevel().getGameTime(); }
+            if(swinging&&lastSwing+7<=getLevel().getGameTime())swinging=false;
+            if((shootAnimationRequested||swinging||entityData.get(SHOOT))&&state.getController().getAnimationState()==software.bernie.geckolib3.core.AnimationState.Stopped) {
                 shootAnimationRequested=false;
-                state.getController().forceAnimationReset();
-                return state.setAndContinue(RawAnimation.begin().thenPlay("shoot"));
+                state.getController().markNeedsReload();
+                return ClipController.play(state, new AnimationBuilder().playOnce("shoot"));
             }
             return PlayState.CONTINUE;
         }));
-        controllers.add(new AnimationController<>(this,"procedure",4,state->{
-            if((!animationprocedure.equals("empty")&&state.getController().getAnimationState()==AnimationController.State.STOPPED)||(!animationprocedure.equals(previousAnimation)&&!animationprocedure.equals("empty"))) {
-                if(!animationprocedure.equals(previousAnimation))state.getController().forceAnimationReset();
-                state.getController().setAnimation(RawAnimation.begin().thenPlay(animationprocedure));
-                if(state.getController().getAnimationState()==AnimationController.State.STOPPED) { animationprocedure="empty"; state.getController().forceAnimationReset(); }
+        controllers.addAnimationController(new ClipController<>(this,"procedure",4,state->{
+            if((!animationprocedure.equals("empty")&&state.getController().getAnimationState()==software.bernie.geckolib3.core.AnimationState.Stopped)||(!animationprocedure.equals(previousAnimation)&&!animationprocedure.equals("empty"))) {
+                if(!animationprocedure.equals(previousAnimation))state.getController().markNeedsReload();
+                state.getController().setAnimation(new AnimationBuilder().playOnce(animationprocedure));
+                if(state.getController().getAnimationState()==software.bernie.geckolib3.core.AnimationState.Stopped) { animationprocedure="empty"; state.getController().markNeedsReload(); }
             } else if(animationprocedure.equals("empty")) { previousAnimation="empty"; return PlayState.STOP; }
             previousAnimation=animationprocedure;
             return PlayState.CONTINUE;
         }));
     }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
 }

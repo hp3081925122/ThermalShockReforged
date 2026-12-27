@@ -1,5 +1,12 @@
 package com.hp.thermalshockreforged.client.legacy;
 
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.model.AnimatedGeoModel;
+import software.bernie.geckolib3.model.provider.data.EntityModelData;
+import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
+import software.bernie.geckolib3.renderers.geo.GeoLayerRenderer;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.entity.base.AnimatedMonsterEntity;
 import com.hp.thermalshockreforged.entity.legacy.LegacyContent;
@@ -15,13 +22,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 
 public final class LegacyMonsterRenderers {
     private LegacyMonsterRenderers() { }
@@ -32,22 +33,22 @@ public final class LegacyMonsterRenderers {
         event.registerEntityRenderer(LegacyContent.LIL_JELLY.get(), context -> new Renderer(context, "liljelly", .2F, null));
     }
 
-    private static final class Model extends GeoModel<AnimatedMonsterEntity> {
+    private static final class Model extends AnimatedGeoModel<AnimatedMonsterEntity> {
         private final ResourceLocation model;
         private final ResourceLocation animation;
         private Model(String id) {
-            model = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "geo/" + id + ".geo.json");
-            animation = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "animations/" + id + ".animation.json");
+            model = new ResourceLocation(ThermalShockReforged.MOD_ID, "geo/" + id + ".geo.json");
+            animation = new ResourceLocation(ThermalShockReforged.MOD_ID, "animations/" + id + ".animation.json");
         }
         @Override public ResourceLocation getModelResource(AnimatedMonsterEntity entity) { return model; }
-        @Override public ResourceLocation getTextureResource(AnimatedMonsterEntity entity) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/entities/" + entity.texture() + ".png"); }
+        @Override public ResourceLocation getTextureResource(AnimatedMonsterEntity entity) { return new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/entities/" + entity.texture() + ".png"); }
         @Override public ResourceLocation getAnimationResource(AnimatedMonsterEntity entity) { return animation; }
-        @Override public void setCustomAnimations(AnimatedMonsterEntity entity, long instanceId, AnimationState<AnimatedMonsterEntity> state) {
+        @Override public void setCustomAnimations(AnimatedMonsterEntity entity, int instanceId, AnimationEvent state) {
             super.setCustomAnimations(entity, instanceId, state);
             if (entity instanceof MagnetiteEntity || entity instanceof LilJellyEntity) {
                 var head = getAnimationProcessor().getBone("head");
-                var data = state.getData(DataTickets.ENTITY_MODEL_DATA);
-                if (head != null && data != null) { head.setRotX(data.headPitch() * Mth.DEG_TO_RAD); head.setRotY(data.netHeadYaw() * Mth.DEG_TO_RAD); }
+                var data = ClipController.extra(state, EntityModelData.class);
+                if (head != null && data != null) { head.setRotationX(data.headPitch * Mth.DEG_TO_RAD); head.setRotationY(data.netHeadYaw * Mth.DEG_TO_RAD); }
             }
         }
     }
@@ -56,22 +57,23 @@ public final class LegacyMonsterRenderers {
         private Renderer(EntityRendererProvider.Context context, String id, float shadow, String glow) {
             super(context, new Model(id));
             shadowRadius = shadow;
-            if (glow != null) addRenderLayer(new Glow(this, glow));
+            if (glow != null) addLayer(new Glow(this, glow));
         }
-        @Override public RenderType getRenderType(AnimatedMonsterEntity entity, ResourceLocation texture, MultiBufferSource buffers, float partialTick) { return RenderType.entityTranslucent(texture); }
-        @Override public void preRender(PoseStack pose, AnimatedMonsterEntity entity, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer, boolean isReRender, float partialTick, int light, int overlay, int color) {
+        @Override public RenderType getRenderType(AnimatedMonsterEntity entity, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers, com.mojang.blaze3d.vertex.VertexConsumer vertices, int light, ResourceLocation texture) { return RenderType.entityTranslucent(texture); }
+        @Override public void renderEarly(AnimatedMonsterEntity entity, PoseStack pose, float partialTick, MultiBufferSource buffers, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
             float scale = entity instanceof SolaEntity sola ? sola.visualScale() : 1;
-            scaleWidth = scale; scaleHeight = scale;
-            super.preRender(pose, entity, model, buffers, buffer, isReRender, partialTick, light, overlay, color);
+            widthScale = scale; heightScale = scale;
+            super.renderEarly(entity, pose, partialTick, buffers, buffer, light, overlay, red, green, blue, alpha);
         }
     }
 
-    private static final class Glow extends GeoRenderLayer<AnimatedMonsterEntity> {
+    private static final class Glow extends GeoLayerRenderer<AnimatedMonsterEntity> {
         private final ResourceLocation texture;
-        private Glow(Renderer renderer, String id) { super(renderer); texture = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/entities/" + id + ".png"); }
-        @Override public void render(PoseStack pose, AnimatedMonsterEntity entity, BakedGeoModel model, RenderType type, MultiBufferSource buffers, VertexConsumer buffer, float partialTick, int light, int overlay) {
+        private Glow(Renderer renderer, String id) { super(renderer); texture = new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/entities/" + id + ".png"); }
+        @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, AnimatedMonsterEntity entity, float swing, float amount, float partialTick, float age, float yaw, float pitch) {
+            var model = getEntityModel().getModel(getEntityModel().getModelResource(entity));
             RenderType glow = RenderType.eyes(texture);
-            getRenderer().reRender(model, pose, buffers, entity, glow, buffers.getBuffer(glow), partialTick, light, OverlayTexture.NO_OVERLAY, -1);
+            getRenderer().render(model, entity, partialTick, glow, pose, buffers, buffers.getBuffer(glow), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         }
     }
 }

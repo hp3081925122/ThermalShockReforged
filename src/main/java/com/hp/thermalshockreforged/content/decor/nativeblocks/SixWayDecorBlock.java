@@ -1,4 +1,10 @@
 package com.hp.thermalshockreforged.content.decor.nativeblocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -11,9 +17,9 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 
 final class SixWayDecorBlock extends NativeDecorBlock {
-    @Override protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level,
+    private net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level,
             net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
-        if (this != NativeDecorContent.MANTLESTONE_DOORMAT.get()) return super.useWithoutItem(state, level, pos, player, hit);
+        if (this != NativeDecorContent.MANTLESTONE_DOORMAT.get()) return super.use(state, level, pos, player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
         if (player instanceof net.minecraft.server.level.ServerPlayer server)
             com.hp.thermalshockreforged.content.winter.CallingCards.open(server, pos, false);
         return net.minecraft.world.InteractionResult.SUCCESS;
@@ -36,12 +42,16 @@ final class SixWayDecorBlock extends NativeDecorBlock {
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return hand == InteractionHand.MAIN_HAND ? useWithoutItem(state, level, pos, player, hit) : InteractionResult.PASS;
     }
 }

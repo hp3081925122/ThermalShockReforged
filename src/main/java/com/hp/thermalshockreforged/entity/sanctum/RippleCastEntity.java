@@ -8,7 +8,7 @@ import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
@@ -22,6 +22,10 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.phys.*;
 
 public final class RippleCastEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private UUID caster;
     private UUID target;
     private Vec3 targetEyes = Vec3.ZERO;
@@ -36,12 +40,12 @@ public final class RippleCastEntity extends Entity implements ServerEndTickTask 
         task.dimension = level.dimension().location().toString(); task.setPos(victim.position());
         return level.addFreshEntity(task);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (caster != null && !consumed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (caster != null && !consumed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (caster == null || consumed || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             Entity victim = target == null ? null : server.getEntity(target);
             if (victim != null) targetEyes = victim.getEyePosition();
@@ -54,13 +58,13 @@ public final class RippleCastEntity extends Entity implements ServerEndTickTask 
         consumed = true;
         level.playSound(null, blockPosition(), sound("magnet_bow_25"), SoundSource.HOSTILE, 1, 1);
         if (level.getEntity(caster) instanceof RippleEntity owner && owner.isAlive()
-                && !owner.hasEffect(StatusContent.ELECTRIFIED) && !owner.hasEffect(MobEffects.WEAKNESS) && !owner.hasEffect(StatusContent.INFECTED)) {
+                && !owner.hasEffect(StatusContent.ELECTRIFIED.get()) && !owner.hasEffect(MobEffects.WEAKNESS) && !owner.hasEffect(StatusContent.INFECTED.get())) {
             Entity victim = target == null ? null : level.getEntity(target);
             owner.lookAt(EntityAnchorArgument.Anchor.EYES, victim == null ? targetEyes : victim.getEyePosition());
             level.playSound(null, blockPosition(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 1, 1);
             var hit = level.clip(new ClipContext(owner.getEyePosition(), owner.getEyePosition().add(owner.getViewVector(1).scale(4)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, owner));
-            BlockPos pos = BlockPos.containing(hit.getBlockPos().getX(), owner.getY() + 4, hit.getBlockPos().getZ());
-            var err = SanctumContent.ERR.get().spawn(level, pos, MobSpawnType.MOB_SUMMONED);
+            BlockPos pos = new BlockPos(hit.getBlockPos().getX(), owner.getY() + 4, hit.getBlockPos().getZ());
+            var err = SanctumContent.ERR.get().spawn(level, null, null, null, pos, MobSpawnType.MOB_SUMMONED, false, false);
             if (err != null) err.setYRot(level.random.nextFloat() * 360);
             for (Player player : level.getEntitiesOfClass(Player.class, new AABB(position(), position()).inflate(3.5), entity -> true)) {
                 double resistance = net.minecraft.util.Mth.clamp(player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
@@ -72,7 +76,7 @@ public final class RippleCastEntity extends Entity implements ServerEndTickTask 
         }
         discard();
     }
-    private static SoundEvent sound(String path) { return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path)); }
+    private static SoundEvent sound(String path) { return Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, path)); }
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         if (caster != null) tag.putUUID("RippleCaster", caster);
         if (target != null) tag.putUUID("RippleTarget", target);
@@ -83,7 +87,7 @@ public final class RippleCastEntity extends Entity implements ServerEndTickTask 
         caster = tag.hasUUID("RippleCaster") ? tag.getUUID("RippleCaster") : null;
         target = tag.hasUUID("RippleTarget") ? tag.getUUID("RippleTarget") : null;
         targetEyes = new Vec3(tag.getDouble("RippleTargetX"), tag.getDouble("RippleTargetY"), tag.getDouble("RippleTargetZ"));
-        dimension = tag.getString("RippleDimension"); remaining = Math.clamp(tag.getInt("RippleRemaining"), 1, 29); consumed = tag.getBoolean("RippleConsumed");
+        dimension = tag.getString("RippleDimension"); remaining = net.minecraft.util.Mth.clamp(tag.getInt("RippleRemaining"), 1, 29); consumed = tag.getBoolean("RippleConsumed");
         if (!Double.isFinite(targetEyes.x) || !Double.isFinite(targetEyes.y) || !Double.isFinite(targetEyes.z)) consumed = true;
     }
 }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "bark",
+  "pattern": [
+    "aa",
+    "aa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:vermilli_log"
+    }
+  },
+  "result": {
+    "count": 3,
+    "item": "thermal_shock_reforged:vermilli_wood"
+  }
+}

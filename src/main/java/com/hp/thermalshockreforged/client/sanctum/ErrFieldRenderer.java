@@ -9,6 +9,6 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class ErrFieldRenderer extends MobRenderer<ErrFieldEntity, CodModel<ErrFieldEntity>> {
     public ErrFieldRenderer(EntityRendererProvider.Context context) { super(context, new CodModel<>(context.bakeLayer(ModelLayers.COD)), 0); }
-    @Override public ResourceLocation getTextureLocation(ErrFieldEntity entity) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/entities/zerkglow.png"); }
+    @Override public ResourceLocation getTextureLocation(ErrFieldEntity entity) { return new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/entities/zerkglow.png"); }
     @Override protected boolean isBodyVisible(ErrFieldEntity entity) { return false; }
 }

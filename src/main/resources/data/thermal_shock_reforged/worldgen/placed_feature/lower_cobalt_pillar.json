@@ -5,8 +5,10 @@
       "type": "minecraft:count",
       "count": {
         "type": "minecraft:uniform",
-        "min_inclusive": 4,
-        "max_inclusive": 6
+        "value": {
+          "min_inclusive": 4,
+          "max_inclusive": 6
+        }
       }
     },
     {
@@ -41,8 +43,10 @@
       "xz_spread": 0,
       "y_spread": {
         "type": "minecraft:uniform",
-        "min_inclusive": -8,
-        "max_inclusive": 0
+        "value": {
+          "min_inclusive": -8,
+          "max_inclusive": 0
+        }
       }
     },
     {

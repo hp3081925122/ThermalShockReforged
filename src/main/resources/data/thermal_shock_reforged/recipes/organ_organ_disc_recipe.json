@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " a ",
+    "bcd",
+    " e "
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:infected_flesh"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:infected_seeds"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:hanahaki"
+    },
+    "d": {
+      "item": "thermal_shock_reforged:ashen_bone"
+    },
+    "e": {
+      "item": "thermal_shock_reforged:tainted_energy"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:the_organ_organ"
+  }
+}

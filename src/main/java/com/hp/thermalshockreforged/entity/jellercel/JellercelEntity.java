@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.jellercel;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import com.hp.thermalshockreforged.content.MaterialContent;
 import com.hp.thermalshockreforged.entity.PassiveSwimMoveControl;
 import java.util.UUID;
@@ -12,7 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
@@ -23,19 +31,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.PathType;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 
 public final class JellercelEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(JellercelEntity.class, EntityDataSerializers.STRING);
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private static final AnimationBuilder IDLE = new AnimationBuilder().loop("idle");
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
     private final JellercelKind kind;
     private boolean experiencePending;
     private UUID experienceAttacker;
@@ -45,7 +46,7 @@ public final class JellercelEntity extends PathfinderMob implements GeoEntity {
         this.kind = kind;
         xpReward = 1;
         entityData.set(TEXTURE, kind.id + "_black");
-        setPathfindingMalus(PathType.WATER, 0);
+        setPathfindingMalus(BlockPathTypes.WATER, 0);
         moveControl = new PassiveSwimMoveControl(this);
         goalSelector.addGoal(1, new RandomSwimmingGoal(this, kind.swimmingGoalSpeed, 40));
     }
@@ -54,11 +55,11 @@ public final class JellercelEntity extends PathfinderMob implements GeoEntity {
     public String texture() { return entityData.get(TEXTURE); }
     public void setTexture(String texture) { entityData.set(TEXTURE, texture); }
     public void setAnimation(String animation) { if ("idle".equals(animation)) triggerAnim("procedure", animation); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, ""); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(TEXTURE, ""); }
     @Override protected PathNavigation createNavigation(Level level) { return new WaterBoundPathNavigation(this, level); }
     @Override public boolean checkSpawnObstruction(LevelReader level) { return level.isUnobstructed(this); }
     @Override public boolean isPushedByFluid() { return false; }
-    @Override public boolean hurt(DamageSource source, float damage) { return !source.is(DamageTypes.DROWN) && super.hurt(source, damage); }
+    @Override public boolean hurt(DamageSource source, float damage) { return !"drown".equals(source.getMsgId()) && super.hurt(source, damage); }
     @Override public void aiStep() { super.aiStep(); updateSwingTime(); }
     @Override public SoundEvent getAmbientSound() { return SoundEvents.COD_AMBIENT; }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.COD_HURT; }
@@ -67,16 +68,16 @@ public final class JellercelEntity extends PathfinderMob implements GeoEntity {
 
     @Override public void playerTouch(Player player) {
         super.playerTouch(player);
-        if (!level().isClientSide) player.hurt(damageSources().cactus(), 1.0F);
+        if (!getLevel().isClientSide) player.hurt(net.minecraft.world.damagesource.DamageSource.CACTUS, 1.0F);
     }
 
-    @Override protected void dropExperience(Entity attacker) { experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
+    @Override protected void dropExperience() { var attacker = getKillCredit(); experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
     @Override protected void tickDeath() {
         if (++deathTime >= 20 && !isRemoved()) {
             remove(RemovalReason.KILLED);
-            if (experiencePending && level() instanceof ServerLevel server) {
+            if (experiencePending && getLevel() instanceof ServerLevel server) {
                 experiencePending = false;
-                super.dropExperience(experienceAttacker == null ? null : server.getEntity(experienceAttacker));
+                super.dropExperience();
             }
         }
     }
@@ -95,11 +96,11 @@ public final class JellercelEntity extends PathfinderMob implements GeoEntity {
         experienceAttacker = tag.hasUUID("JellercelExperienceAttacker") ? tag.getUUID("JellercelExperienceAttacker") : null;
     }
 
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP).triggerableAnim("idle", RawAnimation.begin().thenPlay("idle"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : state.setAndContinue(IDLE)));
-        controllers.add(procedure);
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP).triggerableAnim("idle", new AnimationBuilder().playOnce("idle"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : ClipController.play(state, IDLE)));
+        controllers.addAnimationController(procedure);
     }
 
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
 }

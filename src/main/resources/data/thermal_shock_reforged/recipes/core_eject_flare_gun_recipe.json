@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "bbc",
+    "dee"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:cobalt_block"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:ferrum_ingot"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:steelstem"
+    },
+    "d": {
+      "item": "minecraft:flint_and_steel"
+    },
+    "e": {
+      "item": "thermal_shock_reforged:cobalt_rod"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:core_eject_flare_gun"
+  }
+}

@@ -24,7 +24,7 @@
       "predicate": {
         "type": "minecraft:would_survive",
         "state": {
-          "Name": "minecraft:cherry_sapling"
+          "Name": "minecraft:oak_sapling"
         }
       }
     }

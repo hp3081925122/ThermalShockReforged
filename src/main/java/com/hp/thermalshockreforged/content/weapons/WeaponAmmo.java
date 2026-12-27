@@ -25,12 +25,12 @@ public final class WeaponAmmo {
     private static int findSlot(Inventory inventory, Item ammo) {
         ItemStack plain = new ItemStack(ammo);
         ItemStack offhand = inventory.getItem(Inventory.SLOT_OFFHAND);
-        if (ItemStack.isSameItemSameComponents(offhand, plain)) return Inventory.SLOT_OFFHAND;
+        if (ItemStack.isSameItemSameTags(offhand, plain)) return Inventory.SLOT_OFFHAND;
         int fallback = offhand.is(ammo) ? Inventory.SLOT_OFFHAND : -1;
         for (int index = 0; index < Inventory.INVENTORY_SIZE; index++) {
             ItemStack candidate = inventory.getItem(index);
             if (!candidate.is(ammo)) continue;
-            if (ItemStack.isSameItemSameComponents(candidate, plain)) return index;
+            if (ItemStack.isSameItemSameTags(candidate, plain)) return index;
             if (fallback < 0) fallback = index;
         }
         return fallback;

@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.entity.jellercel;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.neoforged.neoforge.common.NeoForgeMod;
+import net.minecraftforge.common.ForgeMod;
 
 public enum JellercelKind {
     CERULEAN("cerulean_jellercel", .4F, .4F, 4, 1, 1, .2F, "cerulean_jellercel"),
@@ -33,7 +33,7 @@ public enum JellercelKind {
     public AttributeSupplier.Builder attributes() {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, speed).add(Attributes.MAX_HEALTH, health)
                 .add(Attributes.ARMOR, 4).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16)
-                .add(Attributes.STEP_HEIGHT, .6).add(Attributes.KNOCKBACK_RESISTANCE, this == VERIDIAN ? 1 : 0)
-                .add(NeoForgeMod.SWIM_SPEED, speed);
+                .add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (.6) - 0.6F).add(Attributes.KNOCKBACK_RESISTANCE, this == VERIDIAN ? 1 : 0)
+                .add(ForgeMod.SWIM_SPEED.get(), speed);
     }
 }

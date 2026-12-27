@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:muck_ball"
+    },
+    {
+      "item": "thermal_shock_reforged:muck_ball"
+    },
+    {
+      "item": "minecraft:bricks"
+    },
+    {
+      "item": "thermal_shock_reforged:muck_ball"
+    },
+    {
+      "item": "thermal_shock_reforged:muck_ball"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:muck_bricks"
+  }
+}

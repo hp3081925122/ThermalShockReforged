@@ -14,10 +14,10 @@ public final class DialogueMenu extends AbstractContainerMenu {
     private final BlockPos pos;
     public DialogueMenu(DialoguePage page, int id, Inventory inventory, BlockPos pos) {
         super(DialogueContent.type(page), id);
-        this.page = page; this.owner = inventory.player; this.level = owner.level(); this.pos = pos.immutable();
+        this.page = page; this.owner = inventory.player; this.level = owner.getLevel(); this.pos = pos.immutable();
     }
     @Override public boolean stillValid(Player player) {
-        if (player != owner || player.level() != level || !player.isAlive() || !level.hasChunkAt(pos)) return false;
+        if (player != owner || player.getLevel() != level || !player.isAlive() || !level.hasChunkAt(pos)) return false;
         var block = GeoDecorContent.block(page == DialoguePage.RADIO ? GeoDecorKind.RUSTY_RADIO : GeoDecorKind.CIVILIAN);
         return AbstractContainerMenu.stillValid(ContainerLevelAccess.create(level, pos), player, block) && (page == DialoguePage.RADIO || level.getBlockState(pos).getValue(DialogueBlock.VARIANT) == page.variant);
     }

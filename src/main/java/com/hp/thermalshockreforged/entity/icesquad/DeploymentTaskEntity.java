@@ -16,6 +16,10 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 public final class DeploymentTaskEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private boolean armed;
     private boolean consumed;
     private int mode;
@@ -31,12 +35,12 @@ public final class DeploymentTaskEntity extends Entity implements ServerEndTickT
         task.source = source; task.dimension = server.dimension().location().toString();
         return server.addFreshEntity(task);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && !consumed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
+    @Override protected void defineSynchedData() { }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && !consumed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public boolean canChangeDimensions() { return false; }
     @Override public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel server)) return;
+        if (!(getLevel() instanceof ServerLevel server)) return;
         if (!armed || consumed || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
         ServerEndTickTasks.schedule(server, getUUID());
     }
@@ -44,16 +48,16 @@ public final class DeploymentTaskEntity extends Entity implements ServerEndTickT
         if (!armed || consumed || isRemoved() || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
         if (--remaining > 0) { ServerEndTickTasks.schedule(server, getUUID()); return; }
         consumed = true; discard();
-        BlockPos spawn = BlockPos.containing(anchor.x + 0.5, anchor.y, anchor.z + 0.5);
+        BlockPos spawn = new BlockPos(anchor.x + 0.5, anchor.y, anchor.z + 0.5);
         if (mode == 0) {
-            var pod = IceSquadContent.DROP_POD.get().spawn(server, spawn, MobSpawnType.MOB_SUMMONED);
+            var pod = IceSquadContent.DROP_POD.get().spawn(server, null, null, null, spawn, MobSpawnType.MOB_SUMMONED, false, false);
             if (pod != null) pod.setDeltaMovement(Vec3.ZERO);
             server.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.thermal_shock_reforged.deployment.received"), false);
             ThermalShockReforged.LOGGER.debug("Blizzard pod request consumed: task={}, source={}, pod={}", getUUID(), source, pod == null ? null : pod.getUUID());
         } else {
-            var gunner = IceSquadContent.GUNNER.get().spawn(server, spawn, MobSpawnType.MOB_SUMMONED);
+            var gunner = IceSquadContent.GUNNER.get().spawn(server, null, null, null, spawn, MobSpawnType.MOB_SUMMONED, false, false);
             if (gunner != null) gunner.setYRot(server.random.nextFloat() * 360);
-            var burner = IceSquadContent.BURNER.get().spawn(server, spawn, MobSpawnType.MOB_SUMMONED);
+            var burner = IceSquadContent.BURNER.get().spawn(server, null, null, null, spawn, MobSpawnType.MOB_SUMMONED, false, false);
             if (burner != null) burner.setYRot(server.random.nextFloat() * 360);
             ThermalShockReforged.LOGGER.debug("Blizzard deployment consumed: task={}, source={}, gunner={}, burner={}", getUUID(), source, gunner == null ? null : gunner.getUUID(), burner == null ? null : burner.getUUID());
         }
@@ -65,7 +69,7 @@ public final class DeploymentTaskEntity extends Entity implements ServerEndTickT
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         armed = tag.getBoolean("Armed"); consumed = tag.getBoolean("Consumed"); mode = tag.getInt("Mode");
-        remaining = Math.clamp(tag.getInt("Remaining"), 1, mode == 0 ? 22 : 1);
+        remaining = net.minecraft.util.Mth.clamp(tag.getInt("Remaining"), 1, mode == 0 ? 22 : 1);
         anchor = new Vec3(tag.getDouble("AnchorX"), tag.getDouble("AnchorY"), tag.getDouble("AnchorZ")); dimension = tag.getString("DeploymentDimension");
         source = tag.hasUUID("DeploymentSource") ? tag.getUUID("DeploymentSource") : null;
         if (mode < 0 || mode > 1 || !Double.isFinite(anchor.x) || !Double.isFinite(anchor.y) || !Double.isFinite(anchor.z)) armed = false;

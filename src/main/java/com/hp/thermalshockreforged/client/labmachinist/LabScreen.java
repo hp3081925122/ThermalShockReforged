@@ -1,10 +1,11 @@
 package com.hp.thermalshockreforged.client.labmachinist;
+import com.hp.thermalshockreforged.client.LegacyGui;
 
 import com.hp.thermalshockreforged.client.dialogue.DialogueText;
 import com.hp.thermalshockreforged.entity.labmachinist.*;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -25,17 +26,17 @@ public final class LabScreen extends AbstractContainerScreen<LabMenu> implements
     private static ResourceLocation texture(String name) { return LabContent.id("textures/screens/" + name + ".png"); }
     @Override protected void init() {
         super.init();
-        if (!soundPlayed && menu.page.voice && minecraft != null && minecraft.level != null) { minecraft.level.playLocalSound(menu.anchor.getX(), menu.anchor.getY(), menu.anchor.getZ(), net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(LabContent.id(menu.openingSound)), net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1, false); soundPlayed = true; }
+        if (!soundPlayed && menu.page.voice && minecraft != null && minecraft.level != null) { minecraft.level.playLocalSound(menu.anchor.getX(), menu.anchor.getY(), menu.anchor.getZ(), net.minecraft.core.Registry.SOUND_EVENT.get(LabContent.id(menu.openingSound)), net.minecraft.sounds.SoundSource.NEUTRAL, 1, 1, false); soundPlayed = true; }
         for (var button : menu.page.buttons) addRenderableWidget(new ImageButton(button));
     }
     @Override protected void containerTick() { if (menu.page.clock) clock.frame = clock.frame > 12 ? 0 : clock.frame + 1; }
-    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) { super.render(graphics, mouseX, mouseY, partialTick); renderTooltip(graphics, mouseX, mouseY); if (menu.getCarried().isEmpty() && hoveredSlot == null) for (var image : menu.page.images) if (com.hp.thermalshockreforged.client.npc.NpcIcons.tooltip(graphics, font, image.texture(), leftPos + image.x(), topPos + image.y(), image.width(), image.height(), mouseX, mouseY)) break; if (menu.getCarried().isEmpty()) for (var line : menu.page.lines) if (com.hp.thermalshockreforged.client.npc.NpcTradeLabels.tooltip(graphics, font, line.key(), leftPos + line.x(), topPos + line.y(), mouseX, mouseY)) break; }
-    @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    @Override public void render(PoseStack graphics, int mouseX, int mouseY, float partialTick) { super.render(graphics, mouseX, mouseY, partialTick); renderTooltip(graphics, mouseX, mouseY); if (menu.getCarried().isEmpty() && hoveredSlot == null) for (var image : menu.page.images) if (com.hp.thermalshockreforged.client.npc.NpcIcons.tooltip(graphics, font, image.texture(), leftPos + image.x(), topPos + image.y(), image.width(), image.height(), mouseX, mouseY)) break; if (menu.getCarried().isEmpty()) for (var line : menu.page.lines) if (com.hp.thermalshockreforged.client.npc.NpcTradeLabels.tooltip(graphics, font, line.key(), leftPos + line.x(), topPos + line.y(), mouseX, mouseY)) break; }
+    @Override protected void renderBg(PoseStack graphics, float partialTick, int mouseX, int mouseY) {
         RenderSystem.setShaderColor(1, 1, 1, 1); RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
-        for (var image : menu.page.images) if (!com.hp.thermalshockreforged.client.npc.NpcIcons.draw(graphics, image.texture(), leftPos + image.x(), topPos + image.y(), image.width(), image.height())) graphics.blit(texture(image.texture()), leftPos + image.x(), topPos + image.y(), 0, image.frameMax() < 0 ? 0 : Mth.clamp(clock.frame * 128, 0, image.frameMax()), image.width(), image.height(), image.textureWidth(), image.textureHeight());
+        for (var image : menu.page.images) if (!com.hp.thermalshockreforged.client.npc.NpcIcons.draw(graphics, image.texture(), leftPos + image.x(), topPos + image.y(), image.width(), image.height())) LegacyGui.blit(graphics, texture(image.texture()), leftPos + image.x(), topPos + image.y(), 0, image.frameMax() < 0 ? 0 : Mth.clamp(clock.frame * 128, 0, image.frameMax()), image.width(), image.height(), image.textureWidth(), image.textureHeight());
         RenderSystem.disableBlend();
     }
-    @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    @Override protected void renderLabels(PoseStack graphics, int mouseX, int mouseY) {
         for (var line : menu.page.lines) DialogueText.draw(graphics, font, com.hp.thermalshockreforged.client.npc.NpcTradeLabels.text(line.key()), line.x(), line.y(), line.color(), imageWidth, line.spacing());
         if (menu.page == LabPage.MAIN) DialogueText.draw(graphics, font, Component.translatable("gui.thermal_shock_reforged.qo_main.greeting_" + (menu.intro == 1 || menu.intro == 2 ? menu.intro : 0)), 9, 112, -1, imageWidth, 0);
     }
@@ -44,7 +45,7 @@ public final class LabScreen extends AbstractContainerScreen<LabMenu> implements
         private final ResourceLocation texture;
         ImageButton(LabPage.Button button) { super(leftPos + button.x(), topPos + button.y(), button.width(), button.height(), Component.translatable("gui.thermal_shock_reforged.qo.button_" + button.texture())); action = button.action(); texture = texture("atlas/imagebutton_" + button.texture()); }
         @Override public void onPress() { if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action); }
-        @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) { RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); graphics.blit(texture, getX(), getY(), 0, isHoveredOrFocused() ? height : 0, width, height, width, height * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, texture, getX(), getY(), width, height, isHoveredOrFocused()); RenderSystem.disableBlend(); }
-        @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
+        @Override public void renderButton(PoseStack graphics, int mouseX, int mouseY, float partialTick) { RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); LegacyGui.blit(graphics, texture, x, y, 0, isHoveredOrFocused() ? height : 0, width, height, width, height * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, texture, x, y, width, height, isHoveredOrFocused()); RenderSystem.disableBlend(); }
+        @Override public void updateNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
     }
 }

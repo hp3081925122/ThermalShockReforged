@@ -15,8 +15,10 @@
             {
               "height": {
                 "type": "minecraft:biased_to_bottom",
-                "min_inclusive": 1,
-                "max_inclusive": 5
+                "value": {
+                  "min_inclusive": 1,
+                  "max_inclusive": 5
+                }
               },
               "provider": {
                 "type": "minecraft:simple_state_provider",
@@ -74,8 +76,10 @@
                 {
                   "height": {
                     "type": "minecraft:biased_to_bottom",
-                    "min_inclusive": 1,
-                    "max_inclusive": 5
+                    "value": {
+                      "min_inclusive": 1,
+                      "max_inclusive": 5
+                    }
                   },
                   "provider": {
                     "type": "minecraft:simple_state_provider",

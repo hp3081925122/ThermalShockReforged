@@ -14,10 +14,10 @@ public final class AssimilatorEntity extends GraverFamilyEntity {
     public AssimilatorEntity(EntityType<? extends AssimilatorEntity> type, Level level) { super(type, level, "infected_snobol", 3); }
     @Override public void awardKillScore(Entity victim, int score, DamageSource source) {
         super.awardKillScore(victim, score, source);
-        if (!(victim instanceof GraverEntity) || !(level() instanceof ServerLevel server) || !isAlive() || converted || converting || victim.level() != level()) return;
+        if (!(victim instanceof GraverEntity) || !(getLevel() instanceof ServerLevel server) || !isAlive() || converted || converting || victim.getLevel() != getLevel()) return;
         converting = true;
         try {
-            var replacement = GraverContent.ASSIMILATED.get().spawn(server, blockPosition(), MobSpawnType.MOB_SUMMONED);
+            var replacement = GraverContent.ASSIMILATED.get().spawn(server, null, null, null, blockPosition(), MobSpawnType.MOB_SUMMONED, false, false);
             if (replacement != null && !replacement.isRemoved() && server.getEntity(replacement.getUUID()) == replacement) {
                 converted = true;
                 replacement.setDeltaMovement(Vec3.ZERO);

@@ -5,7 +5,7 @@ import com.hp.thermalshockreforged.entity.cavebloomer.CavebloomerContent;
 import com.hp.thermalshockreforged.entity.sanctum.SanctumContent;
 import com.hp.thermalshockreforged.world.timing.*;
 import java.util.Comparator;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
@@ -18,8 +18,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
 
 public final class CombatItemTaskEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     public static final int ICE = 0, FLOWER = 1, NET = 2, JUDGE = 3;
-    public static final TagKey<EntityType<?>> PROJECTILES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "therm_projectile"));
+    public static final TagKey<EntityType<?>> PROJECTILES = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, new ResourceLocation(ThermalShockReforged.MOD_ID, "therm_projectile"));
     private int kind, elapsed;
     private boolean armed;
     private Vec3 anchor = Vec3.ZERO;
@@ -33,15 +37,15 @@ public final class CombatItemTaskEntity extends Entity implements ServerEndTickT
         return level.addFreshEntity(task);
     }
     public static void sound(ServerLevel level, Vec3 anchor, String name, float volume, float pitch) {
-        var id = name.contains(":") ? ResourceLocation.parse(name) : ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, name);
-        level.playSound(null, net.minecraft.core.BlockPos.containing(anchor), BuiltInRegistries.SOUND_EVENT.get(id), SoundSource.NEUTRAL, volume, pitch);
+        var id = name.contains(":") ? new ResourceLocation(name) : new ResourceLocation(ThermalShockReforged.MOD_ID, name);
+        level.playSound(null, new net.minecraft.core.BlockPos(anchor), Registry.SOUND_EVENT.get(id), SoundSource.NEUTRAL, volume, pitch);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             setPos(anchor); ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -67,7 +71,7 @@ public final class CombatItemTaskEntity extends Entity implements ServerEndTickT
     private void burst(ServerLevel level) {
         sound(level, position(), "flarecoreexplode", 1, 1);
         if (kind == FLOWER) sound(level, position(), "minecraft:block.rooted_dirt.break", 1, 1);
-        var weak = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, kind == ICE ? "cryo_weak" : "cloro_weak"));
+        var weak = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, new ResourceLocation(ThermalShockReforged.MOD_ID, kind == ICE ? "cryo_weak" : "cloro_weak"));
         var targets = level.getEntitiesOfClass(Entity.class, new AABB(position(), position()).inflate(3), target -> target.getType().is(weak) || target.getType().is(PROJECTILES));
         targets.sort(Comparator.comparingDouble(target -> target.distanceToSqr(position())));
         for (Entity target : targets) {
@@ -79,7 +83,7 @@ public final class CombatItemTaskEntity extends Entity implements ServerEndTickT
                 target.setTicksFrozen(600);
                 if (target instanceof LivingEntity living) {
                     RemainingCombatState.applyCryoCooldown(living);
-                    living.addEffect(new MobEffectInstance(RemainingCombatContent.CRYO_VISUAL, 120, 0));
+                    living.addEffect(new MobEffectInstance(RemainingCombatContent.CRYO_VISUAL.get(), 120, 0));
                     living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 9));
                 }
             } else {

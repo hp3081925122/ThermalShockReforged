@@ -1,9 +1,13 @@
 package com.hp.thermalshockreforged.content.decor.geo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 
 import com.hp.thermalshockreforged.content.atlas.AtlasContent;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.world.WorldProgressData;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.*;
 import net.minecraft.network.chat.Component;
@@ -18,7 +22,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 public class KeystonePuzzleBlock extends GeoDecorBlock {
     private static final String CLAIMED = "KeystoneClaimed";
@@ -33,7 +37,7 @@ public class KeystonePuzzleBlock extends GeoDecorBlock {
                 entity.setChanged();
                 level.setBlock(pos, level.getBlockState(pos).setValue(animationProperty(), 1), 3);
                 level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
-                level.playSound(null, pos, BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "mantle_lever")), SoundSource.NEUTRAL, 1, 1);
+                level.playSound(null, pos, Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "mantle_lever")), SoundSource.NEUTRAL, 1, 1);
                 maybePromptLever(server, pos, player);
             }
             return true;
@@ -47,7 +51,7 @@ public class KeystonePuzzleBlock extends GeoDecorBlock {
             level.setBlock(pos, level.getBlockState(pos).setValue(animationProperty(), 2), 3);
             level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
             ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(AtlasContent.KEYSTONE.get()));
-            level.playSound(null, pos, SoundEvents.AMBIENT_CAVE.value(), SoundSource.NEUTRAL, 1, 1);
+            level.playSound(null, pos, SoundEvents.AMBIENT_CAVE, SoundSource.NEUTRAL, 1, 1);
             server.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.thermal_shock_reforged.keystone.you_know"), false);
             return true;
         }
@@ -56,7 +60,7 @@ public class KeystonePuzzleBlock extends GeoDecorBlock {
         boolean ready = oldCenter == null || !oldCenter.getPersistentData().getBoolean("caninteract") && !oldCenter.getPersistentData().getBoolean(CLAIMED);
         if (!allSwitchesActive(level, pos)) ready = false;
         if (!ready) {
-            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.NEUTRAL, 1, 1);
+            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS, SoundSource.NEUTRAL, 1, 1);
             return true;
         }
         var pedestal = GeoDecorContent.block(GeoDecorKind.KEYSTONE_PEDESTAL);
@@ -97,12 +101,18 @@ public class KeystonePuzzleBlock extends GeoDecorBlock {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock().getStateDefinition().getProperty("animation") instanceof IntegerProperty property && property.getPossibleValues().contains(1)) level.setBlock(pos, state.setValue(property, 1), 3);
     }
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return interact(level, pos, player) ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-    }
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    private InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return interact(level, pos, player) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        InteractionResult result = useItemOn(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+        if (result != InteractionResult.PASS) return result;
+        return hand == InteractionHand.MAIN_HAND ? useWithoutItem(state, level, pos, player, hit) : InteractionResult.PASS;
+    }
+
+    private InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return interact(level, pos, player) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+}
     public static final class Pedestal extends KeystonePuzzleBlock {
         private static final IntegerProperty DISPLAY_ANIMATION = IntegerProperty.create("animation", 0, 2);
         public Pedestal() { super(GeoDecorKind.KEYSTONE_PEDESTAL); }
@@ -113,7 +123,7 @@ public class KeystonePuzzleBlock extends GeoDecorBlock {
         public Directional(GeoDecorKind kind) { super(kind); registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { super.createBlockStateDefinition(builder); builder.add(FACING); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext context) { return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()); }
-        @Override protected BlockState rotate(BlockState state, Rotation rotation) { return state.setValue(FACING, rotation.rotate(state.getValue(FACING))); }
-        @Override protected BlockState mirror(BlockState state, Mirror mirror) { return state.rotate(mirror.getRotation(state.getValue(FACING))); }
+        @Override public BlockState rotate(BlockState state, Rotation rotation) { return state.setValue(FACING, rotation.rotate(state.getValue(FACING))); }
+        @Override public BlockState mirror(BlockState state, Mirror mirror) { return state.rotate(mirror.getRotation(state.getValue(FACING))); }
     }
 }

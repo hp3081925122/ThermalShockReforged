@@ -1,14 +1,14 @@
 package com.hp.thermalshockreforged.entity.ice;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class IceCombatConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue[] HEALTH = new ModConfigSpec.DoubleValue[4], ARMOR = new ModConfigSpec.DoubleValue[4], DAMAGE = new ModConfigSpec.DoubleValue[4], SPEED = new ModConfigSpec.DoubleValue[4], RESISTANCE = new ModConfigSpec.DoubleValue[4], KNOCKBACK = new ModConfigSpec.DoubleValue[4];
-    public static final ModConfigSpec.IntValue SOLDIER_COOLDOWN, DRONE_COOLDOWN, ZERK_COOLDOWN;
-    public static final ModConfigSpec.DoubleValue ZERK_ALT_CHANCE, ZERK_ALT_MULTIPLIER, ZERK_LAUNCH, BULLET_KNOCKBACK;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue[] HEALTH = new ForgeConfigSpec.DoubleValue[4], ARMOR = new ForgeConfigSpec.DoubleValue[4], DAMAGE = new ForgeConfigSpec.DoubleValue[4], SPEED = new ForgeConfigSpec.DoubleValue[4], RESISTANCE = new ForgeConfigSpec.DoubleValue[4], KNOCKBACK = new ForgeConfigSpec.DoubleValue[4];
+    public static final ForgeConfigSpec.IntValue SOLDIER_COOLDOWN, DRONE_COOLDOWN, ZERK_COOLDOWN;
+    public static final ForgeConfigSpec.DoubleValue ZERK_ALT_CHANCE, ZERK_ALT_MULTIPLIER, ZERK_LAUNCH, BULLET_KNOCKBACK;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         String[] names = {"soldier", "cryomancer", "icidrone", "icidrozerk"};
         String[] zhNames = {"霜卫士兵", "霜卫冰法师", "冰蚀无人机", "冰蚀狂战士"};
         double[] health = {32,18,10,50}, armor = {8,4,4,12}, damage = {5,2,3,6}, speed = {0.25,0.3,0.3,0.3}, resistance = {0,0,1,1}, knockback = {0.2,0,0,0.6};

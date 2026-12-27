@@ -1,95 +1,99 @@
-// 当前文件只保留最小的 NeoForge 开发、构建和运行配置。
-plugins {
-    id 'java-library'
-    id 'eclipse'
-    id 'idea'
-    id 'maven-publish'
-    id 'net.neoforged.gradle.userdev' version '7.1.37'
+buildscript {
+    repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies { classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT' }
 }
 
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+apply plugin: 'org.spongepowered.mixin'
 version = project.mod_version
 group = project.mod_group_id
+base { archivesName = "${mod_id}-${minecraft_version}-forge" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 repositories {
-    mavenLocal()
-    maven { url = 'https://maven.blamejared.com' }
-    maven { url = 'https://maven.neoforged.net/releases' }
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
     maven {
         url = 'https://www.cursemaven.com'
-        content {
-            includeGroup 'curse.maven'
+        content { includeGroup 'curse.maven' }
+    }
+}
+sourceSets {
+    main.resources.srcDir 'src/generated/resources'
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    gametestImplementation.extendsFrom implementation
+    gametestRuntimeOnly.extendsFrom runtimeOnly
+}
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file("runs/${name}")
+            property 'forge.logging.console.level', 'info'
+            property 'forge.enabledGameTestNamespaces', project.mod_id
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+        client {}
+        server { args '--nogui' }
+        gameTestServer {
+            mods { "${mod_id}" { source sourceSets.gametest } }
+        }
+        wikiIconClient {
+            parent runs.client
+            mods { "${mod_id}" { source sourceSets.gametest } }
+            ['wikiIcons','wikiIconRotY','wikiIconDir','wikiEntities','wikiEntityScale','wikiEntityYaw','wikiEntityPitch','wikiWorld'].each { key ->
+                if (project.hasProperty(key)) property "tsr.${key}", project.property(key).toString()
+            }
+        }
+        data {
+            args '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
         }
     }
 }
-
-base {
-    archivesName = "${project.mod_id}-${project.minecraft_version}-neoforge"
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
 }
-
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
-
-runs {
-    configureEach {
-        systemProperty 'forge.logging.markers', 'REGISTRIES'
-        systemProperty 'forge.logging.console.level', 'debug'
-        modSource project.sourceSets.main
-    }
-
-    client {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-    }
-
-    server {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        programArgument '--nogui'
-    }
-
-    gameTestServer {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-    }
-
-    data {
-        programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
-    }
-}
-
-sourceSets.main.resources { srcDir 'src/generated/resources' }
-
-// 开发辅助模组只进入本地运行类路径，不作为成品的传递依赖发布。
-configurations {
-    developmentRuntime {
-        canBeConsumed = false
-        canBeResolved = false
-    }
-    runtimeClasspath.extendsFrom developmentRuntime
-}
-
+jarJar.enable()
 dependencies {
-    implementation "org.hp.hpslib:hpslib:${project.hpslib_version}"
-    implementation "net.neoforged:neoforge:${project.neo_version}"
-    implementation 'curse.maven:geckolib-388172:8350073'
-    compileOnly "mezz.jei:jei-1.21.1-common-api:19.21.0.247"
-    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:19.21.0.247"
-    developmentRuntime "mezz.jei:jei-1.21.1-neoforge:19.27.0.346"
-    developmentRuntime "curse.maven:just-enough-characters-250702:8117474"
-    compileOnly "curse.maven:jade-324717:8591319"
-    developmentRuntime "curse.maven:jade-324717:8591319"
-    // 仅用于开发运行环境，查看战利品表和村民交易信息。
-    compileOnly "curse.maven:advanced-core-info-1661923:9002615"
-    compileOnly "curse.maven:advanced-loot-info-1205426:9002619"
-    developmentRuntime "curse.maven:advanced-core-info-1661923:9002615"
-    developmentRuntime "curse.maven:advanced-loot-info-1205426:9002619"
+    minecraftLibrary 'org.joml:joml:1.10.5'
+    implementation 'org.joml:joml:1.10.5'
+    jarJar('org.joml:joml:1.10.5') {
+        jarJar.ranged(it, '[1.10.5,1.11)')
+    }
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    implementation fg.deobf('maven.modrinth:geckolib:lxzmD9V4')
+    implementation fg.deobf('maven.modrinth:jei:oLTnMmIi')
+    runtimeOnly fg.deobf('maven.modrinth:7tEfOcA7:muU4BVZt')
+    implementation fg.deobf('maven.modrinth:jade:kp0HjPre')
+    compileOnly fg.deobf('maven.modrinth:advanced-core-info:1Cfv8ETK')
+    compileOnly fg.deobf('maven.modrinth:advanced-loot-info:GdAZ9CpE')
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
 tasks.withType(ProcessResources).configureEach {
     def utf8ModProperties = new Properties()
     project.file('gradle.properties').withReader('UTF-8') { utf8ModProperties.load(it) }
     def replaceProperties = [
-            hpslib_version_range: project.hpslib_version_range,
             minecraft_version: project.minecraft_version,
             minecraft_version_range: project.minecraft_version_range,
-            neo_version: project.neo_version,
-            neo_version_range: project.neo_version_range,
+            forge_version: project.forge_version,
+            forge_version_range: project.forge_version_range,
             loader_version_range: project.loader_version_range,
             mod_id: project.mod_id,
             mod_name: project.mod_name,
@@ -100,13 +104,23 @@ tasks.withType(ProcessResources).configureEach {
     ]
     inputs.properties replaceProperties
 
-    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties
     }
 }
 
 // 原作 MIT 许可要求分发副本保留版权声明，随成品一并打包。
+tasks.named('jarJar') {
+    archiveClassifier = ''
+    manifest.attributes('MixinConfigs': project.mod_id + '.mixins.json')
+    finalizedBy 'reobfJarJar'
+    from(rootProject.file('LICENSE')) { rename { it + '_' + project.mod_id } }
+}
+
 tasks.named('jar') {
+    archiveClassifier = 'slim'
+    manifest.attributes('MixinConfigs': "${mod_id}.mixins.json")
+    finalizedBy 'reobfJar'
     from(rootProject.file('LICENSE')) {
         rename { "${it}_${project.mod_id}" }
     }
@@ -129,66 +143,32 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-sourceSets {
-    gametest {
-        java.setSrcDirs(['src/gametest/java'])
-        resources.setSrcDirs(['src/gametest/resources'])
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
-    }
-}
-
-configurations {
-    gametestImplementation.extendsFrom implementation
-    gametestRuntimeOnly.extendsFrom runtimeOnly, developmentRuntime
-}
-
-runs {
-    gameTestServer {
-        modSource sourceSets.gametest
-    }
-
-    // 百科图标导出：带 gametest 源集启动客户端，在标题界面渲染指定物品后自动退出。
-    wikiIconClient {
-        runType 'client'
-        modSource sourceSets.gametest
-        systemProperty 'tsr.wikiIcons', (project.findProperty('wikiIcons') ?: '').toString()
-        systemProperty 'tsr.wikiIconRotY', (project.findProperty('wikiIconRotY') ?: '').toString()
-        systemProperty 'tsr.wikiIconDir', (project.findProperty('wikiIconDir') ?: 'D:/AI临时文件/icons_render').toString()
-        // 实体图标：进入指定存档后渲染实体，缩放与角度按 key:值 逐个覆盖。
-        systemProperty 'tsr.wikiEntities', (project.findProperty('wikiEntities') ?: '').toString()
-        systemProperty 'tsr.wikiEntityScale', (project.findProperty('wikiEntityScale') ?: '').toString()
-        systemProperty 'tsr.wikiEntityYaw', (project.findProperty('wikiEntityYaw') ?: '').toString()
-        systemProperty 'tsr.wikiEntityPitch', (project.findProperty('wikiEntityPitch') ?: '').toString()
-        if (project.findProperty('wikiWorld')) programArguments.addAll '--quickPlaySingleplayer', project.findProperty('wikiWorld').toString()
-    }
-}
-
 // 离线产物门禁检查真实成品，避免混入旧加载器、测试代码或丢失主输出。
 def verifyReleaseJar = tasks.register('verifyReleaseJar') {
     group = 'verification'
-    description = 'Verifies the NeoForge release archive without starting Minecraft.'
-    dependsOn tasks.named('jar')
-    inputs.file(tasks.named('jar').flatMap { it.archiveFile })
+    description = 'Verifies the Forge release archive without starting Minecraft.'
+    dependsOn tasks.named('jarJar')
+    inputs.file(tasks.named('jarJar').flatMap { it.archiveFile })
     inputs.files(sourceSets.main.output)
     def reportFile = layout.buildDirectory.file('validation/release-jar.json')
     outputs.file(reportFile)
     doLast {
-        def archive = tasks.named('jar').get().archiveFile.get().asFile
+        def archive = tasks.named('jarJar').get().archiveFile.get().asFile
         def counts = [entries: 0, classes: 0, json: 0, matchedMainOutputs: 0]
         new java.util.jar.JarFile(archive).withCloseable { jar ->
             def entries = jar.entries().toList().findAll { !it.directory }
             def names = entries.collect { it.name }
             if (names.size() != names.toSet().size()) throw new GradleException('Duplicate release JAR entries')
             counts.entries = names.size()
-            if (!names.contains('META-INF/neoforge.mods.toml') || names.any { it in ['META-INF/mods.toml', 'fabric.mod.json', 'quilt.mod.json'] }) {
-                throw new GradleException('Release must contain only NeoForge loader metadata')
+            if (!names.contains('META-INF/mods.toml') || names.any { it in ['META-INF/neoforge.mods.toml', 'fabric.mod.json', 'quilt.mod.json'] }) {
+                throw new GradleException('Release must contain only Forge loader metadata')
             }
-            if (names.any { it.endsWith('.jar') || it.endsWith('.java') || it.endsWith('.log') || it.startsWith('docs/') || it.startsWith('src/') || it.contains('/gametest/') || it.endsWith('/migration_empty.nbt') }) {
+            if (!names.any { it.startsWith('META-INF/jarjar/joml-') && it.endsWith('.jar') }) throw new GradleException('Missing JOML runtime')
+            if (names.any { (it.endsWith('.jar') && !it.startsWith('META-INF/jarjar/joml-')) || it.endsWith('.java') || it.endsWith('.log') || it.startsWith('docs/') || it.startsWith('src/') || it.contains('/gametest/') || it.endsWith('/migration_empty.nbt') }) {
                 throw new GradleException('Development files or embedded dependencies leaked into release JAR')
             }
             // 检查UTF-8元数据和引用入口，不改动或省略任何原资源。
-            ['META-INF/neoforge.mods.toml', 'pack.mcmeta'].each { path ->
+            ['META-INF/mods.toml', 'pack.mcmeta'].each { path ->
                 def entry = jar.getJarEntry(path)
                 if (entry == null) throw new GradleException("Missing release metadata: ${path}")
                 def value = jar.getInputStream(entry).getText('UTF-8')
@@ -204,8 +184,8 @@ def verifyReleaseJar = tasks.register('verifyReleaseJar') {
                 if (entry.name.endsWith('.class')) {
                     if (!entry.name.startsWith('com/hp/thermalshockreforged/')) throw new GradleException("Unexpected bundled class: ${entry.name}")
                     int major = ((value[6] & 255) << 8) | (value[7] & 255)
-                    if (major != 65) throw new GradleException("Release class is not Java 21: ${entry.name}")
-                    if (new String(value, java.nio.charset.StandardCharsets.ISO_8859_1).contains('net/minecraftforge/')) throw new GradleException("Forge class reference in release: ${entry.name}")
+                    if (major != 61) throw new GradleException("Release class is not Java 17: ${entry.name}")
+                    if (new String(value, java.nio.charset.StandardCharsets.ISO_8859_1).contains('net/neoforged/')) throw new GradleException("NeoForge class reference in release: ${entry.name}")
                     counts.classes++
                 }
             }
@@ -213,7 +193,7 @@ def verifyReleaseJar = tasks.register('verifyReleaseJar') {
             sourceSets.main.output.asFileTree.visit { detail ->
                 if (!detail.directory) {
                     def entry = jar.getJarEntry(detail.relativePath.pathString)
-                    if (entry == null || !java.util.Arrays.equals(detail.file.bytes, jar.getInputStream(entry).bytes)) {
+                    if (entry == null || (!entry.name.endsWith('.class') && !entry.name.endsWith('.refmap.json') && !java.util.Arrays.equals(detail.file.bytes, jar.getInputStream(entry).bytes))) {
                         throw new GradleException("Release differs from main output: ${detail.relativePath}")
                     }
                     counts.matchedMainOutputs++
@@ -227,9 +207,9 @@ def verifyReleaseJar = tasks.register('verifyReleaseJar') {
         }
         def output = reportFile.get().asFile
         output.parentFile.mkdirs()
-        def result = [archive: archive.absolutePath, sha256: java.security.MessageDigest.getInstance('SHA-256').digest(archive.bytes).encodeHex().toString(), counts: counts, neoVersion: project.neo_version, gameStarted: false]
+        def result = [archive: archive.absolutePath, sha256: java.security.MessageDigest.getInstance('SHA-256').digest(archive.bytes).encodeHex().toString(), counts: counts, forgeVersion: project.forge_version, gameStarted: false]
         output.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(result)), 'UTF-8')
-        logger.lifecycle("NeoForge release archive verified: ${archive.name}")
+        logger.lifecycle("Forge release archive verified: ${archive.name}")
     }
 }
 tasks.named('check') { dependsOn verifyReleaseJar }

@@ -1,4 +1,7 @@
 package com.hp.thermalshockreforged.content.terrain;
+import com.hp.thermalshockreforged.backport.LegacyMaterial;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.mojang.serialization.MapCodec;
@@ -6,12 +9,11 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -22,78 +24,75 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
-import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.material.MaterialColor;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.util.TriState;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class TerrainContent {
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    public static final DeferredBlock<Block> GRASSY_SHALE = BLOCKS.register("grassy_shale", () -> new GrassyShaleBlock(false));
-    public static final DeferredBlock<Block> TWILIT_GRASSY_SHALE = BLOCKS.register("twilit_grassy_shale", () -> new GrassyShaleBlock(false,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).instrument(NoteBlockInstrument.BASEDRUM)
+    private static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.BLOCKS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<Block> GRASSY_SHALE = BLOCKS.register("grassy_shale", () -> new GrassyShaleBlock(false));
+    public static final RegistryObject<Block> TWILIT_GRASSY_SHALE = BLOCKS.register("twilit_grassy_shale", () -> new GrassyShaleBlock(false,
+            BlockBehaviour.Properties.of(LegacyMaterial.of(NoteBlockInstrument.BASEDRUM, PushReaction.NORMAL, false, false, false, false, false)).color(MaterialColor.COLOR_PURPLE)
                     .sound(SoundType.NETHERRACK).strength(1, 5).requiresCorrectToolForDrops()));
-    public static final DeferredBlock<Block> SLUSH = BLOCKS.register("slush", () -> new GrassyShaleBlock(true, BlockBehaviour.Properties.of().mapColor(MapColor.CLAY).sound(SoundType.GRAVEL).strength(0.8F, 4).friction(0.7F)));
-    public static final DeferredBlock<Block> SNOWY_SHALE = BLOCKS.register("snowy_shale", () -> new GrassyShaleBlock(true));
-    public static final DeferredBlock<Block> SNOWY_COBALT = BLOCKS.register("snowy_cobalt", () -> new PlantSoilBlock(cobaltProperties(MapColor.SNOW)));
-    public static final DeferredBlock<Block> COBALT = BLOCKS.register("cobalt", CobaltBlock::new);
-    public static final DeferredBlock<Block> VEINROOT = BLOCKS.register("veinroot", VeinrootBlock::new);
-    public static final DeferredBlock<Block> VEINROOT_ENDS = BLOCKS.register("veinroot_ends", VeinrootBlock::new);
-    public static final DeferredBlock<Block> INFESTED_LOG = BLOCKS.register("infested_log", InfestedLogBlock::new);
-    public static final DeferredBlock<Block> LOQUE_GRASS = BLOCKS.register("loque_grass", TerrainFlowerBlock::new);
-    public static final DeferredBlock<Block> TALL_FROSTED_GRASS = BLOCKS.register("tall_frosted_grass", TerrainFlowerBlock::new);
-    public static final DeferredBlock<Block> SHORT_LOQUE_GRASS = BLOCKS.register("short_loque_grass", TerrainFlowerBlock::new);
-    public static final DeferredBlock<Block> VERMILLION_MOSS = BLOCKS.register("vermillion_moss", () -> new PlantSoilBlock(
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).instrument(NoteBlockInstrument.BASEDRUM)
+    public static final RegistryObject<Block> SLUSH = BLOCKS.register("slush", () -> new GrassyShaleBlock(true, BlockBehaviour.Properties.of(LegacyMaterial.of(NoteBlockInstrument.HARP, PushReaction.NORMAL, false, false, false, false, false)).color(MaterialColor.CLAY).sound(SoundType.GRAVEL).strength(0.8F, 4).friction(0.7F)));
+    public static final RegistryObject<Block> SNOWY_SHALE = BLOCKS.register("snowy_shale", () -> new GrassyShaleBlock(true));
+    public static final RegistryObject<Block> SNOWY_COBALT = BLOCKS.register("snowy_cobalt", () -> new PlantSoilBlock(cobaltProperties(MaterialColor.SNOW)));
+    public static final RegistryObject<Block> COBALT = BLOCKS.register("cobalt", CobaltBlock::new);
+    public static final RegistryObject<Block> VEINROOT = BLOCKS.register("veinroot", VeinrootBlock::new);
+    public static final RegistryObject<Block> VEINROOT_ENDS = BLOCKS.register("veinroot_ends", VeinrootBlock::new);
+    public static final RegistryObject<Block> INFESTED_LOG = BLOCKS.register("infested_log", InfestedLogBlock::new);
+    public static final RegistryObject<Block> LOQUE_GRASS = BLOCKS.register("loque_grass", TerrainFlowerBlock::new);
+    public static final RegistryObject<Block> TALL_FROSTED_GRASS = BLOCKS.register("tall_frosted_grass", TerrainFlowerBlock::new);
+    public static final RegistryObject<Block> SHORT_LOQUE_GRASS = BLOCKS.register("short_loque_grass", TerrainFlowerBlock::new);
+    public static final RegistryObject<Block> VERMILLION_MOSS = BLOCKS.register("vermillion_moss", () -> new PlantSoilBlock(
+            BlockBehaviour.Properties.of(LegacyMaterial.of(NoteBlockInstrument.BASEDRUM, PushReaction.NORMAL, false, false, false, false, false)).color(MaterialColor.COLOR_RED)
                     .sound(SoundType.NYLIUM).strength(1.6F, 10.0F).requiresCorrectToolForDrops().speedFactor(0.9F).jumpFactor(0.9F)));
-    public static final DeferredBlock<Block> ADAMANTINE_SPICE_BLOCK = BLOCKS.register("adamantine_spice_block", () -> new SpiceFallingBlock(
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).instrument(NoteBlockInstrument.SNARE).sound(SoundType.GRAVEL).strength(0.7F, 12.0F)));
+    public static final RegistryObject<Block> ADAMANTINE_SPICE_BLOCK = BLOCKS.register("adamantine_spice_block", () -> new SpiceFallingBlock(
+            BlockBehaviour.Properties.of(LegacyMaterial.of(NoteBlockInstrument.SNARE, PushReaction.NORMAL, false, false, false, false, false)).color(MaterialColor.COLOR_LIGHT_GRAY).sound(SoundType.GRAVEL).strength(0.7F, 12.0F)));
 
-    public static final DeferredBlock<Block> LOQUE_LEAVES = BLOCKS.register("loque_leaves", () -> new UnderbrushLeaves(MapColor.COLOR_LIGHT_BLUE, 8, false));
-    public static final DeferredBlock<Block> DARK_LOQUE_LEAVES = BLOCKS.register("dark_loque_leaves", () -> new UnderbrushLeaves(MapColor.COLOR_BLUE, 12, false));
-    public static final DeferredBlock<Block> PURIFIED_LOQUE_LEAVES = BLOCKS.register("purified_loque_leaves", () -> new UnderbrushLeaves(MapColor.COLOR_LIGHT_BLUE, 8, false));
-    public static final DeferredBlock<Block> DULL_LEAVES = BLOCKS.register("dull_leaves", UnderbrushLeaves.Dull::new);
+    public static final RegistryObject<Block> LOQUE_LEAVES = BLOCKS.register("loque_leaves", () -> new UnderbrushLeaves(MaterialColor.COLOR_LIGHT_BLUE, 8, false));
+    public static final RegistryObject<Block> DARK_LOQUE_LEAVES = BLOCKS.register("dark_loque_leaves", () -> new UnderbrushLeaves(MaterialColor.COLOR_BLUE, 12, false));
+    public static final RegistryObject<Block> PURIFIED_LOQUE_LEAVES = BLOCKS.register("purified_loque_leaves", () -> new UnderbrushLeaves(MaterialColor.COLOR_LIGHT_BLUE, 8, false));
+    public static final RegistryObject<Block> DULL_LEAVES = BLOCKS.register("dull_leaves", UnderbrushLeaves.Dull::new);
 
-    public static final DeferredBlock<Block> OCHRE_LEAVES = BLOCKS.register("ochre_leaves", () -> new SnowCoveredLeaves(false));
-    public static final DeferredBlock<Block> BRIGHT_OCHRE_LEAVES = BLOCKS.register("bright_ochre_leaves", () -> new SnowCoveredLeaves(true));
-    public static final DeferredBlock<Block> OCHRE_SAPLING = BLOCKS.register("ochre_sapling", () -> new ThermalSaplingBlock("ochre", "loque_birch_tree"));
-    public static final DeferredBlock<Block> BREATHER_SPONGE = BLOCKS.register("breather_sponge", BreatherSpongeBlock::new);
+    public static final RegistryObject<Block> OCHRE_LEAVES = BLOCKS.register("ochre_leaves", () -> new SnowCoveredLeaves(false));
+    public static final RegistryObject<Block> BRIGHT_OCHRE_LEAVES = BLOCKS.register("bright_ochre_leaves", () -> new SnowCoveredLeaves(true));
+    public static final RegistryObject<Block> OCHRE_SAPLING = BLOCKS.register("ochre_sapling", () -> new ThermalSaplingBlock("ochre", "loque_birch_tree"));
+    public static final RegistryObject<Block> BREATHER_SPONGE = BLOCKS.register("breather_sponge", BreatherSpongeBlock::new);
 
-    public static final DeferredBlock<Block> SHIVER_LEAVES = BLOCKS.register("shiver_leaves", () -> new SnowCoveredLeaves(MapColor.COLOR_PURPLE, 12, false));
-    public static final DeferredBlock<Block> DARK_SHIVER_LEAVES = BLOCKS.register("dark_shiver_leaves", () -> new SnowCoveredLeaves(MapColor.COLOR_PURPLE, 12, false));
-    public static final DeferredBlock<Block> SHIVERGLITTER_SAPLING = BLOCKS.register("shiverglitter_sapling", () -> new ThermalSaplingBlock("shiverglitter", "shiverglitter_tree"));
+    public static final RegistryObject<Block> SHIVER_LEAVES = BLOCKS.register("shiver_leaves", () -> new SnowCoveredLeaves(MaterialColor.COLOR_PURPLE, 12, false));
+    public static final RegistryObject<Block> DARK_SHIVER_LEAVES = BLOCKS.register("dark_shiver_leaves", () -> new SnowCoveredLeaves(MaterialColor.COLOR_PURPLE, 12, false));
+    public static final RegistryObject<Block> SHIVERGLITTER_SAPLING = BLOCKS.register("shiverglitter_sapling", () -> new ThermalSaplingBlock("shiverglitter", "shiverglitter_tree"));
 
     static {
-        ITEMS.registerSimpleBlockItem(GRASSY_SHALE);
-        ITEMS.registerSimpleBlockItem(TWILIT_GRASSY_SHALE);
-        ITEMS.registerSimpleBlockItem(SNOWY_SHALE);
-        ITEMS.registerSimpleBlockItem(SNOWY_COBALT);
-        ITEMS.registerSimpleBlockItem(COBALT);
-        ITEMS.registerSimpleBlockItem(SLUSH);
-        ITEMS.registerSimpleBlockItem(SHIVER_LEAVES);
-        ITEMS.registerSimpleBlockItem(DARK_SHIVER_LEAVES);
-        ITEMS.registerSimpleBlockItem(SHIVERGLITTER_SAPLING);
-        ITEMS.registerSimpleBlockItem(OCHRE_LEAVES);
-        ITEMS.registerSimpleBlockItem(BRIGHT_OCHRE_LEAVES);
-        ITEMS.registerSimpleBlockItem(OCHRE_SAPLING);
-        ITEMS.registerSimpleBlockItem(BREATHER_SPONGE);
-        ITEMS.registerSimpleBlockItem(LOQUE_LEAVES);
-        ITEMS.registerSimpleBlockItem(DARK_LOQUE_LEAVES);
-        ITEMS.registerSimpleBlockItem(PURIFIED_LOQUE_LEAVES);
-        ITEMS.registerSimpleBlockItem(DULL_LEAVES);
-        ITEMS.registerSimpleBlockItem(VEINROOT);
-        ITEMS.registerSimpleBlockItem(VEINROOT_ENDS);
-        ITEMS.registerSimpleBlockItem(INFESTED_LOG);
-        ITEMS.registerSimpleBlockItem(LOQUE_GRASS);
-        ITEMS.registerSimpleBlockItem(TALL_FROSTED_GRASS);
-        ITEMS.registerSimpleBlockItem(SHORT_LOQUE_GRASS);
-        ITEMS.registerSimpleBlockItem(VERMILLION_MOSS);
-        ITEMS.registerSimpleBlockItem(ADAMANTINE_SPICE_BLOCK);
+        ITEMS.register(GRASSY_SHALE.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(GRASSY_SHALE.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(TWILIT_GRASSY_SHALE.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(TWILIT_GRASSY_SHALE.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(SNOWY_SHALE.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(SNOWY_SHALE.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(SNOWY_COBALT.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(SNOWY_COBALT.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(COBALT.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(COBALT.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(SLUSH.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(SLUSH.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(SHIVER_LEAVES.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(SHIVER_LEAVES.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(DARK_SHIVER_LEAVES.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(DARK_SHIVER_LEAVES.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(SHIVERGLITTER_SAPLING.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(SHIVERGLITTER_SAPLING.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(OCHRE_LEAVES.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(OCHRE_LEAVES.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(BRIGHT_OCHRE_LEAVES.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(BRIGHT_OCHRE_LEAVES.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(OCHRE_SAPLING.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(OCHRE_SAPLING.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(BREATHER_SPONGE.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(BREATHER_SPONGE.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(LOQUE_LEAVES.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(LOQUE_LEAVES.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(DARK_LOQUE_LEAVES.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(DARK_LOQUE_LEAVES.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(PURIFIED_LOQUE_LEAVES.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(PURIFIED_LOQUE_LEAVES.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(DULL_LEAVES.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(DULL_LEAVES.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(VEINROOT.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(VEINROOT.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(VEINROOT_ENDS.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(VEINROOT_ENDS.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(INFESTED_LOG.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(INFESTED_LOG.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(LOQUE_GRASS.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(LOQUE_GRASS.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(TALL_FROSTED_GRASS.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(TALL_FROSTED_GRASS.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(SHORT_LOQUE_GRASS.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(SHORT_LOQUE_GRASS.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(VERMILLION_MOSS.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(VERMILLION_MOSS.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(ADAMANTINE_SPICE_BLOCK.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(ADAMANTINE_SPICE_BLOCK.get(), new net.minecraft.world.item.Item.Properties()));
     }
 
     public static void register(IEventBus bus) {
@@ -101,8 +100,8 @@ public final class TerrainContent {
         ITEMS.register(bus);
     }
 
-    private static BlockBehaviour.Properties cobaltProperties(MapColor color) {
-        return BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASEDRUM)
+    private static BlockBehaviour.Properties cobaltProperties(MaterialColor color) {
+        return BlockBehaviour.Properties.of(LegacyMaterial.of(NoteBlockInstrument.BASEDRUM, PushReaction.NORMAL, false, false, false, false, false)).color(color)
                 .sound(SoundType.ANCIENT_DEBRIS).strength(1.0F, 8.001806F).requiresCorrectToolForDrops();
     }
 
@@ -112,8 +111,8 @@ public final class TerrainContent {
         }
 
         @Override
-        public TriState canSustainPlant(BlockState state, BlockGetter level, BlockPos pos, Direction facing, BlockState plant) {
-            return TriState.TRUE;
+        public boolean canSustainPlant(BlockState state, BlockGetter level, BlockPos pos, Direction facing, net.minecraftforge.common.IPlantable plant) {
+            return true;
         }
     }
 
@@ -121,17 +120,21 @@ public final class TerrainContent {
         private final boolean snowy;
 
         private GrassyShaleBlock(boolean snowy) {
-            this(snowy, Properties.of().mapColor(snowy ? MapColor.SNOW : MapColor.GRASS).instrument(NoteBlockInstrument.BASEDRUM)
+            this(snowy, Properties.of(LegacyMaterial.of(NoteBlockInstrument.BASEDRUM, PushReaction.NORMAL, false, false, false, false, false)).color(snowy ? MaterialColor.SNOW : MaterialColor.GRASS)
                     .sound(SoundType.NETHERRACK).strength(1.0F, 5.0F).requiresCorrectToolForDrops());
         }
         private GrassyShaleBlock(boolean snowy, Properties properties) { super(properties); this.snowy = snowy; }
 
-        @Override
-        protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+        @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+            InteractionResult result = useItemOn(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+            return result;
+        }
+
+        private InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                 Player player, InteractionHand hand, BlockHitResult hit) {
             if (player.isShiftKeyDown() || !player.getMainHandItem().is(Items.BONE_MEAL) || hit.getDirection() != Direction.UP
-                    || !level.getBlockState(pos.above()).canBeReplaced()) {
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                    || !level.getBlockState(pos.above()).getMaterial().isReplaceable()) {
+                return InteractionResult.PASS;
             }
             if (!level.isClientSide) {
                 Block plant = state.is(TWILIT_GRASSY_SHALE.get()) ? com.hp.thermalshockreforged.content.plants.PlantContent.TWILIT_SHRUB.get()
@@ -140,7 +143,7 @@ public final class TerrainContent {
                     player.getMainHandItem().shrink(1);
                 }
             }
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
     }
 
@@ -148,7 +151,7 @@ public final class TerrainContent {
         public static final IntegerProperty BLOCKSTATE = IntegerProperty.create("blockstate", 0, 2);
 
         private CobaltBlock() {
-            super(cobaltProperties(MapColor.COLOR_BLUE).lightLevel(state -> switch (state.getValue(BLOCKSTATE)) {
+            super(cobaltProperties(MaterialColor.COLOR_BLUE).lightLevel(state -> switch (state.getValue(BLOCKSTATE)) {
                 case 1 -> 5;
                 case 2 -> 15;
                 default -> 0;
@@ -162,7 +165,7 @@ public final class TerrainContent {
         }
 
         @Override
-        protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
+        public void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
             super.onPlace(state, level, pos, previous, moving);
             int lightState = pos.getY() <= -32 ? 2 : pos.getY() <= 16 ? 1 : 0;
             if (state.getValue(BLOCKSTATE) != lightState) {
@@ -173,9 +176,9 @@ public final class TerrainContent {
 
     private static final class TerrainFlowerBlock extends FlowerBlock {
         private TerrainFlowerBlock() {
-            super(new SuspiciousStewEffects(List.of(new SuspiciousStewEffects.Entry(MobEffects.FIRE_RESISTANCE, 100))),
-                    Properties.of().mapColor(MapColor.PLANT).sound(SoundType.GRASS).instabreak().noCollission().replaceable()
-                            .offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY));
+            super(MobEffects.FIRE_RESISTANCE, 5,
+                    Properties.of(LegacyMaterial.of(NoteBlockInstrument.HARP, PushReaction.DESTROY, false, true, true, false, false)).color(MaterialColor.PLANT).sound(SoundType.GRASS).instabreak().noCollission()
+                            .offsetType(BlockBehaviour.OffsetType.XZ));
         }
 
         @Override
@@ -190,19 +193,15 @@ public final class TerrainContent {
     }
 
     private static final class SpiceFallingBlock extends FallingBlock {
-        private static final MapCodec<SpiceFallingBlock> CODEC = simpleCodec(SpiceFallingBlock::new);
 
         private SpiceFallingBlock(Properties properties) {
             super(properties);
         }
 
-        @Override
-        protected MapCodec<? extends FallingBlock> codec() {
-            return CODEC;
-        }
+
 
         @Override
-        protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
+        public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
             return 15;
         }
     }

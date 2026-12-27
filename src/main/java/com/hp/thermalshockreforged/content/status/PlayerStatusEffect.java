@@ -3,8 +3,6 @@ package com.hp.thermalshockreforged.content.status;
 import java.util.Set;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.common.EffectCure;
-import net.neoforged.neoforge.common.EffectCures;
 
 final class PlayerStatusEffect extends MobEffect {
     enum Action { NONE, WARM, ANTITOXIN }
@@ -18,21 +16,21 @@ final class PlayerStatusEffect extends MobEffect {
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return action != Action.NONE;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        if (action == Action.WARM) entity.removeEffect(StatusContent.FROSTBITE);
+    public void applyEffectTick(LivingEntity entity, int amplifier) {
+        if (action == Action.WARM) entity.removeEffect(StatusContent.FROSTBITE.get());
         if (action == Action.ANTITOXIN) entity.removeEffect(MobEffects.POISON);
-        return true;
+        return;
     }
 
     @Override
-    public void fillEffectCures(Set<EffectCure> cures, MobEffectInstance instance) {
-        cures.clear();
-        cures.add(EffectCures.PROTECTED_BY_TOTEM);
-        if (milk) cures.add(EffectCures.MILK);
+    public java.util.List<net.minecraft.world.item.ItemStack> getCurativeItems() {
+        var cures = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+        if (milk) cures.add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MILK_BUCKET));
+        return cures;
     }
 }

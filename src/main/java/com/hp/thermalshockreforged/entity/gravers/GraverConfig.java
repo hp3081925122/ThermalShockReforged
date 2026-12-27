@@ -1,18 +1,18 @@
 package com.hp.thermalshockreforged.entity.gravers;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class GraverConfig {
     public static final double[] DEFAULT_HEALTH = {11, 100, 12, 36, 24};
     public static final double[] DEFAULT_ARMOR = {1, 1, 0, 4, 4};
     public static final double[] DEFAULT_DAMAGE = {3, 3, 3, 5, 7};
     public static final double[] DEFAULT_SPEED = {.2, .15, .2, .16, .3};
-    public static final ModConfigSpec.DoubleValue[] HEALTH = new ModConfigSpec.DoubleValue[5], ARMOR = new ModConfigSpec.DoubleValue[5], DAMAGE = new ModConfigSpec.DoubleValue[5], SPEED = new ModConfigSpec.DoubleValue[5];
-    public static final ModConfigSpec.DoubleValue RARE_CHANCE, GUARD_CHANCE, STRIKE_MULTIPLIER, STRIKE_KNOCKBACK;
-    public static final ModConfigSpec.IntValue RARE_EXPERIENCE, COOLDOWN;
-    public static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue[] HEALTH = new ForgeConfigSpec.DoubleValue[5], ARMOR = new ForgeConfigSpec.DoubleValue[5], DAMAGE = new ForgeConfigSpec.DoubleValue[5], SPEED = new ForgeConfigSpec.DoubleValue[5];
+    public static final ForgeConfigSpec.DoubleValue RARE_CHANCE, GUARD_CHANCE, STRIKE_MULTIPLIER, STRIKE_KNOCKBACK;
+    public static final ForgeConfigSpec.IntValue RARE_EXPERIENCE, COOLDOWN;
+    public static final ForgeConfigSpec SPEC;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         String[] names = {"graver", "neonLimeGraver", "assimilator", "assimilatedGraver", "razoraptor"};
         String[] zhNames = {"掘墓虫", "荧光青柠掘墓虫", "同化体", "被同化掘墓虫", "剃刀迅猛兽"};
         for (int i = 0; i < names.length; i++) {

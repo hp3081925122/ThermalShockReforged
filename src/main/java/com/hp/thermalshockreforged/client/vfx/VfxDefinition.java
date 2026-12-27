@@ -187,7 +187,7 @@ public final class VfxDefinition {
             location = new Motion(json.getAsJsonObject("loc"), false);
             rotation = new Motion(json.getAsJsonObject("rot"), true);
             scale = new Motion(json.getAsJsonObject("scale"), false);
-            if (json.has("tex") && !json.get("tex").isJsonNull()) texture = ResourceLocation.parse(json.get("tex").getAsString());
+            if (json.has("tex") && !json.get("tex").isJsonNull()) texture = new ResourceLocation(json.get("tex").getAsString());
             else texture = null;
             blend = json.get("blend").getAsInt();
             linear = json.get("linear").getAsBoolean();

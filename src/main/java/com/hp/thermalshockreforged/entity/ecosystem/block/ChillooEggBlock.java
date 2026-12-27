@@ -1,4 +1,7 @@
 package com.hp.thermalshockreforged.entity.ecosystem.block;
+import com.hp.thermalshockreforged.backport.LegacyMaterial;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 import com.hp.thermalshockreforged.entity.ecosystem.EcosystemContent;
 import net.minecraft.core.BlockPos;
@@ -29,7 +32,7 @@ public final class ChillooEggBlock extends Block implements SimpleWaterloggedBlo
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     public ChillooEggBlock() {
-        super(Properties.of().mapColor(net.minecraft.world.level.material.MapColor.ICE).sound(SoundType.POINTED_DRIPSTONE).strength(0.2F, 0).noOcclusion().isRedstoneConductor((state, level, pos) -> false));
+        super(Properties.of(LegacyMaterial.of(NoteBlockInstrument.HARP, PushReaction.NORMAL, false, false, false, false, false)).color(net.minecraft.world.level.material.MaterialColor.ICE).sound(SoundType.POINTED_DRIPSTONE).strength(0.2F, 0).noOcclusion().isRedstoneConductor((state, level, pos) -> false));
         registerDefaultState(stateDefinition.any().setValue(WATERLOGGED, false));
     }
 
@@ -44,41 +47,41 @@ public final class ChillooEggBlock extends Block implements SimpleWaterloggedBlo
     }
 
     @Override
-    protected FluidState getFluidState(BlockState state) {
+    public FluidState getFluidState(BlockState state) {
         return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos position, BlockPos neighborPosition) {
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos position, BlockPos neighborPosition) {
         if (state.getValue(WATERLOGGED)) level.scheduleTick(position, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         return super.updateShape(state, direction, neighbor, level, position, neighborPosition);
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos position) { return state.getFluidState().isEmpty(); }
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos position) { return state.getFluidState().isEmpty(); }
 
     @Override
-    protected int getLightBlock(BlockState state, BlockGetter level, BlockPos position) { return 0; }
+    public int getLightBlock(BlockState state, BlockGetter level, BlockPos position) { return 0; }
 
     @Override
-    protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos position, CollisionContext context) { return Shapes.empty(); }
+    public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos position, CollisionContext context) { return Shapes.empty(); }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos position, BlockState state) { return new ChillooEggBlockEntity(position, state); }
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos position, BlockState previous, boolean moving) {
+    public void onPlace(BlockState state, Level level, BlockPos position, BlockState previous, boolean moving) {
         super.onPlace(state, level, position, previous, moving);
         if (!level.isClientSide && !previous.is(this)) level.scheduleTick(position, this, 20);
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos position, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos position, RandomSource random) {
         if (!(level.getBlockEntity(position) instanceof ChillooEggBlockEntity egg)) return;
         if (egg.advanceIncubation()) {
             level.destroyBlock(position, false);
             level.playSound(null, position, SoundEvents.TURTLE_EGG_CRACK, SoundSource.BLOCKS, 1, -1);
-            EcosystemContent.CHILLOO.get().spawn(level, position, MobSpawnType.MOB_SUMMONED);
+            EcosystemContent.CHILLOO.get().spawn(level, null, null, null, position, MobSpawnType.MOB_SUMMONED, false, false);
             return;
         }
         if (random.nextDouble() < 0.1) level.playSound(null, position, SoundEvents.TURTLE_EGG_CRACK, SoundSource.BLOCKS, 1, 1);
@@ -86,7 +89,7 @@ public final class ChillooEggBlock extends Block implements SimpleWaterloggedBlo
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos position, BlockState replacement, boolean moving) {
+    public void onRemove(BlockState state, Level level, BlockPos position, BlockState replacement, boolean moving) {
         if (!state.is(replacement.getBlock())) {
             if (level.getBlockEntity(position) instanceof ChillooEggBlockEntity egg) {
                 Containers.dropContents(level, position, egg);
@@ -97,20 +100,20 @@ public final class ChillooEggBlock extends Block implements SimpleWaterloggedBlo
     }
 
     @Override
-    protected boolean hasAnalogOutputSignal(BlockState state) { return true; }
+    public boolean hasAnalogOutputSignal(BlockState state) { return true; }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos position) {
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos position) {
         return level.getBlockEntity(position) instanceof ChillooEggBlockEntity egg ? AbstractContainerMenu.getRedstoneSignalFromContainer(egg) : 0;
     }
 
     @Override
-    protected MenuProvider getMenuProvider(BlockState state, Level level, BlockPos position) {
+    public MenuProvider getMenuProvider(BlockState state, Level level, BlockPos position) {
         return level.getBlockEntity(position) instanceof ChillooEggBlockEntity egg ? egg : null;
     }
 
     @Override
-    protected boolean triggerEvent(BlockState state, Level level, BlockPos position, int id, int data) {
+    public boolean triggerEvent(BlockState state, Level level, BlockPos position, int id, int data) {
         super.triggerEvent(state, level, position, id, data);
         return level.getBlockEntity(position) instanceof ChillooEggBlockEntity egg && egg.triggerEvent(id, data);
     }

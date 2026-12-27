@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.content.hyper;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.remainingutility.SnowMelterItem;
 import com.hp.thermalshockreforged.content.weapons.SickleItem;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -13,20 +13,19 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class HyperContent {
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    public static final DeferredHolder<EntityType<?>, EntityType<BloodysuckleBeam>> BLOODYSUCKLE_BEAM = TYPES.register("bloodysuckle_beam",
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registry.ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<EntityType<BloodysuckleBeam>> BLOODYSUCKLE_BEAM = TYPES.register("bloodysuckle_beam",
             () -> EntityType.Builder.<BloodysuckleBeam>of(BloodysuckleBeam::new, MobCategory.MISC).sized(.5F, .5F)
                     .clientTrackingRange(64).updateInterval(1).build(ThermalShockReforged.MOD_ID + ":bloodysuckle_beam"));
-    public static final DeferredItem<Item> GUMDROP = ITEMS.register("gumdrop", () -> new Item(new Item.Properties().stacksTo(16)
-            .food(new FoodProperties.Builder().nutrition(1).saturationModifier(0).alwaysEdible().build())) {
-        @Override public int getUseDuration(ItemStack stack, LivingEntity user) { return 4; }
+    public static final RegistryObject<Item> GUMDROP = ITEMS.register("gumdrop", () -> new Item(new Item.Properties().stacksTo(16)
+            .food(new FoodProperties.Builder().nutrition(1).saturationMod(0).alwaysEat().build())) {
+        @Override public int getUseDuration(ItemStack stack) { return 4; }
         @Override public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
             ItemStack result = super.finishUsingItem(stack, level, user);
             if (!level.isClientSide) user.addEffect(new MobEffectInstance(MobEffects.HEAL, 1, 0, false, false));

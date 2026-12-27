@@ -1,13 +1,13 @@
 package com.hp.thermalshockreforged.entity.sanctum;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class SanctumConfig {
-    public static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec SPEC;
     public static final Profile ERRANT, SANCTUM_ERRANT;
     public static final Kilolyte KILOLYTE;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         ERRANT = profile(builder, "errant", "游荡圣卫 / Errant", 62);
         SANCTUM_ERRANT = profile(builder, "sanctum_errant", "圣所游荡圣卫 / Sanctum Errant", 40);
         builder.push("kilolyte");
@@ -25,7 +25,7 @@ public final class SanctumConfig {
         SPEC = builder.build();
     }
     private SanctumConfig() { }
-    private static Profile profile(ModConfigSpec.Builder builder, String name, String label, double health) {
+    private static Profile profile(ForgeConfigSpec.Builder builder, String name, String label, double health) {
         builder.push(name);
         var values = new Profile(
                 builder.comment(label + " 最大生命值 / maximum health").defineInRange("maxHealth", health, 1D, 1024D),
@@ -40,11 +40,11 @@ public final class SanctumConfig {
         builder.pop();
         return values;
     }
-    public record Profile(ModConfigSpec.DoubleValue health, ModConfigSpec.DoubleValue armor, ModConfigSpec.DoubleValue damage,
-                          ModConfigSpec.DoubleValue speed, ModConfigSpec.DoubleValue resistance, ModConfigSpec.DoubleValue knockback,
-                          ModConfigSpec.DoubleValue strikeMultiplier, ModConfigSpec.DoubleValue armorFactor, ModConfigSpec.DoubleValue strikeKnockback) { }
-    public record Kilolyte(ModConfigSpec.DoubleValue health, ModConfigSpec.DoubleValue armor, ModConfigSpec.DoubleValue damage,
-                           ModConfigSpec.DoubleValue speed, ModConfigSpec.DoubleValue resistance, ModConfigSpec.DoubleValue meleeMultiplier,
-                           ModConfigSpec.DoubleValue armorFactor, ModConfigSpec.DoubleValue zapMultiplier, ModConfigSpec.DoubleValue ringChance) { }
+    public record Profile(ForgeConfigSpec.DoubleValue health, ForgeConfigSpec.DoubleValue armor, ForgeConfigSpec.DoubleValue damage,
+                          ForgeConfigSpec.DoubleValue speed, ForgeConfigSpec.DoubleValue resistance, ForgeConfigSpec.DoubleValue knockback,
+                          ForgeConfigSpec.DoubleValue strikeMultiplier, ForgeConfigSpec.DoubleValue armorFactor, ForgeConfigSpec.DoubleValue strikeKnockback) { }
+    public record Kilolyte(ForgeConfigSpec.DoubleValue health, ForgeConfigSpec.DoubleValue armor, ForgeConfigSpec.DoubleValue damage,
+                           ForgeConfigSpec.DoubleValue speed, ForgeConfigSpec.DoubleValue resistance, ForgeConfigSpec.DoubleValue meleeMultiplier,
+                           ForgeConfigSpec.DoubleValue armorFactor, ForgeConfigSpec.DoubleValue zapMultiplier, ForgeConfigSpec.DoubleValue ringChance) { }
 
 }

@@ -1,5 +1,12 @@
 package com.hp.thermalshockreforged.entity.fauna;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -8,7 +15,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -20,30 +27,26 @@ import net.minecraft.world.entity.ai.navigation.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.neoforged.neoforge.common.NeoForgeMod;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraftforge.common.ForgeMod;
 
 public final class ChromefishEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(ChromefishEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
 
     public ChromefishEntity(EntityType<? extends ChromefishEntity> type, Level level) {
         super(type, level);
         xpReward = 1;
-        setPathfindingMalus(PathType.WATER, 0);
+        setPathfindingMalus(BlockPathTypes.WATER, 0);
         moveControl = new FaunaSwimMoveControl(this);
     }
 
-    public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 2).add(Attributes.MAX_HEALTH, 2).add(Attributes.ARMOR, 2).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6).add(NeoForgeMod.SWIM_SPEED, 2); }
+    public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 2).add(Attributes.MAX_HEALTH, 2).add(Attributes.ARMOR, 2).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F).add(ForgeMod.SWIM_SPEED.get(), 2); }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TEXTURE, "chromefish");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(TEXTURE, "chromefish");
     }
 
     public String texture() { return entityData.get(TEXTURE); }
@@ -68,7 +71,7 @@ public final class ChromefishEntity extends PathfinderMob implements GeoEntity {
     public boolean isPushedByFluid() { return false; }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) { return !source.is(DamageTypes.DROWN) && super.hurt(source, amount); }
+    public boolean hurt(DamageSource source, float amount) { return !"drown".equals(source.getMsgId()) && super.hurt(source, amount); }
 
     @Override
     public SoundEvent getAmbientSound() { return SoundEvents.COD_AMBIENT; }
@@ -95,14 +98,14 @@ public final class ChromefishEntity extends PathfinderMob implements GeoEntity {
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> {
-            return state.setAndContinue(RawAnimation.begin().thenLoop(isInWaterOrBubble() ? "swim" : "idle"));
+    public void registerControllers(AnimationData controllers) {
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> {
+            return ClipController.play(state, new AnimationBuilder().loop(isInWaterOrBubble() ? "swim" : "idle"));
         })
-                .triggerableAnim("swim", RawAnimation.begin().thenPlay("swim"))
-                .triggerableAnim("idle", RawAnimation.begin().thenPlay("idle")));
+                .triggerableAnim("swim", new AnimationBuilder().playOnce("swim"))
+                .triggerableAnim("idle", new AnimationBuilder().playOnce("idle")));
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 }

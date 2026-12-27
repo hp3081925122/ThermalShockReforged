@@ -25,7 +25,7 @@ public final class LiftbugEntity extends AnimatedPathfinderEntity {
     }
     public static AttributeSupplier.Builder attributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 2).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0)
-            .add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.FLYING_SPEED, 0).add(Attributes.STEP_HEIGHT, 0);
+            .add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.FLYING_SPEED, 0).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0) - 0.6F);
     }
     @Override protected PathNavigation createNavigation(Level level) { return new FlyingPathNavigation(this, level); }
     @Override protected String movementAnimation(boolean moving) { return "idle"; }
@@ -41,11 +41,11 @@ public final class LiftbugEntity extends AnimatedPathfinderEntity {
     @Override public void baseTick() { super.baseTick(); setDeltaMovement(0, isShiftKeyDown() ? .1 : -.1, 0); }
     @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
     @Override protected void checkFallDamage(double distance, boolean grounded, BlockState state, BlockPos pos) { }
-    @Override public boolean hurt(DamageSource source, float amount) { return !source.is(DamageTypes.FALL) && super.hurt(source, amount); }
+    @Override public boolean hurt(DamageSource source, float amount) { return !"fall".equals(source.getMsgId()) && super.hurt(source, amount); }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.GENERIC_HURT; }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.GENERIC_DEATH; }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
-        var result = super.finalizeSpawn(level, difficulty, reason, group);
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(level, difficulty, reason, group, spawnTag);
         lookAt(EntityAnchorArgument.Anchor.EYES, position());
         return result;
     }
@@ -53,15 +53,15 @@ public final class LiftbugEntity extends AnimatedPathfinderEntity {
         var parent = super.mobInteract(player, hand);
         if (parent.consumesAction()) return parent;
         if (!isAlive() || hand != InteractionHand.MAIN_HAND) return parent;
-        if (level().isClientSide) return InteractionResult.SUCCESS;
+        if (getLevel().isClientSide) return InteractionResult.SUCCESS;
         if (player.getVehicle() != this && !player.startRiding(this)) return InteractionResult.PASS;
         if (player.getVehicle() != this || getFirstPassenger() != player) return InteractionResult.PASS;
         setShiftKeyDown(!isShiftKeyDown());
-        level().playSound(null, blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 1, isShiftKeyDown() ? 5 : 1);
+        getLevel().playSound(null, blockPosition(), SoundEvents.NOTE_BLOCK_BELL, SoundSource.NEUTRAL, 1, isShiftKeyDown() ? 5 : 1);
         hurtMarked = true;
         return InteractionResult.CONSUME;
     }
-    @Override protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float scale) { return new Vec3(0, dimensions.height() * .75, 0); }
+    @Override public double getPassengersRidingOffset() { return getBbHeight() * .75; }
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("LiftbugAscending", isShiftKeyDown()); }
     @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); setShiftKeyDown(tag.getBoolean("LiftbugAscending")); }
 }

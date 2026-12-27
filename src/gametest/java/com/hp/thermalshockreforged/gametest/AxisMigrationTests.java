@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(ThermalShockReforged.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -58,21 +58,21 @@ public final class AxisMigrationTests {
         for (var item : expected) {
             var block = MaterialContent.blocks().get(item.id()).get();
             var state = block.defaultBlockState();
-            helper.assertTrue(state.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y, "Default pillar axis must remain Y: " + item.id());
-            helper.assertTrue(state.getLightBlock(helper.getLevel(), position) == 15, "Pillar light blocking must remain 15: " + item.id());
-            if (item.flammability() >= 0) helper.assertTrue(block.getFlammability(state, helper.getLevel(), position, Direction.UP) == item.flammability(), "Pillar fire behavior must retain source value: " + item.id());
+            Checks.require(helper, state.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y, "Default pillar axis must remain Y: " + item.id());
+            Checks.require(helper, state.getLightBlock(helper.getLevel(), position) == 15, "Pillar light blocking must remain 15: " + item.id());
+            if (item.flammability() >= 0) Checks.require(helper, block.getFlammability(state, helper.getLevel(), position, Direction.UP) == item.flammability(), "Pillar fire behavior must retain source value: " + item.id());
             for (Direction face : Direction.values()) {
                 var context = new BlockPlaceContext(helper.getLevel(), null, InteractionHand.MAIN_HAND, block.asItem().getDefaultInstance(), new BlockHitResult(Vec3.atCenterOf(position), face, position, false));
                 var placed = block.getStateForPlacement(context);
-                helper.assertTrue(placed.getValue(RotatedPillarBlock.AXIS) == face.getAxis(), "Clicked face must determine the pillar axis: " + item.id());
+                Checks.require(helper, placed.getValue(RotatedPillarBlock.AXIS) == face.getAxis(), "Clicked face must determine the pillar axis: " + item.id());
             }
             for (Direction.Axis axis : Direction.Axis.values()) {
                 var aligned = state.setValue(RotatedPillarBlock.AXIS, axis);
                 var rotated = aligned.rotate(Rotation.CLOCKWISE_90).getValue(RotatedPillarBlock.AXIS);
                 Direction.Axis target = axis == Direction.Axis.X ? Direction.Axis.Z : axis == Direction.Axis.Z ? Direction.Axis.X : Direction.Axis.Y;
-                helper.assertTrue(rotated == target, "Quarter turn must preserve original axis behavior: " + item.id());
-                helper.assertTrue(aligned.rotate(Rotation.CLOCKWISE_180).getValue(RotatedPillarBlock.AXIS) == axis, "Half turn must preserve pillar axis: " + item.id());
-                helper.assertTrue(aligned.mirror(Mirror.LEFT_RIGHT).getValue(RotatedPillarBlock.AXIS) == axis, "Mirror must preserve the original axis-only state: " + item.id());
+                Checks.require(helper, rotated == target, "Quarter turn must preserve original axis behavior: " + item.id());
+                Checks.require(helper, aligned.rotate(Rotation.CLOCKWISE_180).getValue(RotatedPillarBlock.AXIS) == axis, "Half turn must preserve pillar axis: " + item.id());
+                Checks.require(helper, aligned.mirror(Mirror.LEFT_RIGHT).getValue(RotatedPillarBlock.AXIS) == axis, "Mirror must preserve the original axis-only state: " + item.id());
             }
         }
         helper.succeed();

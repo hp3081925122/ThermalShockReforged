@@ -48,7 +48,7 @@ public enum FabricatorPage {
     public final ResourceLocation recipe;
     FabricatorPage(String output) {
         if (output == null) recipe = null;
-        else recipe = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "fabrication/" + output);
+        else recipe = new ResourceLocation(ThermalShockReforged.MOD_ID, "fabrication/" + output);
     }
     public boolean isGuide() { return recipe == null; }
     public static final List<FabricatorPage> CATEGORIES = List.of(TOOLS, WEAPONS, ARMOR);

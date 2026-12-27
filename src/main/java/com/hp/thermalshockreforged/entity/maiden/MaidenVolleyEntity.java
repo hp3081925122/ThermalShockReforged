@@ -18,6 +18,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class MaidenVolleyEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private static final int[][] DIRECTIONS = {{1,0},{1,1},{0,1},{-1,0},{-1,-1},{0,-1},{1,-1},{-1,1}};
     private UUID caster;
     private UUID target;
@@ -44,18 +48,18 @@ public final class MaidenVolleyEntity extends Entity implements ServerEndTickTas
     private MaidenEntity owner(ServerLevel server) { return caster != null && server.getEntity(caster) instanceof MaidenEntity owner ? owner : null; }
     void captureCaster(MaidenEntity owner) { casterPosition = owner.position(); setPos(casterPosition); }
     private void snapshot(ServerLevel server, MaidenEntity owner) { if (owner != null) captureCaster(owner); if (target != null && server.getEntity(target) instanceof LivingEntity victim && (!playerTarget || victim.getId() == targetEntityId && originalPlayer != null && originalPlayer.get() == victim)) targetEyeHeight = victim.getEyeHeight(); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
-    @Override public void tick() { super.tick(); if (level() instanceof ServerLevel server) { if (!armed || !dimension.equals(server.dimension().location().toString())) { discard(); return; } snapshot(server, owner(server)); ServerEndTickTasks.schedule(server, getUUID()); } }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public void tick() { super.tick(); if (getLevel() instanceof ServerLevel server) { if (!armed || !dimension.equals(server.dimension().location().toString())) { discard(); return; } snapshot(server, owner(server)); ServerEndTickTasks.schedule(server, getUUID()); } }
     @Override public void endTick(ServerLevel server) {
         if (!armed || isRemoved() || !dimension.equals(server.dimension().location().toString())) return;
         var owner = owner(server);
         if (owner == null) for (var other : server.getServer().getAllLevels()) if (other != server && caster != null && other.getEntity(caster) != null) { armed = false; discard(); return; }
         snapshot(server, owner); int current = ++elapsed;
-        if (current == 9 && owner != null) owner.addEffect(new MobEffectInstance(StatusContent.STUNNED, single ? 28 : 45, 0, true, false));
+        if (current == 9 && owner != null) owner.addEffect(new MobEffectInstance(StatusContent.STUNNED.get(), single ? 28 : 45, 0, true, false));
         if (current == 29 || !single && (current == 34 || current == 39)) {
-            server.playSound(null, BlockPos.containing(origin), SoundEvents.SHULKER_SHOOT, SoundSource.HOSTILE, 1, 2);
+            server.playSound(null, new BlockPos(origin), SoundEvents.SHULKER_SHOOT, SoundSource.HOSTILE, 1, 2);
             for (int index = 0; index < DIRECTIONS.length; index++) {
                 var bullet = new BloodBulletEntity(ProjectileContent.BLOOD_BULLET.get(), server);
                 if (owner != null) bullet.setOwner(owner); else { var ownerData = new CompoundTag(); bullet.addAdditionalSaveData(ownerData); ownerData.putUUID("Owner", caster); bullet.readAdditionalSaveData(ownerData); }
@@ -65,7 +69,7 @@ public final class MaidenVolleyEntity extends Entity implements ServerEndTickTas
         }
         if (current >= (single ? 29 : 39)) { armed = false; discard(); } else ServerEndTickTasks.schedule(server, getUUID());
     }
-    private static double finite(double value) { return Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0; }
+    private static double finite(double value) { return Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0; }
     @Override protected void addAdditionalSaveData(CompoundTag tag) { if (caster != null) tag.putUUID("MaidenCaster", caster); if (target != null) tag.putUUID("MaidenTarget", target); tag.putInt("MaidenTargetEntityId", targetEntityId); tag.putBoolean("MaidenPlayerTarget", playerTarget); tag.putBoolean("MaidenSingle", single); tag.putBoolean("MaidenArmed", armed); tag.putInt("MaidenElapsed", elapsed); tag.putString("MaidenDimension", dimension); tag.putDouble("MaidenDamage", damage); tag.putDouble("MaidenLastDamage", lastDamage); tag.putDouble("MaidenTargetEyeHeight", targetEyeHeight); tag.putDouble("MaidenOriginX", origin.x); tag.putDouble("MaidenOriginY", origin.y); tag.putDouble("MaidenOriginZ", origin.z); tag.putDouble("MaidenCasterX", casterPosition.x); tag.putDouble("MaidenCasterY", casterPosition.y); tag.putDouble("MaidenCasterZ", casterPosition.z); }
-    @Override protected void readAdditionalSaveData(CompoundTag tag) { caster = tag.hasUUID("MaidenCaster") ? tag.getUUID("MaidenCaster") : null; target = tag.hasUUID("MaidenTarget") ? tag.getUUID("MaidenTarget") : null; targetEntityId = tag.getInt("MaidenTargetEntityId"); playerTarget = !tag.contains("MaidenPlayerTarget") || tag.getBoolean("MaidenPlayerTarget"); originalPlayer = null; single = tag.getBoolean("MaidenSingle"); elapsed = Math.clamp(tag.getInt("MaidenElapsed"), 0, 39); dimension = tag.getString("MaidenDimension"); damage = finite(tag.getDouble("MaidenDamage")); lastDamage = finite(tag.getDouble("MaidenLastDamage")); targetEyeHeight = finite(tag.getDouble("MaidenTargetEyeHeight")); origin = new Vec3(tag.getDouble("MaidenOriginX"), tag.getDouble("MaidenOriginY"), tag.getDouble("MaidenOriginZ")); casterPosition = new Vec3(tag.getDouble("MaidenCasterX"), tag.getDouble("MaidenCasterY"), tag.getDouble("MaidenCasterZ")); armed = tag.getBoolean("MaidenArmed") && caster != null && target != null && !caster.equals(target) && elapsed < (single ? 29 : 39) && Double.isFinite(origin.lengthSqr()) && Double.isFinite(casterPosition.lengthSqr()); noPhysics = true; setNoGravity(true); }
+    @Override protected void readAdditionalSaveData(CompoundTag tag) { caster = tag.hasUUID("MaidenCaster") ? tag.getUUID("MaidenCaster") : null; target = tag.hasUUID("MaidenTarget") ? tag.getUUID("MaidenTarget") : null; targetEntityId = tag.getInt("MaidenTargetEntityId"); playerTarget = !tag.contains("MaidenPlayerTarget") || tag.getBoolean("MaidenPlayerTarget"); originalPlayer = null; single = tag.getBoolean("MaidenSingle"); elapsed = net.minecraft.util.Mth.clamp(tag.getInt("MaidenElapsed"), 0, 39); dimension = tag.getString("MaidenDimension"); damage = finite(tag.getDouble("MaidenDamage")); lastDamage = finite(tag.getDouble("MaidenLastDamage")); targetEyeHeight = finite(tag.getDouble("MaidenTargetEyeHeight")); origin = new Vec3(tag.getDouble("MaidenOriginX"), tag.getDouble("MaidenOriginY"), tag.getDouble("MaidenOriginZ")); casterPosition = new Vec3(tag.getDouble("MaidenCasterX"), tag.getDouble("MaidenCasterY"), tag.getDouble("MaidenCasterZ")); armed = tag.getBoolean("MaidenArmed") && caster != null && target != null && !caster.equals(target) && elapsed < (single ? 29 : 39) && Double.isFinite(origin.lengthSqr()) && Double.isFinite(casterPosition.lengthSqr()); noPhysics = true; setNoGravity(true); }
 }

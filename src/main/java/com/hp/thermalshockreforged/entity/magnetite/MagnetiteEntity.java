@@ -8,13 +8,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import com.hp.thermalshockreforged.backport.AttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
@@ -34,7 +34,7 @@ public final class MagnetiteEntity extends AnimatedMonsterEntity implements Rang
     private boolean closeTarget() { return getTarget() != null && isWithinMeleeAttackRange(getTarget()); }
     @Override protected void registerGoals() {
         super.registerGoals();
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, false) {
+        goalSelector.addGoal(1, new AttackGoal(this, 1.2, false) {
             @Override public boolean canUse() { return closeTarget() && super.canUse(); }
             @Override public boolean canContinueToUse() { return closeTarget() && super.canContinueToUse(); }
             @Override public void start() { super.start(); ThermalShockReforged.LOGGER.debug("Magnetite attack mode: entity={}, mode=melee", getUUID()); }
@@ -58,7 +58,7 @@ public final class MagnetiteEntity extends AnimatedMonsterEntity implements Rang
     }
 
     @Override public boolean hurt(DamageSource source, float amount) {
-        return !(source.getDirectEntity() instanceof AbstractArrow) && !source.is(DamageTypes.FALL) && !source.is(DamageTypes.DROWN) && super.hurt(source, amount);
+        return !(source.getDirectEntity() instanceof AbstractArrow) && !"fall".equals(source.getMsgId()) && !"drown".equals(source.getMsgId()) && super.hurt(source, amount);
     }
     @Override protected void tickEffects() {
         if (!com.hp.thermalshockreforged.content.remainingcombat.CryoCooldownVisual.tickClientEffects(
@@ -71,7 +71,7 @@ public final class MagnetiteEntity extends AnimatedMonsterEntity implements Rang
     @Override protected String movementAnimation(boolean moving) { return moving && !isAggressive() ? "walk" : "idle"; }
 
     private void applyConfiguredAttributes() {
-        if (level().isClientSide || attributesApplied || !CombatConfig.SPEC.isLoaded()) return;
+        if (getLevel().isClientSide || attributesApplied || !CombatConfig.SPEC.isLoaded()) return;
         float health = getHealth();
         boolean wasFull = health >= getMaxHealth() - 1.0E-3F;
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(CombatConfig.MAGNETITE_HEALTH.get());
@@ -84,7 +84,7 @@ public final class MagnetiteEntity extends AnimatedMonsterEntity implements Rang
         setHealth(!loadedFromSave || wasFull ? getMaxHealth() : Math.min(health, getMaxHealth()));
         attributesApplied = true;
     }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); applyConfiguredAttributes(); }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); applyConfiguredAttributes(); }
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("AttributesConfigured", attributesApplied); }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         loadedFromSave = true;
@@ -93,6 +93,6 @@ public final class MagnetiteEntity extends AnimatedMonsterEntity implements Rang
         applyConfiguredAttributes();
     }
     public static AttributeSupplier.Builder createAttributes() {
-        return createMobAttributes().add(Attributes.MOVEMENT_SPEED, .3).add(Attributes.MAX_HEALTH, 35).add(Attributes.ARMOR, 6).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, .1).add(Attributes.ATTACK_KNOCKBACK, .1).add(Attributes.STEP_HEIGHT, 1);
+        return createMobAttributes().add(Attributes.MOVEMENT_SPEED, .3).add(Attributes.MAX_HEALTH, 35).add(Attributes.ARMOR, 6).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, .1).add(Attributes.ATTACK_KNOCKBACK, .1).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (1) - 0.6F);
     }
 }

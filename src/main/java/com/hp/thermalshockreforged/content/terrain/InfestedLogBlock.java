@@ -1,4 +1,7 @@
 package com.hp.thermalshockreforged.content.terrain;
+import com.hp.thermalshockreforged.backport.LegacyMaterial;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 import com.hp.thermalshockreforged.entity.infestation.InfestationEntities;
 import net.minecraft.core.BlockPos;
@@ -18,13 +21,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.MaterialColor;
 
 public final class InfestedLogBlock extends Block {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
 
     public InfestedLogBlock() {
-        super(Properties.of().mapColor(MapColor.COLOR_RED).ignitedByLava().sound(SoundType.STEM)
+        super(Properties.of(LegacyMaterial.of(NoteBlockInstrument.HARP, PushReaction.NORMAL, true, false, false, false, false)).color(MaterialColor.COLOR_RED).sound(SoundType.STEM)
                 .strength(1.35F, 15.0F).requiresCorrectToolForDrops());
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
@@ -40,12 +43,12 @@ public final class InfestedLogBlock extends Block {
     }
 
     @Override
-    protected BlockState rotate(BlockState state, Rotation rotation) {
+    public BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
-    protected BlockState mirror(BlockState state, Mirror mirror) {
+    public BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
@@ -57,7 +60,7 @@ public final class InfestedLogBlock extends Block {
             double roll = server.random.nextDouble();
             int count = roll < 0.25 ? 3 : roll < 0.8125 ? 4 : 5;
             for (int index = 0; index < count; index++) {
-                Entity louse = InfestationEntities.LOUSE.get().spawn(server, pos, MobSpawnType.MOB_SUMMONED);
+                Entity louse = InfestationEntities.LOUSE.get().spawn(server, null, null, null, pos, MobSpawnType.MOB_SUMMONED, false, false);
                 if (louse != null) {
                     louse.setYRot(server.random.nextFloat() * 360.0F);
                 }

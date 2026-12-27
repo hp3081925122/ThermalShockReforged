@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:skorio_petal"
+    },
+    {
+      "item": "thermal_shock_reforged:skorio_petal"
+    },
+    {
+      "item": "thermal_shock_reforged:skorio_petal"
+    },
+    {
+      "item": "thermal_shock_reforged:skorio_petal"
+    },
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:sugar"
+    }
+  ],
+  "result": {
+    "count": 8,
+    "item": "thermal_shock_reforged:skorio_waffle"
+  }
+}

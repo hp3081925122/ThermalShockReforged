@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:ferrous_rock"
+    },
+    {
+      "item": "thermal_shock_reforged:ferrous_rock"
+    },
+    {
+      "item": "thermal_shock_reforged:ferrous_rock"
+    },
+    {
+      "item": "thermal_shock_reforged:ferrous_rock"
+    },
+    {
+      "item": "thermal_shock_reforged:cobbled_shale"
+    },
+    {
+      "item": "thermal_shock_reforged:cobbled_shale"
+    },
+    {
+      "item": "thermal_shock_reforged:cobbled_shale"
+    },
+    {
+      "item": "thermal_shock_reforged:steelstem"
+    },
+    {
+      "item": "thermal_shock_reforged:steelstem"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "item": "minecraft:raw_iron"
+  }
+}

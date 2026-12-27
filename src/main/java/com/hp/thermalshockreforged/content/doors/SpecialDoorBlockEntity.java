@@ -1,10 +1,14 @@
 package com.hp.thermalshockreforged.content.doors;
 
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.IAnimatable;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
 
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
+
 
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
@@ -19,13 +23,13 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.wrapper.SidedInvWrapper;
 
-public final class SpecialDoorBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer, GeoBlockEntity {
+public final class SpecialDoorBlockEntity extends com.hp.thermalshockreforged.backport.SidedContainer implements WorldlyContainer, IAnimatable {
     private static final int[] SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8};
     private NonNullList<ItemStack> items = NonNullList.withSize(9, ItemStack.EMPTY);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
     private String previousAnimation = "0";
     private int previousBlockState;
     private final IItemHandler[] handlers = java.util.Arrays.stream(Direction.values()).map(side -> new SidedInvWrapper(this, side)).toArray(IItemHandler[]::new);
@@ -40,24 +44,24 @@ public final class SpecialDoorBlockEntity extends RandomizableContainerBlockEnti
     public IItemHandler itemHandler(Direction side) { return side == null ? null : handlers[side.ordinal()]; }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         if (!tag.contains("NeoForgeData", 10) && tag.contains("ForgeData", 10)) getPersistentData().merge(tag.getCompound("ForgeData"));
         items = NonNullList.withSize(9, ItemStack.EMPTY);
-        if (!tryLoadLootTable(tag)) ContainerHelper.loadAllItems(tag, items, registries);
+        if (!tryLoadLootTable(tag)) ContainerHelper.loadAllItems(tag, items);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!trySaveLootTable(tag)) ContainerHelper.saveAllItems(tag, items, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        if (!trySaveLootTable(tag)) ContainerHelper.saveAllItems(tag, items);
     }
 
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveWithoutMetadata(registries); }
+    public CompoundTag getUpdateTag() { return saveWithoutMetadata(); }
 
     @Override
     public int getContainerSize() { return 9; }
@@ -83,25 +87,25 @@ public final class SpecialDoorBlockEntity extends RandomizableContainerBlockEnti
     @Override
     public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return true; }
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller", 0, state -> {
+    public void registerControllers(AnimationData controllers) {
+        controllers.addAnimationController(new ClipController<>(this, "controller", 0, state -> {
             int current = getBlockState().getValue(SpecialDoorBlock.BLOCKSTATE);
             if (previousBlockState != current) {
-                state.getController().forceAnimationReset();
+                state.getController().markNeedsReload();
                 previousBlockState = current;
                 return PlayState.STOP;
             }
-            return getBlockState().getValue(SpecialDoorBlock.ANIMATION) == 0 ? state.setAndContinue(RawAnimation.begin().thenLoop("0")) : PlayState.STOP;
+            return getBlockState().getValue(SpecialDoorBlock.ANIMATION) == 0 ? ClipController.play(state, new AnimationBuilder().loop("0")) : PlayState.STOP;
         }));
-        controllers.add(new AnimationController<>(this, "procedurecontroller", 0, state -> {
+        controllers.addAnimationController(new ClipController<>(this, "procedurecontroller", 0, state -> {
             String requested = Integer.toString(getBlockState().getValue(SpecialDoorBlock.ANIMATION));
-            if ((!requested.equals("0") && state.getController().getAnimationState() == AnimationController.State.STOPPED)
+            if ((!requested.equals("0") && state.getController().getAnimationState() == software.bernie.geckolib3.core.AnimationState.Stopped)
                     || (!requested.equals(previousAnimation) && !requested.equals("0"))) {
-                if (!requested.equals(previousAnimation)) state.getController().forceAnimationReset();
-                state.getController().setAnimation(RawAnimation.begin().thenPlay(requested));
-                if (state.getController().getAnimationState() == AnimationController.State.STOPPED) {
+                if (!requested.equals(previousAnimation)) state.getController().markNeedsReload();
+                state.getController().setAnimation(new AnimationBuilder().playOnce(requested));
+                if (state.getController().getAnimationState() == software.bernie.geckolib3.core.AnimationState.Stopped) {
                     if (level != null) level.setBlock(worldPosition, getBlockState().setValue(SpecialDoorBlock.ANIMATION, 0), 3);
-                    state.getController().forceAnimationReset();
+                    state.getController().markNeedsReload();
                 }
             } else if (requested.equals("0")) {
                 previousAnimation = "0";
@@ -113,5 +117,5 @@ public final class SpecialDoorBlockEntity extends RandomizableContainerBlockEnti
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 }

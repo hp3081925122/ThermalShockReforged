@@ -7,7 +7,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -24,12 +23,12 @@ import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import org.hp.hpslib.render.vfx.HpsShaderCompat;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL14;
 
-final class VfxBatch {
+final class VfxBatch extends RenderStateShard {
+    VfxBatch() { super("thermal_shock_reforged_vfx", () -> {}, () -> {}); }
     private static final float[][] DEFAULT_POSITIONS = { { -.5F, -.5F }, { .5F, -.5F }, { -.5F, .5F }, { .5F, .5F } };
     private static final float[] WHITE = { 255, 255, 255, 255 };
     private static final RenderStateShard.ShaderStateShard PARTICLE_VFX_SHADER = new RenderStateShard.ShaderStateShard(GameRenderer::getParticleShader);
@@ -38,30 +37,30 @@ final class VfxBatch {
             RenderType.CompositeState.builder()
                     .setShaderState(PARTICLE_VFX_SHADER)
                     .setTextureState(new RenderStateShard.TextureStateShard(t, false, false))
-                    .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setLightmapState(RenderStateShard.LIGHTMAP)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                    .setOutputState(RenderStateShard.PARTICLES_TARGET)
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setLightmapState(LIGHTMAP)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setOutputState(PARTICLES_TARGET)
                     .createCompositeState(false)));
     private static final Function<ResourceLocation, RenderType> SHADER_TRANSLUCENT = Util.memoize(t -> RenderType.create(
             "thermal_shock_shader_translucent", DefaultVertexFormat.PARTICLE, VertexFormat.Mode.QUADS, 8192, false, true,
             RenderType.CompositeState.builder()
                     .setShaderState(PARTICLE_VFX_SHADER)
                     .setTextureState(new RenderStateShard.TextureStateShard(t, false, false))
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setLightmapState(RenderStateShard.LIGHTMAP)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                    .setOutputState(RenderStateShard.PARTICLES_TARGET)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setLightmapState(LIGHTMAP)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setOutputState(PARTICLES_TARGET)
                     .createCompositeState(false)));
 
     private final Vector3f front = new Vector3f();
     private final Set<RenderType> shaderUsed = new LinkedHashSet<>();
     private boolean shaderMode;
-    private Matrix4f shaderMatrix;
+    private com.mojang.math.Matrix4f shaderMatrix;
     private MultiBufferSource.BufferSource shaderSource;
     private VertexConsumer shaderVc;
     private float offsetX;
@@ -77,8 +76,8 @@ final class VfxBatch {
         return HpsShaderCompat.isShaderPackActive();
     }
 
-    void begin(Vector3f cameraLook, Matrix4f pose) {
-        front.set(cameraLook).negate().normalize();
+    void begin(com.mojang.math.Vector3f cameraLook, com.mojang.math.Matrix4f pose) {
+        front.set(cameraLook.x(), cameraLook.y(), cameraLook.z()).negate().normalize();
         shaderMode = shaderActive();
         if (shaderMode) {
             shaderMatrix = pose;
@@ -156,12 +155,13 @@ final class VfxBatch {
             case 4 -> RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.SRC_COLOR, GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
             default -> RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         }
-        builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        builder = Tesselator.getInstance().getBuilder();
+        builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
 
     private void flush() {
         if (builder == null) return;
-        MeshData mesh = builder.build();
+        var mesh = builder.endOrDiscardIfEmpty();
         builder = null;
         if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
@@ -172,13 +172,13 @@ final class VfxBatch {
         int b = channel(color[2] * tint[2]);
         int a = channel(color[3] * tint[3]);
         if (shaderMode) {
-            shaderVc.addVertex(shaderMatrix, position.x + offsetX, position.y + offsetY, position.z + offsetZ)
-                    .setUv(u, v)
-                    .setColor(r, g, b, a)
-                    .setLight(LightTexture.FULL_BRIGHT);
+            shaderVc.vertex(shaderMatrix, position.x + offsetX, position.y + offsetY, position.z + offsetZ)
+                    .uv(u, v)
+                    .color(r, g, b, a)
+                    .uv2(LightTexture.FULL_BRIGHT).endVertex();
             return;
         }
-        builder.addVertex(position.x + offsetX, position.y + offsetY, position.z + offsetZ).setUv(u, v).setColor(r, g, b, a);
+        builder.vertex(position.x + offsetX, position.y + offsetY, position.z + offsetZ).uv(u, v).color(r, g, b, a).endVertex();
     }
 
     private static int channel(float value) { return Math.max(0, Math.min(255, Math.round(value / 255F))); }

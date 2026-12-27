@@ -3,34 +3,35 @@ package com.hp.thermalshockreforged.world;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.ModGameRules;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.*;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
+import net.minecraftforge.event.TickEvent.PlayerTickEvent;
 
 public final class KeystoneChamberGeneration {
-    private static final ResourceLocation ARRIVAL = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "loqendia_get");
-    private static final ResourceLocation TEMPLATE = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "keystonerubicon");
-    private static final ResourceLocation WINDCHIME = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "windchime");
+    private static final ResourceLocation ARRIVAL = new ResourceLocation(ThermalShockReforged.MOD_ID, "loqendia_get");
+    private static final ResourceLocation TEMPLATE = new ResourceLocation(ThermalShockReforged.MOD_ID, "keystonerubicon");
+    private static final ResourceLocation WINDCHIME = new ResourceLocation(ThermalShockReforged.MOD_ID, "windchime");
     private static final BlockPos ORIGIN = new BlockPos(1333, 133, 1333);
     private KeystoneChamberGeneration() { }
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(KeystoneChamberGeneration::wakeUp);
-        NeoForge.EVENT_BUS.addListener(KeystoneChamberGeneration::endTick);
-        NeoForge.EVENT_BUS.addListener(KeystoneChamberGeneration::playerTick);
+        MinecraftForge.EVENT_BUS.addListener(KeystoneChamberGeneration::wakeUp);
+        MinecraftForge.EVENT_BUS.addListener(KeystoneChamberGeneration::endTick);
+        MinecraftForge.EVENT_BUS.addListener(KeystoneChamberGeneration::playerTick);
     }
     private static void wakeUp(PlayerWakeUpEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)
-                || !level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        ServerLevel level = player.getLevel();
+        if (!level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
                 || !level.getGameRules().getBoolean(ModGameRules.LOQENDIA_GENERATE_SPECIAL_STRUCTURES)) return;
-        var advancement = player.server.getAdvancements().get(ARRIVAL);
+        var advancement = player.server.getAdvancements().getAdvancement(ARRIVAL);
         if (advancement == null) {
             ThermalShockReforged.LOGGER.warn("Keystone chamber arrival advancement is missing: {}", ARRIVAL);
             return;
@@ -55,16 +56,17 @@ public final class KeystoneChamberGeneration {
             progress.finishKeystonePlacement(placed, level.dimension().location(), noticeAnchor);
         }
     }
-    private static void endTick(ServerTickEvent.Post event) {
+    private static void endTick(ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         var server = event.getServer();
         WorldProgressData progress = WorldProgressData.forGeneration(server.overworld());
         int elapsed = progress.advanceKeystoneNotice();
         if (elapsed == 100) {
             server.getPlayerList().broadcastSystemMessage(Component.translatable("message.thermal_shock_reforged.keystone.gift"), false);
             var dimension = progress.keystoneNoticeDimension();
-            ServerLevel level = dimension == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension));
+            ServerLevel level = dimension == null ? null : server.getLevel(ResourceKey.create(Registry.DIMENSION_REGISTRY, dimension));
             if (level != null) {
-                var sound = BuiltInRegistries.SOUND_EVENT.get(WINDCHIME);
+                var sound = Registry.SOUND_EVENT.get(WINDCHIME);
                 int repetitions = level.players().size();
                 for (int i = 0; i < repetitions; i++) level.playSound(null, progress.keystoneNoticeAnchor(), sound, SoundSource.NEUTRAL, 1, 1);
             }
@@ -72,9 +74,10 @@ public final class KeystoneChamberGeneration {
             server.getPlayerList().broadcastSystemMessage(Component.translatable("message.thermal_shock_reforged.keystone.invitation"), false);
         }
     }
-    private static void playerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
-        ServerLevel level = player.serverLevel();
+    private static void playerTick(PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        if (!(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
+        ServerLevel level = player.getLevel();
         WorldProgressData progress = WorldProgressData.get(level);
         var dimension = progress.keystoneNoticeDimension();
         if (dimension == null || !dimension.equals(level.dimension().location()) || !progress.keystoneNoticeComplete() || player.blockPosition().distSqr(ORIGIN) > 48 * 48) return;

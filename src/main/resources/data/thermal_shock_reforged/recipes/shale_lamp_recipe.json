@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "a a",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:shale_bricks"
+    },
+    "b": {
+      "item": "minecraft:torch"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:shale_lamp"
+  }
+}

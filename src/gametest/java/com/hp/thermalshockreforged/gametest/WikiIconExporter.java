@@ -5,28 +5,26 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexSorting;
-import com.mojang.math.Axis;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Vector3f;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.minecraftforge.event.TickEvent;
 import org.joml.Quaternionf;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.ScreenEvent;
+import com.mojang.math.Matrix4f;
 
 @EventBusSubscriber(modid = ThermalShockReforged.MOD_ID, value = Dist.CLIENT)
 public final class WikiIconExporter {
@@ -52,7 +50,7 @@ public final class WikiIconExporter {
         for (String key : keys.split(",")) {
             String path = key.trim();
             if (path.isEmpty()) continue;
-            var item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path));
+            var item = Registry.ITEM.get(new ResourceLocation(ThermalShockReforged.MOD_ID, path));
             ItemStack stack = new ItemStack(item);
             if (stack.isEmpty()) {
                 ThermalShockReforged.LOGGER.warn("Wiki icon export skipped unknown item {}", path);
@@ -77,7 +75,8 @@ public final class WikiIconExporter {
     }
 
     @SubscribeEvent
-    public static void onFrame(RenderFrameEvent.Post event) {
+    public static void onFrame(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         String keys = System.getProperty("tsr.wikiEntities");
         Minecraft mc = Minecraft.getInstance();
         if (entitiesDone || keys == null || keys.isBlank() || mc.level == null || mc.player == null || mc.screen != null && !(mc.screen instanceof PauseScreen)) return;
@@ -95,7 +94,7 @@ public final class WikiIconExporter {
         for (String key : keys.split(",")) {
             String path = key.trim();
             if (path.isEmpty()) continue;
-            var type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path));
+            var type = Registry.ENTITY_TYPE.getOptional(new ResourceLocation(ThermalShockReforged.MOD_ID, path));
             Entity entity = null;
             try {
                 if (type.isPresent()) entity = type.get().create(mc.level);
@@ -140,10 +139,11 @@ public final class WikiIconExporter {
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);
         RenderSystem.backupProjectionMatrix();
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, size, size, 0, 1000, 21000), VertexSorting.ORTHOGRAPHIC_Z);
-        Matrix4fStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushMatrix();
-        modelView.translation(0, 0, -11000);
+        RenderSystem.setProjectionMatrix(Matrix4f.orthographic(0, size, size, 0, 1000, 21000));
+        PoseStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushPose();
+        modelView.setIdentity();
+        modelView.translate(0, 0, -11000);
         RenderSystem.applyModelViewMatrix();
         entity.setYRot(180F + yaw);
         entity.setYHeadRot(180F + yaw);
@@ -159,24 +159,25 @@ public final class WikiIconExporter {
         }
         float extent = Math.max(entity.getBbHeight(), entity.getBbWidth());
         float scale = size * 0.3F * scaleMul / Math.max(extent, 0.1F);
-        Quaternionf camera = new Quaternionf().rotateX(pitch * ((float) Math.PI / 180F));
-        Quaternionf pose = new Quaternionf().rotateZ((float) Math.PI).mul(camera);
-        GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-        graphics.pose().pushPose();
-        graphics.pose().translate(size / 2F, size / 2F, 0);
-        graphics.pose().scale(scale, scale, -scale);
-        graphics.pose().translate(0, entity.getBbHeight() / 2F, 0);
-        graphics.pose().mulPose(pose);
+        var camera = Vector3f.XP.rotationDegrees(pitch);
+        var pose = Vector3f.ZP.rotationDegrees(180);
+        pose.mul(camera);
+        var graphics = new PoseStack();
+        graphics.pushPose();
+        graphics.translate(size / 2F, size / 2F, 0);
+        graphics.scale(scale, scale, -scale);
+        graphics.translate(0, entity.getBbHeight() / 2F, 0);
+        graphics.mulPose(pose);
         Lighting.setupForEntityInInventory();
         EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
-        dispatcher.overrideCameraOrientation(camera.conjugate(new Quaternionf()).rotateY((float) Math.PI));
+        camera.conj(); camera.mul(Vector3f.YP.rotationDegrees(180)); dispatcher.overrideCameraOrientation(camera);
         dispatcher.setRenderShadow(false);
-        RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0, 0, 0, 0, 1F, graphics.pose(), graphics.bufferSource(), 15728880));
-        graphics.flush();
+        RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0, 0, 0, 0, 1F, graphics, mc.renderBuffers().bufferSource(), 15728880));
+        mc.renderBuffers().bufferSource().endBatch();
         dispatcher.setRenderShadow(true);
-        graphics.pose().popPose();
+        graphics.popPose();
         Lighting.setupFor3DItems();
-        modelView.popMatrix();
+        modelView.popPose();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.restoreProjectionMatrix();
         NativeImage image = new NativeImage(size, size, false);
@@ -196,21 +197,27 @@ public final class WikiIconExporter {
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);
         RenderSystem.backupProjectionMatrix();
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-32, 48, 48, -32, 1000, 21000), VertexSorting.ORTHOGRAPHIC_Z);
-        Matrix4fStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushMatrix();
-        modelView.translation(0, 0, -11000);
+        RenderSystem.setProjectionMatrix(Matrix4f.orthographic(-32, 48, 48, -32, 1000, 21000));
+        PoseStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushPose();
+        modelView.setIdentity();
+        modelView.translate(0, 0, -11000);
         RenderSystem.applyModelViewMatrix();
         Lighting.setupFor3DItems();
-        GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-        graphics.pose().pushPose();
-        graphics.pose().translate(8, 8, 150);
-        graphics.pose().mulPose(Axis.YP.rotationDegrees(rotY));
-        graphics.pose().translate(-8, -8, -150);
-        graphics.renderItem(stack, 0, 0);
-        graphics.pose().popPose();
-        graphics.flush();
-        modelView.popMatrix();
+        var graphics = new PoseStack();
+        graphics.pushPose();
+        graphics.translate(8, 8, 150);
+        graphics.mulPose(Vector3f.YP.rotationDegrees(rotY));
+        graphics.translate(-8, -8, -150);
+        modelView.pushPose();
+        modelView.mulPoseMatrix(graphics.last().pose());
+        RenderSystem.applyModelViewMatrix();
+        mc.getItemRenderer().renderAndDecorateItem(stack, 0, 0);
+        modelView.popPose();
+        RenderSystem.applyModelViewMatrix();
+        graphics.popPose();
+        mc.renderBuffers().bufferSource().endBatch();
+        modelView.popPose();
         RenderSystem.applyModelViewMatrix();
         RenderSystem.restoreProjectionMatrix();
         NativeImage image = new NativeImage(size, size, false);

@@ -12,6 +12,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class FlareGunCycleEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private int elapsed;
     private boolean alternate;
     private boolean armed;
@@ -22,10 +26,10 @@ public final class FlareGunCycleEntity extends Entity implements ServerEndTickTa
         task.setPos(anchor); task.alternate = alternate; task.armed = true;
         return level.addFreshEntity(task);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
-    @Override public void tick() { super.tick(); if (level() instanceof ServerLevel server) { if (armed) ServerEndTickTasks.schedule(server, getUUID()); else discard(); } }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public void tick() { super.tick(); if (getLevel() instanceof ServerLevel server) { if (armed) ServerEndTickTasks.schedule(server, getUUID()); else discard(); } }
     @Override public void endTick(ServerLevel level) {
         if (!armed || isRemoved()) return;
         int stage = ++elapsed;
@@ -38,7 +42,7 @@ public final class FlareGunCycleEntity extends Entity implements ServerEndTickTa
     }
     @Override protected void addAdditionalSaveData(CompoundTag tag) { tag.putInt("FlareCycleElapsed", elapsed); tag.putBoolean("FlareCycleAlternate", alternate); tag.putBoolean("FlareCycleArmed", armed); }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
-        alternate = tag.getBoolean("FlareCycleAlternate"); elapsed = Math.clamp(tag.getInt("FlareCycleElapsed"), 0, 20);
+        alternate = tag.getBoolean("FlareCycleAlternate"); elapsed = net.minecraft.util.Mth.clamp(tag.getInt("FlareCycleElapsed"), 0, 20);
         armed = tag.getBoolean("FlareCycleArmed") && elapsed < (alternate ? 20 : 18);
     }
 }

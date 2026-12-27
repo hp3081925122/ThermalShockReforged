@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aa",
+    "aa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:shiver_log"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:shiverglitter_wood"
+  }
+}

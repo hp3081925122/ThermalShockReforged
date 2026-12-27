@@ -6,12 +6,12 @@ import com.hp.thermalshockreforged.world.OreChoicePayload;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 
 @EventBusSubscriber(modid = ThermalShockReforged.MOD_ID, value = Dist.CLIENT)
 public final class OreChoiceTooltips {
@@ -26,7 +26,7 @@ public final class OreChoiceTooltips {
 
     @SubscribeEvent
     public static void tooltip(ItemTooltipEvent event) {
-        var id = BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem());
+        var id = Registry.ITEM.getKey(event.getItemStack().getItem());
         if (!id.getNamespace().equals(ThermalShockReforged.MOD_ID)) return;
         var added = new java.util.ArrayList<Component>();
         int[] ore = ORES.get(id.getPath());
@@ -43,7 +43,7 @@ public final class OreChoiceTooltips {
             } else added.add(Component.translatable(KEY + "absent").withStyle(ChatFormatting.RED));
             var stack = event.getItemStack();
             if (choice != 0) for (var holder : level.getRecipeManager().getAllRecipesFor(RecipeContent.TRANSMUTATION.type().get())) {
-                var recipe = holder.value();
+                var recipe = holder;
                 if (generated && recipe.ingredient().test(stack)) {
                     added.add(Component.translatable(KEY + "transmute_to", recipe.result().getHoverName()).withStyle(ChatFormatting.AQUA));
                     break;

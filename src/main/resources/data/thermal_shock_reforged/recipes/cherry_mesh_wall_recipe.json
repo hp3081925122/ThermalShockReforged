@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:cherry_mesh_block"
+    }
+  },
+  "result": {
+    "count": 16,
+    "item": "thermal_shock_reforged:cherry_mesh_wall"
+  }
+}

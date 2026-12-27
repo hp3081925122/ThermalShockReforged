@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.content.camera;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import java.util.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.*;
@@ -19,7 +19,7 @@ import net.minecraft.world.phys.*;
 public final class CameraItem extends Item {
     private final boolean flash;
     public CameraItem(boolean flash) { super(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)); this.flash = flash; }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flags) { super.appendHoverText(stack, context, lines, flags); if (flash) lines.add(Component.translatable("item.thermal_shock_reforged.e_xpolar_camera.description_0")); }
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flags) { super.appendHoverText(stack, context, lines, flags); if (flash) lines.add(Component.translatable("item.thermal_shock_reforged.e_xpolar_camera.description_0")); }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
@@ -40,12 +40,12 @@ public final class CameraItem extends Item {
                     server.sendParticles(CameraContent.CAM_PHOTO.get(), focus.getX(), focus.getY(), focus.getZ(), 1, .0001, .0001, .0001, 0);
                 }
                 Set<ResourceLocation> present = new HashSet<>();
-                for (var subject : subjects) present.add(BuiltInRegistries.ENTITY_TYPE.getKey(subject.getType()));
+                for (var subject : subjects) present.add(Registry.ENTITY_TYPE.getKey(subject.getType()));
                 CameraCatalog.describe(photographer, present);
             }
-            ThermalShockReforged.LOGGER.debug("Camera used: player={}, focus={}, target={}, subjects={}, flash={}", player.getUUID(), focus, target == null ? "none" : BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()), subjects.size(), flash);
+            ThermalShockReforged.LOGGER.debug("Camera used: player={}, focus={}, target={}, subjects={}, flash={}", player.getUUID(), focus, target == null ? "none" : Registry.ENTITY_TYPE.getKey(target.getType()), subjects.size(), flash);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
-    private static void sound(ServerLevel level, BlockPos pos, String sound) { level.playSound(null, pos, BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, sound)), SoundSource.NEUTRAL, 1, 1); }
+    private static void sound(ServerLevel level, BlockPos pos, String sound) { level.playSound(null, pos, Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, sound)), SoundSource.NEUTRAL, 1, 1); }
 }

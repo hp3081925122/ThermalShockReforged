@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aa",
+    "bb"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:pure_muck"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:ferrum_ingot"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:planter_pot"
+  }
+}

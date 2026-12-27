@@ -2,7 +2,7 @@ package com.hp.thermalshockreforged.world;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.config.WorldRulesConfig;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -11,18 +11,18 @@ import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.level.BlockEvent;
 
 final class LoqendiaRules {
-    private static final TagKey<Block> SUSTAIN_FIRE = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "sustain_fire"));
+    private static final TagKey<Block> SUSTAIN_FIRE = TagKey.create(Registry.BLOCK_REGISTRY, new ResourceLocation(ThermalShockReforged.MOD_ID, "sustain_fire"));
 
     private LoqendiaRules() { }
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener(LoqendiaRules::join);
-        NeoForge.EVENT_BUS.addListener(LoqendiaRules::place);
+        MinecraftForge.EVENT_BUS.addListener(LoqendiaRules::join);
+        MinecraftForge.EVENT_BUS.addListener(LoqendiaRules::place);
     }
 
     private static void join(EntityJoinLevelEvent event) {
@@ -34,7 +34,7 @@ final class LoqendiaRules {
 
     private static void place(BlockEvent.EntityPlaceEvent event) {
         var actor = event.getEntity();
-        if (actor == null || !actor.level().dimension().equals(LoqendiaContent.DIMENSION)
+        if (actor == null || !actor.getLevel().dimension().equals(LoqendiaContent.DIMENSION)
                 || !(event.getLevel() instanceof Level level) || level.isClientSide) return;
         var pos = event.getPos();
         var state = level.getBlockState(pos);

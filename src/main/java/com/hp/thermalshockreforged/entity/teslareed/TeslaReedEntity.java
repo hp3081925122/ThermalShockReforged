@@ -1,4 +1,5 @@
 package com.hp.thermalshockreforged.entity.teslareed;
+import com.hp.thermalshockreforged.backport.AttackGoal;
 
 import com.hp.thermalshockreforged.entity.base.AnimatedPathfinderEntity;
 import com.hp.thermalshockreforged.content.plants.tall.TallPlantContent;
@@ -23,7 +24,7 @@ public final class TeslaReedEntity extends AnimatedPathfinderEntity {
     public TeslaReedEntity(EntityType<? extends TeslaReedEntity> type, Level level) { super(type, level, "tesla_reed", 0); setPersistenceRequired(); }
     @Override protected void registerGoals() {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Monster.class, false, false));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, false) {
+        goalSelector.addGoal(2, new AttackGoal(this, 1.2, false) {
             @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); }
         });
         goalSelector.addGoal(3, new RandomLookAroundGoal(this));
@@ -33,7 +34,7 @@ public final class TeslaReedEntity extends AnimatedPathfinderEntity {
     @Override protected String movementAnimation(boolean moving) { return "0"; }
     @Override protected List<String> procedureAnimations() { return List.of("0", "shoot"); }
     public void beginAttack(LivingEntity target) {
-        if (!(level() instanceof ServerLevel server) || !isAlive() || cooldown > 0 || submitting || target == this || target.level() != level()) return;
+        if (!(getLevel() instanceof ServerLevel server) || !isAlive() || cooldown > 0 || submitting || target == this || target.getLevel() != getLevel()) return;
         submitting = true;
         boolean accepted;
         try { accepted = TeslaPulseEntity.submit(server, target.position()); } finally { submitting = false; }
@@ -42,16 +43,16 @@ public final class TeslaReedEntity extends AnimatedPathfinderEntity {
         triggerProcedure("shoot");
         server.playSound(null, target.blockPosition(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.NEUTRAL, 1, 3);
     }
-    @Override public void baseTick() { super.baseTick(); if (!level().isClientSide && cooldown > 0) cooldown--; }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data) {
-        var result = super.finalizeSpawn(level, difficulty, reason, data);
+    @Override public void baseTick() { super.baseTick(); if (!getLevel().isClientSide && cooldown > 0) cooldown--; }
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(level, difficulty, reason, data, spawnTag);
         if (level instanceof ServerLevel server) server.sendParticles(ParticleTypes.POOF, getX(), getY(), getZ(), 5, .1, .1, .1, .1);
         return result;
     }
-    @Override public boolean hurt(DamageSource source, float amount) { return !source.is(DamageTypes.FALL) && super.hurt(source, amount); }
+    @Override public boolean hurt(DamageSource source, float amount) { return !"fall".equals(source.getMsgId()) && super.hurt(source, amount); }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.GENERIC_HURT; }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.GENERIC_DEATH; }
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putInt("TeslaCooldown", cooldown); }
-    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); cooldown = Math.clamp(tag.getInt("TeslaCooldown"), 0, 80); }
-    public static AttributeSupplier.Builder attributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.MAX_HEALTH, 10).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 64).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.STEP_HEIGHT, .6); }
+    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); cooldown = net.minecraft.util.Mth.clamp(tag.getInt("TeslaCooldown"), 0, 80); }
+    public static AttributeSupplier.Builder attributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.MAX_HEALTH, 10).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 64).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (.6) - 0.6F); }
 }

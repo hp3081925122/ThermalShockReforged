@@ -3,21 +3,19 @@ package com.hp.thermalshockreforged.content.doors;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import java.util.EnumMap;
 import java.util.Map;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.registries.*;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.*;
 
 public final class SpecialDoorsContent {
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    private static final Map<DoorKind, DeferredBlock<SpecialDoorBlock>> DOORS = new EnumMap<>(DoorKind.class);
-    private static final Map<DoorKind, DeferredItem<SpecialDoorItem>> DISPLAY_ITEMS = new EnumMap<>(DoorKind.class);
-    private static final Map<DoorKind, DeferredHolder<BlockEntityType<?>, BlockEntityType<SpecialDoorBlockEntity>>> TYPES = new EnumMap<>(DoorKind.class);
-    private static final DeferredBlock<MawDoorPartBlock> MAW_PART = BLOCKS.register("maw_door_part", MawDoorPartBlock::new);
+    private static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.BLOCKS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registry.BLOCK_ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final Map<DoorKind, RegistryObject<SpecialDoorBlock>> DOORS = new EnumMap<>(DoorKind.class);
+    private static final Map<DoorKind, RegistryObject<SpecialDoorItem>> DISPLAY_ITEMS = new EnumMap<>(DoorKind.class);
+    private static final Map<DoorKind, RegistryObject<BlockEntityType<SpecialDoorBlockEntity>>> TYPES = new EnumMap<>(DoorKind.class);
+    private static final RegistryObject<MawDoorPartBlock> MAW_PART = BLOCKS.register("maw_door_part", MawDoorPartBlock::new);
 
     static {
         for (DoorKind kind : DoorKind.values()) {
@@ -35,9 +33,7 @@ public final class SpecialDoorsContent {
     public static BlockEntityType<SpecialDoorBlockEntity> entity(DoorKind kind) { return TYPES.get(kind).get(); }
     public static void register(IEventBus bus) {
         BLOCKS.register(bus); ITEMS.register(bus); ENTITIES.register(bus);
-        bus.addListener(SpecialDoorsContent::capabilities);
+
     }
-    private static void capabilities(RegisterCapabilitiesEvent event) {
-        for (var type : TYPES.values()) event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type.get(), (entity, side) -> entity.itemHandler(side));
-    }
+
 }

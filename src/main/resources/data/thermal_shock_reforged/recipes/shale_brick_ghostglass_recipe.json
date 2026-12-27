@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ab"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:ghostglass_block"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:shale_bricks"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:shale_brick_ghostglass"
+  }
+}

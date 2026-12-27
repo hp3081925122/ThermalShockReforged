@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:blasting",
+  "experience": 1,
+  "cookingtime": 100,
+  "ingredient": {
+    "item": "thermal_shock_reforged:ferrous_rock"
+  },
+  "result": {
+    "item": "thermal_shock_reforged:ferrum_ingot"
+  }
+}

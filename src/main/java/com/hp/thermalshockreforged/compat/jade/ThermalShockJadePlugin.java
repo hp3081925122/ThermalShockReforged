@@ -30,36 +30,37 @@ import snownee.jade.api.config.IPluginConfig;
 
 @WailaPlugin(ThermalShockReforged.MOD_ID)
 public final class ThermalShockJadePlugin implements IWailaPlugin {
-    private static final ResourceLocation ALTAR = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "altar");
+    private static final ResourceLocation ALTAR = new ResourceLocation(ThermalShockReforged.MOD_ID, "altar");
     private static final String STATUS = "AltarStatus";
     private static final String KEY = "jade." + ThermalShockReforged.MOD_ID + ".altar.";
-    private static final ResourceLocation SEED = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "seed");
+    private static final ResourceLocation SEED = new ResourceLocation(ThermalShockReforged.MOD_ID, "seed");
     private static final String SEED_KEY = "jade." + ThermalShockReforged.MOD_ID + ".seed.";
     private static final String THIRSTY = "SeedThirsty";
     private static final String WATERINGS = "SeedWaterings";
     private static final int MAX_WATERINGS = 3;
-    private static final ResourceLocation HERALD = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "herald");
+    private static final ResourceLocation HERALD = new ResourceLocation(ThermalShockReforged.MOD_ID, "herald");
     private static final String HERALD_KEY = "jade." + ThermalShockReforged.MOD_ID + ".herald.";
     private static final String HERALD_KILLS = "HeraldKills";
-    private static final ResourceLocation SUSPICIOUS_CAVEBLOOMER = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "suspicious_cavebloomer");
+    private static final ResourceLocation SUSPICIOUS_CAVEBLOOMER = new ResourceLocation(ThermalShockReforged.MOD_ID, "suspicious_cavebloomer");
     private static final String SUSPICIOUS_CAVEBLOOMER_KEY = "jade." + ThermalShockReforged.MOD_ID + ".suspicious_cavebloomer.";
-    private static final ResourceLocation PHOBOTITE = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "phobotite");
+    private static final ResourceLocation PHOBOTITE = new ResourceLocation(ThermalShockReforged.MOD_ID, "phobotite");
     private static final String PHOBOTITE_STATUS = "PhobotiteStatus";
     private static final String PHOBOTITE_KEY = "jade." + ThermalShockReforged.MOD_ID + ".phobotite.";
 
     @Override
     public void register(IWailaCommonRegistration registration) {
-        registration.registerBlockDataProvider(AltarProvider.INSTANCE, AltarBlock.class);
-        registration.registerBlockDataProvider(PhobotiteProvider.INSTANCE, GeoDecorBlock.class);
-        registration.registerBlockDataProvider(SeedProvider.INSTANCE, FarmSeedBlock.class);
-        registration.registerBlockDataProvider(SeedProvider.INSTANCE, GrowthSeedBlock.class);
+        registration.registerBlockDataProvider(AltarProvider.INSTANCE, com.hp.thermalshockreforged.content.decor.geo.GeoDecorBlockEntity.class);
+        registration.registerBlockDataProvider(PhobotiteProvider.INSTANCE, com.hp.thermalshockreforged.content.decor.geo.GeoDecorBlockEntity.class);
+        registration.registerBlockDataProvider(SeedProvider.INSTANCE, com.hp.thermalshockreforged.content.farming.SeedBlockEntity.class);
+        registration.registerBlockDataProvider(SeedProvider.INSTANCE, com.hp.thermalshockreforged.content.growth.GrowthInventoryBlockEntity.class);
         registration.registerEntityDataProvider(HeraldProvider.INSTANCE, HeraldEntity.class);
     }
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.addRayTraceCallback((hit, accessor, original) -> {
-            if (!(accessor instanceof BlockAccessor block) || !(block.getHitResult() instanceof BlockHitResult blockHit)) return accessor;
+            if (!(accessor instanceof BlockAccessor block)) return accessor;
+            var blockHit = block.getHitResult();
             var main = DecorPartBlock.main(block.getLevel(), block.getPosition(), block.getBlockState());
             if (main == null) return accessor;
             var level = block.getLevel();
@@ -73,12 +74,12 @@ public final class ThermalShockJadePlugin implements IWailaPlugin {
         registration.registerEntityComponent(HeraldProvider.INSTANCE, HeraldEntity.class);
     }
 
-    private enum HeraldProvider implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+    private enum HeraldProvider implements IEntityComponentProvider, IServerDataProvider<net.minecraft.world.entity.Entity> {
         INSTANCE;
 
         @Override
-        public void appendServerData(CompoundTag data, EntityAccessor accessor) {
-            if (accessor.getEntity() instanceof HeraldEntity herald) data.putInt(HERALD_KILLS, herald.killCount());
+        public void appendServerData(CompoundTag data, ServerPlayer player, net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity entity, boolean showDetails) {
+            if (entity instanceof HeraldEntity herald) data.putInt(HERALD_KILLS, herald.killCount());
         }
 
         @Override
@@ -91,14 +92,14 @@ public final class ThermalShockJadePlugin implements IWailaPlugin {
         public ResourceLocation getUid() { return HERALD; }
     }
 
-    private enum AltarProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+    private enum AltarProvider implements IBlockComponentProvider, IServerDataProvider<net.minecraft.world.level.block.entity.BlockEntity> {
         INSTANCE;
 
         @Override
-        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
-            if (!(accessor.getPlayer() instanceof ServerPlayer player)) return;
+        public void appendServerData(CompoundTag data, ServerPlayer player, net.minecraft.world.level.Level level, net.minecraft.world.level.block.entity.BlockEntity entity, boolean showDetails) {
+            if (!(entity.getBlockState().getBlock() instanceof AltarBlock)) return;
             int status = 0;
-            if (!player.serverLevel().getGameRules().getBoolean(ModGameRules.LOQENDIA_ENFORCE_PROGRESSION)) status = 2;
+            if (!player.getLevel().getGameRules().getBoolean(ModGameRules.LOQENDIA_ENFORCE_PROGRESSION)) status = 2;
             else if (AltarBlock.unlocked(player)) status = 1;
             data.putInt(STATUS, status);
         }
@@ -121,18 +122,18 @@ public final class ThermalShockJadePlugin implements IWailaPlugin {
         public ResourceLocation getUid() { return ALTAR; }
     }
 
-    private enum PhobotiteProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+    private enum PhobotiteProvider implements IBlockComponentProvider, IServerDataProvider<net.minecraft.world.level.block.entity.BlockEntity> {
         INSTANCE;
 
-        private static boolean isPhobotite(BlockAccessor accessor) {
+        private static boolean isPhobotite(net.minecraft.world.level.block.entity.BlockEntity accessor) {
             var state = accessor.getBlockState();
             return state.is(GeoDecorContent.block(GeoDecorKind.PHOBOTITE_OUTCROP)) || state.is(GeoDecorContent.block(GeoDecorKind.PHOBOTITE_MANTLE_OUTCROP));
         }
 
         @Override
-        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
-            if (!isPhobotite(accessor) || !(accessor.getPlayer() instanceof ServerPlayer player)
-                    || !player.serverLevel().getGameRules().getBoolean(ModGameRules.LOQENDIA_ENFORCE_PROGRESSION)
+        public void appendServerData(CompoundTag data, ServerPlayer player, net.minecraft.world.level.Level level, net.minecraft.world.level.block.entity.BlockEntity entity, boolean showDetails) {
+            if (!isPhobotite(entity)
+                    || !player.getLevel().getGameRules().getBoolean(ModGameRules.LOQENDIA_ENFORCE_PROGRESSION)
                     || AltarBlock.unlocked(player)) return;
             data.putBoolean(PHOBOTITE_STATUS, true);
         }
@@ -146,13 +147,12 @@ public final class ThermalShockJadePlugin implements IWailaPlugin {
         public ResourceLocation getUid() { return PHOBOTITE; }
     }
 
-    private enum SeedProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+    private enum SeedProvider implements IBlockComponentProvider, IServerDataProvider<net.minecraft.world.level.block.entity.BlockEntity> {
         INSTANCE;
 
         @Override
-        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
-            var entity = accessor.getBlockEntity();
-            if (entity == null) return;
+        public void appendServerData(CompoundTag data, ServerPlayer player, net.minecraft.world.level.Level level, net.minecraft.world.level.block.entity.BlockEntity entity, boolean showDetails) {
+            if (!(entity.getBlockState().getBlock() instanceof FarmSeedBlock || entity.getBlockState().getBlock() instanceof GrowthSeedBlock)) return;
             var seed = entity.getPersistentData();
             data.putBoolean(THIRSTY, seed.getBoolean("thirsty"));
             data.putInt(WATERINGS, (int) seed.getDouble("waterings"));

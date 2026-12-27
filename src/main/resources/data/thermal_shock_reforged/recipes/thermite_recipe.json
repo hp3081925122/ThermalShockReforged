@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "aaa",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:thermite_chunk"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:thermite"
+  }
+}

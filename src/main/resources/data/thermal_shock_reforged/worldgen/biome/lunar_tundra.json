@@ -1,5 +1,4 @@
 {
-  "has_precipitation": false,
   "temperature": 0,
   "downfall": 0,
   "effects": {
@@ -34,5 +33,6 @@
     [],
     [],
     []
-  ]
+  ],
+  "precipitation": "none"
 }

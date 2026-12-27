@@ -22,8 +22,7 @@ import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -44,7 +43,7 @@ import java.util.Map;
 
 @JeiPlugin
 public final class ThermalShockJeiPlugin implements IModPlugin {
-    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "jei_plugin");
+    private static final ResourceLocation UID = new ResourceLocation(ThermalShockReforged.MOD_ID, "jei_plugin");
     private static final String KEY = "jei." + ThermalShockReforged.MOD_ID + ".";
     private static final List<Machine> MACHINES = List.of(
             new Machine(MachineCategory.FABRICATOR, List.of("fabricator"), new MachineCategory.Layout(new int[][]{{0, 0}, {18, 0}, {36, 0}, {0, 18}, {18, 18}, {36, 18}, {18, 40}}, 62, 20, 92, 20, 1, 110, 58)),
@@ -130,7 +129,7 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
         registration.addRecipeCategories(new BioFusionCategory(helper));
         registration.addRecipeCategories(new AltarCategory(helper, stack("frigid_altar", "1")));
         registration.addRecipeCategories(new CacheLootCategory(helper, stack("cryonic_cache", "1")));
-        for (Machine machine : MACHINES) registration.addRecipeCategories(new MachineCategory(helper, machine.type(), "block." + ThermalShockReforged.MOD_ID + "." + machine.blocks().getFirst(), stacks(machine.blocks()), machine.layout()));
+        for (Machine machine : MACHINES) registration.addRecipeCategories(new MachineCategory(helper, machine.type(), "block." + ThermalShockReforged.MOD_ID + "." + machine.blocks().get(0), stacks(machine.blocks()), machine.layout()));
     }
 
     @Override
@@ -158,7 +157,7 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
         for (var rule : com.hp.thermalshockreforged.content.bio.BioFusion.ALL)
             fusion.add(new com.hp.thermalshockreforged.content.recipe.BiofusingRecipe(rule));
         if (Minecraft.getInstance().level != null)
-            for (var holder : RecipeContent.BIOFUSING.all(Minecraft.getInstance().level)) fusion.add(holder.value());
+            for (var holder : RecipeContent.BIOFUSING.all(Minecraft.getInstance().level)) fusion.add(holder);
         registration.addRecipes(BioFusionCategory.TYPE, fusion);
         var wild = new ArrayList<SickleHarvestEntry>();
         var pot = new ArrayList<SickleHarvestEntry>();
@@ -211,7 +210,7 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
         for (FabricatorPage page : FabricatorPage.values()) {
             if (page.isGuide()) continue;
             var holder = level.getRecipeManager().byKey(page.recipe).orElse(null);
-            if (holder == null || !(holder.value() instanceof FabricationRecipe recipe)) {
+            if (holder == null || !(holder instanceof FabricationRecipe recipe)) {
                 ThermalShockReforged.LOGGER.warn("JEI fabrication recipe missing: {}", page.recipe);
                 continue;
             }
@@ -221,15 +220,15 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
                 else inputs.add(new MachineEntry.Slot(List.of(), List.of()));
             }
             inputs.add(new MachineEntry.Slot(List.of(new ItemStack(recipe.energy().item(), recipe.energy().count())), List.of(Component.translatable(KEY + "machine.energy"))));
-            fabrication.add(new MachineEntry(inputs, List.of(slot(recipe.getResultItem(level.registryAccess()))), null, List.of()));
+            fabrication.add(new MachineEntry(inputs, List.of(slot(recipe.getResultItem())), null, List.of()));
         }
         registration.addRecipes(MachineCategory.FABRICATOR, fabrication);
         var transmutation = new ArrayList<MachineEntry>();
-        for (var holder : RecipeContent.TRANSMUTATION.all(level)) transmutation.add(new MachineEntry(List.of(slot(holder.value().ingredient())), List.of(slot(holder.value().result().copy())), null, List.of()));
+        for (var holder : RecipeContent.TRANSMUTATION.all(level)) transmutation.add(new MachineEntry(List.of(slot(holder.ingredient())), List.of(slot(holder.result().copy())), null, List.of()));
         registration.addRecipes(MachineCategory.TRANSMUTATOR, transmutation);
         var extraction = new ArrayList<MachineEntry>();
         for (var holder : RecipeContent.EXTRACTION.all(level)) {
-            var recipe = holder.value();
+            var recipe = holder;
             var inputNotes = new ArrayList<Component>();
             if (recipe.advancement().isPresent()) inputNotes.add(Component.translatable(KEY + "machine.advancement", advancementTitle(recipe.advancement().get())));
             var outputs = new ArrayList<MachineEntry.Slot>();
@@ -237,7 +236,9 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
                 var notes = new ArrayList<Component>();
                 if (!output.guaranteed()) notes.add(Component.translatable(KEY + "sickle_harvest.chance", percent(output.chance())));
                 if (output.repeat().getMinValue() != output.repeat().getMaxValue()) notes.add(Component.translatable(KEY + "sickle_harvest.count", range(output.repeat())));
-                outputs.add(new MachineEntry.Slot(List.of(output.item().copyWithCount(output.item().getCount() * Math.max(1, output.repeat().getMaxValue()))), notes));
+                var displayed = output.item().copy();
+                displayed.setCount(output.item().getCount() * Math.max(1, output.repeat().getMaxValue()));
+                outputs.add(new MachineEntry.Slot(List.of(displayed), notes));
             }
             Component xp = null;
             var xpTooltip = new ArrayList<Component>();
@@ -258,18 +259,18 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
         registration.addRecipes(MachineCategory.EXTRACTOR, extraction);
         var centrifuge = new ArrayList<MachineEntry>();
         for (var holder : RecipeContent.CENTRIFUGE.all(level)) {
-            var recipe = holder.value();
+            var recipe = holder;
             centrifuge.add(new MachineEntry(List.of(slot(recipe.energy().get(0)), slot(recipe.energy().get(1)), slot(recipe.ingredient())), List.of(slot(recipe.result().copy())), null, List.of()));
         }
         registration.addRecipes(MachineCategory.CENTRIFUGE, centrifuge);
         var lapidary = new ArrayList<MachineEntry>();
         for (var holder : RecipeContent.LAPIDARY.all(level)) {
-            var recipe = holder.value();
+            var recipe = holder;
             var notes = new ArrayList<Component>();
             if (recipe.extraRollChance() > 0) notes.add(Component.translatable(KEY + "machine.extra_roll", percent(recipe.extraRollChance())));
             if (recipe.springlingChance() > 0) notes.add(Component.translatable(KEY + "machine.springling", percent(recipe.springlingChance())));
             var outputs = new ArrayList<MachineEntry.Slot>();
-            if (recipe.lootTable().isPresent()) outputs.addAll(loot(recipe.lootTable().get().location()));
+            if (recipe.lootTable().isPresent()) outputs.addAll(loot(recipe.lootTable().get()));
             if (recipe.result().isPresent()) {
                 var resultNotes = new ArrayList<Component>();
                 if (recipe.advancement().isPresent()) resultNotes.add(Component.translatable(KEY + "machine.advancement", advancementTitle(recipe.advancement().get())));
@@ -280,7 +281,7 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
         registration.addRecipes(MachineCategory.LAPIDARY, lapidary);
         var assembly = new ArrayList<MachineEntry>();
         for (var holder : RecipeContent.ASSEMBLER.all(level)) {
-            var recipe = holder.value();
+            var recipe = holder;
             var inputs = new ArrayList<MachineEntry.Slot>();
             for (var cost : recipe.materials()) inputs.add(slot(new ItemStack(cost.item().value(), cost.count())));
             assembly.add(new MachineEntry(inputs, List.of(slot(recipe.result())), null, List.of()));
@@ -289,7 +290,7 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
         var altars = new ArrayList<MachineEntry>();
         var unlock = Component.translatable(KEY + "altar.unlock");
         for (var holder : RecipeContent.ALTAR_CONVERSION.all(level)) {
-            var recipe = holder.value();
+            var recipe = holder;
             var inputs = new ArrayList<MachineEntry.Slot>();
             var coreNotes = new ArrayList<Component>();
             if (recipe.core().is(RecipeContent.id("pylon_core"))) {
@@ -307,7 +308,7 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
                 altarNotes.add(unlock);
                 inputs.add(new MachineEntry.Slot(List.of(new ItemStack(altar.value())), altarNotes));
             }
-            var outputs = loot(recipe.lootTable().location());
+            var outputs = loot(recipe.lootTable());
             if (!outputs.isEmpty()) altars.add(new MachineEntry(inputs, outputs, null, List.of()));
         }
         registration.addRecipes(AltarCategory.TYPE, altars);
@@ -374,19 +375,20 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
     private static JsonObject lootJson(ResourceLocation table) {
         var server = Minecraft.getInstance().getSingleplayerServer();
         if (server != null) {
-            var loaded = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, table));
+            var loaded = server.getLootTables().get(table);
             if (loaded != LootTable.EMPTY) {
-                var encoded = LootTable.DIRECT_CODEC.encodeStart(server.registryAccess().createSerializationContext(JsonOps.INSTANCE), loaded).result();
+                var encoded = java.util.Optional.ofNullable(net.minecraft.world.level.storage.loot.LootTables.serialize(loaded));
                 if (encoded.isPresent() && encoded.get().isJsonObject()) return encoded.get().getAsJsonObject();
                 ThermalShockReforged.LOGGER.warn("JEI loot table encode failed, falling back to bundled file: {}", table);
             }
         }
-        String path = "/data/" + table.getNamespace() + "/loot_table/" + table.getPath() + ".json";
+        String path = "/data/" + table.getNamespace() + "/loot_tables/" + table.getPath() + ".json";
         try (var stream = ThermalShockJeiPlugin.class.getResourceAsStream(path)) {
             if (stream == null) {
                 ThermalShockReforged.LOGGER.warn("JEI loot table missing: {}", path);
                 return null;
             }
+            ThermalShockReforged.LOGGER.debug("Reading bundled JEI loot table {}", path);
             return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (Exception exception) {
             ThermalShockReforged.LOGGER.warn("JEI loot table read failed: {}", path, exception);
@@ -477,9 +479,9 @@ public final class ThermalShockJeiPlugin implements IModPlugin {
 
     private static ItemStack stack(String id, String amount) {
         ResourceLocation key;
-        if (id.contains(":")) key = ResourceLocation.parse(id);
-        else key = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, id);
-        var item = BuiltInRegistries.ITEM.get(key);
+        if (id.contains(":")) key = new ResourceLocation(id);
+        else key = new ResourceLocation(ThermalShockReforged.MOD_ID, id);
+        var item = Registry.ITEM.get(key);
         if (item == Items.AIR) {
             ThermalShockReforged.LOGGER.warn("JEI sickle harvest item missing: {}", key);
             return ItemStack.EMPTY;

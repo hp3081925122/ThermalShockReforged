@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#thermal_shock_reforged:loqendian",
+  "features": "thermal_shock_reforged:icicle_patch",
+  "step": "underground_decoration"
+}

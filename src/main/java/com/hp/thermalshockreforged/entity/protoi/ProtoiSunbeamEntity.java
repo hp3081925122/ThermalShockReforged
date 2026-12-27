@@ -1,10 +1,15 @@
 package com.hp.thermalshockreforged.entity.protoi;
+
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.config.CombatConfig;
 import com.hp.thermalshockreforged.entity.attack.BossDeathEffectEntity;
 import com.hp.thermalshockreforged.entity.mangler.ManglerContent;
 import java.util.UUID;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -15,13 +20,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import com.hp.thermalshockreforged.backport.AttackGoal;
 import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animation.*;
 public final class ProtoiSunbeamEntity extends ProtoiEntityBase {
     private int cooldown;
     private UUID attackTask;
@@ -35,10 +39,10 @@ public final class ProtoiSunbeamEntity extends ProtoiEntityBase {
         xpReward = 100; setNoGravity(true); applyConfiguredAttributes();
     }
     public static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
-        return attributes(0, 100, 0, 20, 16).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.FLYING_SPEED, 0).add(Attributes.STEP_HEIGHT, 0);
+        return attributes(0, 100, 0, 20, 16).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.FLYING_SPEED, 0).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0) - 0.6F);
     }
     private void applyConfiguredAttributes() {
-        if (level().isClientSide || attributesApplied || !CombatConfig.SPEC.isLoaded()) return;
+        if (getLevel().isClientSide || attributesApplied || !CombatConfig.SPEC.isLoaded()) return;
         float health = getHealth();
         boolean wasFull = health >= getMaxHealth() - 1.0E-3F;
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(CombatConfig.SUNBEAM_HEALTH.get());
@@ -48,7 +52,7 @@ public final class ProtoiSunbeamEntity extends ProtoiEntityBase {
         setHealth(!loadedFromSave || wasFull ? getMaxHealth() : Math.min(health, getMaxHealth())); attributesApplied = true;
     }
     public void beginAttack(LivingEntity victim) {
-        if (!(level() instanceof ServerLevel server) || victim == this || victim.level() != level() || cooldown > 0) return;
+        if (!(getLevel() instanceof ServerLevel server) || victim == this || victim.getLevel() != getLevel() || cooldown > 0) return;
         UUID task = SunbeamAttackEntity.submit(server, this, victim);
         if (task == null) { ThermalShockReforged.LOGGER.warn("Protoi Sunbeam attack submission failed: caster={}, target={}", getUUID(), victim.getUUID()); return; }
         attackTask = task; cooldown = CombatConfig.SUNBEAM_COOLDOWN.get();
@@ -64,43 +68,43 @@ public final class ProtoiSunbeamEntity extends ProtoiEntityBase {
     @Override public void setNoGravity(boolean ignored) { super.setNoGravity(true); }
     @Override protected void registerGoals() {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, false, false));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, false) {
+        goalSelector.addGoal(2, new AttackGoal(this, 1.2, false) {
             @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); }
         });
         targetSelector.addGoal(3, new HurtByTargetGoal(this));
     }
-    private static SoundEvent sound(String id) { return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, id)); }
+    private static SoundEvent sound(String id) { return Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, id)); }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return sound("delta_hurt"); }
     @Override protected SoundEvent getDeathSound() { return sound("delta_death"); }
-    @Override public void baseTick() { super.baseTick(); if (!level().isClientSide && cooldown > 0) cooldown--; }
+    @Override public void baseTick() { super.baseTick(); if (!getLevel().isClientSide && cooldown > 0) cooldown--; }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (attackTask != null && server.getEntity(attackTask) instanceof SunbeamAttackEntity task) task.capture(this);
             if (dead && !deathVisualStarted) startDeathVisual(server);
         }
     }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); applyConfiguredAttributes(); }
-    @Override public void die(DamageSource source) { super.die(source); if (dead && !deathVisualStarted && level() instanceof ServerLevel server) startDeathVisual(server); }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); applyConfiguredAttributes(); }
+    @Override public void die(DamageSource source) { super.die(source); if (dead && !deathVisualStarted && getLevel() instanceof ServerLevel server) startDeathVisual(server); }
     private void startDeathVisual(ServerLevel server) {
         deathVisualStarted = BossDeathEffectEntity.submit(server, ManglerContent.HERALD_DEATH_EFFECT.get(), position(), getEyeHeight());
         if (!deathVisualStarted) ThermalShockReforged.LOGGER.debug("Protoi Sunbeam death effect submission failed: entity={}", getUUID());
     }
-    @Override protected void dropExperience(Entity attacker) { experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
+    @Override protected void dropExperience() { var attacker = getKillCredit(); experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
     @Override protected void tickDeath() {
         if (++deathTime >= 60 && !isRemoved()) {
             remove(RemovalReason.KILLED);
-            if (experiencePending && level() instanceof ServerLevel server) {
+            if (experiencePending && getLevel() instanceof ServerLevel server) {
                 experiencePending = false;
-                super.dropExperience(experienceAttacker == null ? null : server.getEntity(experienceAttacker));
+                super.dropExperience();
             }
         }
     }
     @Override public void triggerProcedure(String animation) { if ("idle".equals(animation) || "attack".equals(animation)) triggerAnim("procedure", animation); }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 0, state -> PlayState.STOP).triggerableAnim("idle", RawAnimation.begin().thenPlay("idle")).triggerableAnim("attack", RawAnimation.begin().thenPlay("attack"));
-        controllers.add(new AnimationController<>(this, "movement", 0, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop("idle"))));
-        controllers.add(procedure);
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 0, state -> PlayState.STOP).triggerableAnim("idle", new AnimationBuilder().playOnce("idle")).triggerableAnim("attack", new AnimationBuilder().playOnce("attack"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 0, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop("idle"))));
+        controllers.addAnimationController(procedure);
     }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag); tag.putBoolean("AttributesConfigured", attributesApplied); tag.putInt("SunbeamCooldown", cooldown); tag.putBoolean("SunbeamDeathVisualStarted", deathVisualStarted);
@@ -110,9 +114,10 @@ public final class ProtoiSunbeamEntity extends ProtoiEntityBase {
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         loadedFromSave = true; super.readAdditionalSaveData(tag); attributesApplied = tag.getBoolean("AttributesConfigured"); applyConfiguredAttributes();
-        cooldown = Math.clamp(tag.getInt("SunbeamCooldown"), 0, 72000); deathVisualStarted = tag.getBoolean("SunbeamDeathVisualStarted");
+        cooldown = net.minecraft.util.Mth.clamp(tag.getInt("SunbeamCooldown"), 0, 72000); deathVisualStarted = tag.getBoolean("SunbeamDeathVisualStarted");
         attackTask = tag.hasUUID("SunbeamAttackTask") ? tag.getUUID("SunbeamAttackTask") : null;
         experiencePending = tag.getBoolean("SunbeamExperiencePending");
         experienceAttacker = tag.hasUUID("SunbeamExperienceAttacker") ? tag.getUUID("SunbeamExperienceAttacker") : null;
     }
+    @Override protected float getStandingEyeHeight(net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions size) { return 1.5F; }
 }

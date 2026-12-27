@@ -5,9 +5,9 @@ import com.hp.thermalshockreforged.content.recipe.NpcTradeRecipe;
 import com.hp.thermalshockreforged.content.recipe.RecipeContent;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -35,23 +35,24 @@ public final class NpcTradeLabels {
         return Component.literal(String.format(Locale.ROOT, "%02d", count));
     }
 
-    public static boolean tooltip(GuiGraphics graphics, Font font, String key, int x, int y, int mouseX, int mouseY) {
+    public static boolean tooltip(PoseStack graphics, Font font, String key, int x, int y, int mouseX, int mouseY) {
         var recipe = recipe(key);
         if (recipe == null) return false;
         String suffix = key.substring(key.lastIndexOf('.') + 1);
         if (suffix.equals("label_lorem_ipsum")) {
             if (!inside(mouseX, mouseY, x - ICON_OFFSET_X, y - ICON_OFFSET_Y, ICON_SIZE, ICON_SIZE) || recipe.result().isEmpty()) return false;
-            graphics.renderTooltip(font, recipe.result(), mouseX, mouseY);
+            var screen = net.minecraft.client.Minecraft.getInstance().screen;
+            screen.renderTooltip(graphics, screen.getTooltipFromItem(recipe.result()), recipe.result().getTooltipImage(), mouseX, mouseY, recipe.result());
             return true;
         }
         if (suffix.equals("label_xxx")) {
             if (!inside(mouseX, mouseY, x - SPICE_OFFSET_X, y - SPICE_OFFSET_Y, LEVEL_WIDTH, SPICE_SIZE)) return false;
-            graphics.renderTooltip(font, Component.translatable(PREFIX + "trade.experience"), mouseX, mouseY);
+            net.minecraft.client.Minecraft.getInstance().screen.renderComponentTooltip(graphics, java.util.List.of(Component.translatable(PREFIX + "trade.experience")), mouseX, mouseY);
             return true;
         }
         var spice = spice(suffix);
         if (spice == null || !inside(mouseX, mouseY, x - SPICE_OFFSET_X, y - SPICE_OFFSET_Y, SPICE_SIZE, SPICE_SIZE)) return false;
-        graphics.renderTooltip(font, new ItemStack(spice).getHoverName(), mouseX, mouseY);
+        net.minecraft.client.Minecraft.getInstance().screen.renderComponentTooltip(graphics, java.util.List.of(new ItemStack(spice).getHoverName()), mouseX, mouseY);
         return true;
     }
 
@@ -70,7 +71,7 @@ public final class NpcTradeLabels {
             case "label_xx2" -> name = "tourmaline_spice";
             default -> { return null; }
         }
-        return BuiltInRegistries.ITEM.get(RecipeContent.id(name));
+        return Registry.ITEM.get(RecipeContent.id(name));
     }
 
     private static boolean inside(int mouseX, int mouseY, int x, int y, int width, int height) {

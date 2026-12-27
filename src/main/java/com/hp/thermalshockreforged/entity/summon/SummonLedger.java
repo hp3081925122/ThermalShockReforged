@@ -1,18 +1,16 @@
 package com.hp.thermalshockreforged.entity.summon;
 
 import java.util.*;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
 public final class SummonLedger extends SavedData {
-    private static final Factory<SummonLedger> FACTORY = new Factory<>(SummonLedger::new, SummonLedger::load);
     private final Map<UUID, Map<UUID, Long>> owners = new HashMap<>();
     private final TreeMap<Long, Set<Key>> expiry = new TreeMap<>();
     public static long clock(ServerLevel level) { return level.getServer().overworld().getGameTime(); }
     public static SummonLedger get(ServerLevel level) {
-        var ledger = level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, "thermal_shock_reforged_mangler_summons");
+        var ledger = level.getServer().overworld().getDataStorage().computeIfAbsent(SummonLedger::load, SummonLedger::new, "thermal_shock_reforged_mangler_summons");
         ledger.prune(clock(level));
         return ledger;
     }
@@ -41,7 +39,7 @@ public final class SummonLedger extends SavedData {
         var bucket = expiry.get(until); if (bucket != null) { bucket.remove(new Key(owner, child)); if (bucket.isEmpty()) expiry.remove(until); }
         setDirty();
     }
-    private static SummonLedger load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static SummonLedger load(CompoundTag tag) {
         var ledger = new SummonLedger();
         for (var value : tag.getList("Leases", Tag.TAG_COMPOUND)) {
             var lease = (CompoundTag) value;
@@ -52,7 +50,7 @@ public final class SummonLedger extends SavedData {
         return ledger;
     }
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         var leases = new ListTag();
         owners.forEach((owner, children) -> children.forEach((child, until) -> { var value = new CompoundTag(); value.putUUID("Owner", owner); value.putUUID("Child", child); value.putLong("Until", until); leases.add(value); }));
         tag.put("Leases", leases); return tag;

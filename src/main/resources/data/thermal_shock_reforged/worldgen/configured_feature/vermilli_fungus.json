@@ -28,9 +28,11 @@
         }
       },
       "trunk_offset_y": {
-        "type": "uniform",
-        "min_inclusive": 1,
-        "max_inclusive": 3
+        "type": "minecraft:uniform",
+        "value": {
+          "min_inclusive": 1,
+          "max_inclusive": 3
+        }
       },
       "above_root_placement": {
         "above_root_placement_chance": 0.5,
@@ -73,13 +75,17 @@
       "place_branch_per_log_probability": 0.5,
       "extra_branch_length": {
         "type": "minecraft:uniform",
-        "min_inclusive": 0,
-        "max_inclusive": 1
+        "value": {
+          "min_inclusive": 0,
+          "max_inclusive": 1
+        }
       },
       "extra_branch_steps": {
         "type": "minecraft:uniform",
-        "min_inclusive": 1,
-        "max_inclusive": 4
+        "value": {
+          "min_inclusive": 1,
+          "max_inclusive": 4
+        }
       }
     },
     "minimum_size": {

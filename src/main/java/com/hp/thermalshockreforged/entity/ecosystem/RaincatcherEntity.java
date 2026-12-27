@@ -1,4 +1,13 @@
 package com.hp.thermalshockreforged.entity.ecosystem;
+import com.hp.thermalshockreforged.backport.AttackGoal;
+
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -13,26 +22,22 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class RaincatcherEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(RaincatcherEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
 
     public RaincatcherEntity(EntityType<? extends RaincatcherEntity> type, Level level) {
         super(type, level);
         xpReward = 3;
     }
 
-    public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.2).add(Attributes.MAX_HEALTH, 11).add(Attributes.ARMOR, 1).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.STEP_HEIGHT, 0.6); }
+    public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.2).add(Attributes.MAX_HEALTH, 11).add(Attributes.ARMOR, 1).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 32).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F); }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TEXTURE, "raincatcher");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(TEXTURE, "raincatcher");
     }
 
     public String texture() { return entityData.get(TEXTURE); }
@@ -43,7 +48,7 @@ public final class RaincatcherEntity extends Monster implements GeoEntity {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.7, false) {
+        goalSelector.addGoal(1, new AttackGoal(this, 1.7, false) {
             @Override
             protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); }
         });
@@ -65,7 +70,7 @@ public final class RaincatcherEntity extends Monster implements GeoEntity {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("thermal_shock_reforged", "bone_hit"));
+        return net.minecraft.core.Registry.SOUND_EVENT.get(new net.minecraft.resources.ResourceLocation("thermal_shock_reforged", "bone_hit"));
     }
 
     @Override
@@ -84,17 +89,17 @@ public final class RaincatcherEntity extends Monster implements GeoEntity {
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP)
-                .triggerableAnim("idle", RawAnimation.begin().thenPlay("idle"))
-                .triggerableAnim("walk", RawAnimation.begin().thenPlay("walk"))
-                .triggerableAnim("run", RawAnimation.begin().thenPlay("run"))
-                .triggerableAnim("walk2", RawAnimation.begin().thenPlay("walk2"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
-                ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(isAggressive() && state.isMoving() ? "run" : !isAggressive() && (state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F) ? "walk" : "idle"))));
-        controllers.add(procedure);
+    public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP)
+                .triggerableAnim("idle", new AnimationBuilder().playOnce("idle"))
+                .triggerableAnim("walk", new AnimationBuilder().playOnce("walk"))
+                .triggerableAnim("run", new AnimationBuilder().playOnce("run"))
+                .triggerableAnim("walk2", new AnimationBuilder().playOnce("walk2"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
+                ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop(isAggressive() && state.isMoving() ? "run" : !isAggressive() && (state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F) ? "walk" : "idle"))));
+        controllers.addAnimationController(procedure);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 }

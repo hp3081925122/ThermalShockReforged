@@ -2,10 +2,11 @@ package com.hp.thermalshockreforged.combat;
 
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.bus.api.ICancellableEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.Cancelable;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
-public final class AttackAttemptEvent extends LivingEvent implements ICancellableEvent {
+@Cancelable
+public final class AttackAttemptEvent extends LivingEvent {
     private final DamageSource source;
     private final float amount;
 

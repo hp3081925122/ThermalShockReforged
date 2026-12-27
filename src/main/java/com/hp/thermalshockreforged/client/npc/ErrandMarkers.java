@@ -7,7 +7,7 @@ import com.hp.thermalshockreforged.content.npc.shutterbug.ShutterbugEntity;
 import com.hp.thermalshockreforged.entity.labmachinist.LabMachinistEntity;
 import com.hp.thermalshockreforged.entity.qo.DefectorMachinistEntity;
 import com.hp.thermalshockreforged.world.ErrandMarkerPayload;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -15,18 +15,18 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 
 @EventBusSubscriber(modid = ThermalShockReforged.MOD_ID, value = Dist.CLIENT)
 public final class ErrandMarkers {
     private static final double MAX_DISTANCE_SQUARED = 48 * 48;
     private static final int COLOR = 0xFFFF2A2A;
     private static final float SCALE = 0.06F;
-    private static final ByteBufferBuilder BUFFER = new ByteBufferBuilder(1536);
+    private static final BufferBuilder BUFFER = new BufferBuilder(1536);
 
     private ErrandMarkers() { }
 
@@ -41,10 +41,10 @@ public final class ErrandMarkers {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.options.hideGui) return;
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float partial = event.getPartialTick();
         var camera = event.getCamera().getPosition();
         var buffers = MultiBufferSource.immediate(BUFFER);
         Font font = minecraft.font;
@@ -60,7 +60,7 @@ public final class ErrandMarkers {
             pose.translate(x - camera.x, y - camera.y, z - camera.z);
             pose.mulPose(minecraft.getEntityRenderDispatcher().cameraOrientation());
             pose.scale(SCALE, -SCALE, SCALE);
-            font.drawInBatch("!", -font.width("!") / 2.0F, -font.lineHeight / 2.0F, COLOR, true, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+            font.drawInBatch("!", -font.width("!") / 2.0F, -font.lineHeight / 2.0F, COLOR, true, pose.last().pose(), buffers, false, 0, LightTexture.FULL_BRIGHT);
             drawn = true;
         }
         if (drawn) buffers.endBatch();

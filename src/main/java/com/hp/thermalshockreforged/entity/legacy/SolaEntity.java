@@ -6,7 +6,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,7 +15,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import com.hp.thermalshockreforged.backport.AttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -30,7 +30,7 @@ public final class SolaEntity extends AnimatedMonsterEntity {
 
     public SolaEntity(EntityType<? extends SolaEntity> type, Level level) { super(type, level, "zerkglow", 10); }
     public float visualScale() { return getHealth() < 4 ? 1 : getHealth() / 3; }
-    @Override protected EntityDimensions getDefaultDimensions(Pose pose) { return super.getDefaultDimensions(pose).scale(visualScale()); }
+    @Override public EntityDimensions getDimensions(Pose pose) { return super.getDimensions(pose).scale(visualScale()); }
     @Override public void baseTick() {
         super.baseTick();
         float scale = visualScale();
@@ -39,7 +39,7 @@ public final class SolaEntity extends AnimatedMonsterEntity {
 
     @Override protected void registerGoals() {
         super.registerGoals();
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, false) {
+        goalSelector.addGoal(1, new AttackGoal(this, 1.2, false) {
             @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); }
         });
         targetSelector.addGoal(2, new HurtByTargetGoal(this));
@@ -49,8 +49,8 @@ public final class SolaEntity extends AnimatedMonsterEntity {
     }
 
     @Override public boolean isWithinMeleeAttackRange(LivingEntity target) { return distanceToSqr(target) <= 4; }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data) {
-        var result = super.finalizeSpawn(level, difficulty, reason, data);
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(level, difficulty, reason, data, spawnTag);
         if (random.nextDouble() < .5) setHealth(6);
         return result;
     }
@@ -59,7 +59,7 @@ public final class SolaEntity extends AnimatedMonsterEntity {
         if (!com.hp.thermalshockreforged.content.remainingcombat.CryoCooldownVisual.tickClientEffects(
                 this, false, (effect, refresh) -> onEffectUpdated(effect, refresh, null))) super.tickEffects();
     }
-    @Override public boolean hurt(DamageSource source, float amount) { return !source.is(DamageTypes.IN_FIRE) && super.hurt(source, amount); }
+    @Override public boolean hurt(DamageSource source, float amount) { return !"inFire".equals(source.getMsgId()) && super.hurt(source, amount); }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(SoundEvents.SLIME_JUMP, .15F, 1); }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.SLIME_HURT; }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.SLIME_DEATH; }

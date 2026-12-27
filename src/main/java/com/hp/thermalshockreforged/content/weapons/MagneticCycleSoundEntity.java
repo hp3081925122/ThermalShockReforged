@@ -13,6 +13,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 public final class MagneticCycleSoundEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private int remaining = 5;
     private int phase;
     private boolean armed;
@@ -23,12 +27,12 @@ public final class MagneticCycleSoundEntity extends Entity implements ServerEndT
         task.setPos(x, y, z); task.armed = true;
         if (!level.addFreshEntity(task)) ThermalShockReforged.LOGGER.warn("Unable to submit magnetic crossbow cycle sounds at {}", task.blockPosition());
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed) discard();
             else ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -44,5 +48,5 @@ public final class MagneticCycleSoundEntity extends Entity implements ServerEndT
         else ServerEndTickTasks.schedule(level, getUUID());
     }
     @Override protected void addAdditionalSaveData(CompoundTag tag) { tag.putInt("Remaining", remaining); tag.putInt("Phase", phase); tag.putBoolean("Armed", armed); }
-    @Override protected void readAdditionalSaveData(CompoundTag tag) { remaining = Math.clamp(tag.getInt("Remaining"), 1, 5); phase = Math.clamp(tag.getInt("Phase"), 0, 3); armed = tag.getBoolean("Armed") && phase < 3; }
+    @Override protected void readAdditionalSaveData(CompoundTag tag) { remaining = net.minecraft.util.Mth.clamp(tag.getInt("Remaining"), 1, 5); phase = net.minecraft.util.Mth.clamp(tag.getInt("Phase"), 0, 3); armed = tag.getBoolean("Armed") && phase < 3; }
 }

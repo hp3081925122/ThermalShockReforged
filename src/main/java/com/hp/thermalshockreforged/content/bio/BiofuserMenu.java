@@ -2,7 +2,7 @@ package com.hp.thermalshockreforged.content.bio;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.*;
@@ -18,10 +18,10 @@ public final class BiofuserMenu extends AbstractContainerMenu {
     private final Player owner;
     private final BiofuserBlockEntity attached;
     private final Container storage;
-    public BiofuserMenu(int id, Inventory inventory, RegistryFriendlyByteBuf data) { this(id, inventory, data.readBlockPos()); }
+    public BiofuserMenu(int id, Inventory inventory, FriendlyByteBuf data) { this(id, inventory, data.readBlockPos()); }
     public BiofuserMenu(int id, Inventory inventory, BlockPos pos) {
         super(BioContent.MENU.get(), id);
-        level = inventory.player.level();
+        level = inventory.player.getLevel();
         owner = inventory.player;
         this.pos = pos.immutable();
         attached = level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof BiofuserBlockEntity entity ? entity : null;
@@ -33,16 +33,16 @@ public final class BiofuserMenu extends AbstractContainerMenu {
         for (int column = 0; column < 9; column++) addSlot(new Slot(inventory, column, 8 + column * 18, 142));
     }
     public static boolean open(ServerPlayer player, BlockPos pos) {
-        var level = player.serverLevel();
-        if (!player.isAlive() || !level.hasChunkAt(pos) || player.distanceToSqr(pos.getCenter()) > 64
+        var level = player.getLevel();
+        if (!player.isAlive() || !level.hasChunkAt(pos) || player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) > 64
                 || !level.getBlockState(pos).is(BioContent.BLOCK.get()) || !(level.getBlockEntity(pos) instanceof BiofuserBlockEntity)) return false;
         var fixed = pos.immutable();
-        return player.openMenu(new SimpleMenuProvider((id, inventory, owner) -> new BiofuserMenu(id, inventory, fixed),
+        return com.hp.thermalshockreforged.backport.MenuOpener.open(player, new SimpleMenuProvider((id, inventory, owner) -> new BiofuserMenu(id, inventory, fixed),
                 Component.translatable("block.thermal_shock_reforged.biofuser")), buffer -> buffer.writeBlockPos(fixed)).isPresent();
     }
     @Override public boolean stillValid(Player player) {
-        return player == owner && player.isAlive() && player.level() == level && level.hasChunkAt(pos)
-                && player.distanceToSqr(pos.getCenter()) <= 64 && level.getBlockState(pos).is(BioContent.BLOCK.get())
+        return player == owner && player.isAlive() && player.getLevel() == level && level.hasChunkAt(pos)
+                && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) <= 64 && level.getBlockState(pos).is(BioContent.BLOCK.get())
                 && (level.isClientSide || attached != null && !attached.isRemoved() && level.getBlockEntity(pos) == attached);
     }
     @Override public boolean clickMenuButton(Player player, int button) {
@@ -79,7 +79,7 @@ public final class BiofuserMenu extends AbstractContainerMenu {
             while (!stack.isEmpty() && (reverse ? index >= start : index < end)) {
                 var slot = slots.get(index);
                 var existing = slot.getItem();
-                if (!existing.isEmpty() && slot.mayPlace(existing) && ItemStack.isSameItemSameComponents(stack, existing)) {
+                if (!existing.isEmpty() && slot.mayPlace(existing) && ItemStack.isSameItemSameTags(stack, existing)) {
                     int capacity = slot.getMaxStackSize(existing) - existing.getCount();
                     if (capacity > 0) {
                         int count = Math.min(capacity, stack.getCount());
@@ -97,7 +97,7 @@ public final class BiofuserMenu extends AbstractContainerMenu {
             while (reverse ? index >= start : index < end) {
                 var slot = slots.get(index);
                 if (!slot.hasItem() && slot.mayPlace(stack)) {
-                    slot.setByPlayer(stack.split(Math.min(stack.getCount(), slot.getMaxStackSize(stack))));
+                    slot.set(stack.split(Math.min(stack.getCount(), slot.getMaxStackSize(stack))));
                     slot.setChanged();
                     changed = true;
                     break;

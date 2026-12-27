@@ -4,16 +4,15 @@ import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.decor.geo.GeoDecorBlock;
 import com.hp.thermalshockreforged.content.decor.geo.GeoDecorKind;
 import com.hp.thermalshockreforged.content.recipe.ExtractionRecipe;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -36,22 +35,22 @@ public final class ExtractorBlock extends GeoDecorBlock.Waterlogged {
     @Override protected IntegerProperty animationProperty() { return PROCESS_ANIMATION; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { super.createBlockStateDefinition(builder); builder.add(FACING); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) { return super.getStateForPlacement(context).setValue(FACING, context.getHorizontalDirection().getOpposite()); }
-    @Override protected BlockState rotate(BlockState state, Rotation rotation) { return state.setValue(FACING, rotation.rotate(state.getValue(FACING))); }
-    @Override protected BlockState mirror(BlockState state, Mirror mirror) { return state.rotate(mirror.getRotation(state.getValue(FACING))); }
+    @Override public BlockState rotate(BlockState state, Rotation rotation) { return state.setValue(FACING, rotation.rotate(state.getValue(FACING))); }
+    @Override public BlockState mirror(BlockState state, Mirror mirror) { return state.rotate(mirror.getRotation(state.getValue(FACING))); }
 
     private boolean process(ItemStack input, Level level, BlockPos pos, Player player) {
         var recipe = ExtractionRecipe.find(level, input);
         if (recipe == null) return false;
         if (!(level instanceof ServerLevel server)) return true;
-        AdvancementHolder advancement = null;
+        Advancement advancement = null;
         if (recipe.advancement().isPresent()) {
-            advancement = server.getServer().getAdvancements().get(recipe.advancement().get());
+            advancement = server.getServer().getAdvancements().getAdvancement(recipe.advancement().get());
             if (advancement == null) {
                 ThermalShockReforged.LOGGER.debug("Extractor advancement unavailable; keeping input: player={}, position={}, advancement={}", player.getUUID(), pos, recipe.advancement().get());
                 return true;
             }
         }
-        var inputId = BuiltInRegistries.ITEM.getKey(input.getItem());
+        var inputId = Registry.ITEM.getKey(input.getItem());
         boolean consumed = !player.getAbilities().instabuild;
         if (consumed) input.shrink(1);
         for (var output : recipe.outputs()) {
@@ -85,10 +84,17 @@ public final class ExtractorBlock extends GeoDecorBlock.Waterlogged {
         ThermalShockReforged.LOGGER.debug("Extraction completed: player={}, position={}, input={}", player.getUUID(), pos, inputId);
         return true;
     }
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (process(stack, level, pos, player)) return ItemInteractionResult.SUCCESS;
-        if (hand == InteractionHand.MAIN_HAND && ExtractionRecipe.find(level, player.getOffhandItem()) != null) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        return ItemInteractionResult.SUCCESS;
+    private InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (process(stack, level, pos, player)) return InteractionResult.SUCCESS;
+        if (hand == InteractionHand.MAIN_HAND && ExtractionRecipe.find(level, player.getOffhandItem()) != null) return InteractionResult.CONSUME_PARTIAL;
+        return InteractionResult.SUCCESS;
     }
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return InteractionResult.SUCCESS; }
+    private InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return InteractionResult.SUCCESS; }
+
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        InteractionResult result = useItemOn(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+        if (result == InteractionResult.CONSUME_PARTIAL) return InteractionResult.PASS;
+        if (result != InteractionResult.PASS) return result;
+        return hand == InteractionHand.MAIN_HAND ? useWithoutItem(state, level, pos, player, hit) : InteractionResult.PASS;
+    }
 }

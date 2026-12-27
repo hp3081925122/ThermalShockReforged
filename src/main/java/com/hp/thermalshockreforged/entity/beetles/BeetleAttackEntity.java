@@ -8,7 +8,7 @@ import com.hp.thermalshockreforged.world.timing.*;
 import java.lang.ref.WeakReference;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
@@ -24,6 +24,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class BeetleAttackEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private UUID caster;
     private UUID target;
     private int targetEntityId;
@@ -51,12 +55,12 @@ public final class BeetleAttackEntity extends Entity implements ServerEndTickTas
     }
     private BeetleCombatEntity owner(ServerLevel server) { return caster != null && server.getEntity(caster) instanceof BeetleCombatEntity owner ? owner : null; }
     private LivingEntity victim(ServerLevel server) { return target != null && !target.equals(caster) && server.getEntity(target) instanceof LivingEntity living && living.isAlive() && (!playerTarget || living.getId() == targetEntityId && originalPlayer != null && originalPlayer.get() == living) ? living : null; }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             var owner = owner(server);
             if (owner != null) { casterOrigin = owner.position(); look = owner.getLookAngle(); setPos(casterOrigin); }
@@ -76,7 +80,7 @@ public final class BeetleAttackEntity extends Entity implements ServerEndTickTas
         } else if (skill == 1) {
             if (current == 16) {
                 sound(server, ThermalShockReforged.MOD_ID + ":propulsionbootsactivate", -3);
-                if (owner != null) { owner.addEffect(new MobEffectInstance(AuraContent.DAMAGING_AURA, 10, 12, false, false)); owner.setDeltaMovement(look.x * 1.8, .2, look.z * 1.8); owner.hasImpulse = true; }
+                if (owner != null) { owner.addEffect(new MobEffectInstance(AuraContent.DAMAGING_AURA.get(), 10, 12, false, false)); owner.setDeltaMovement(look.x * 1.8, .2, look.z * 1.8); owner.hasImpulse = true; }
             } else if (current == 23) {
                 sound(server, "minecraft:intentionally_empty", -3);
                 server.sendParticles(IceSquadContent.FOG_CLOUD.get(), soundOrigin.x, soundOrigin.y, soundOrigin.z, 2, 1, 1, 1, 0);
@@ -89,7 +93,7 @@ public final class BeetleAttackEntity extends Entity implements ServerEndTickTas
             if (current == 6 || current == 12) { if (owner != null) { owner.setDeltaMovement(look); owner.hasImpulse = true; } strike(server, 2, true); sound(server, "minecraft:entity.player.attack.sweep", 4); }
             if (current == 26) {
                 sound(server, "minecraft:entity.player.attack.sweep", 4); sound(server, "minecraft:block.anvil.place", 4);
-                if (owner != null) { owner.setDeltaMovement(-look.z, .5, -look.x); owner.hasImpulse = true; owner.addEffect(new MobEffectInstance(StatusContent.PARRYING, 5, 1, true, true)); }
+                if (owner != null) { owner.setDeltaMovement(-look.z, .5, -look.x); owner.hasImpulse = true; owner.addEffect(new MobEffectInstance(StatusContent.PARRYING.get(), 5, 1, true, true)); }
             }
         }
         int end = switch (skill) { case 0 -> 7; case 1 -> 23; case 2 -> 11; default -> 26; };
@@ -107,10 +111,10 @@ public final class BeetleAttackEntity extends Entity implements ServerEndTickTas
             if (strength > 0) { victim.setDeltaMovement(look.scale(strength)); victim.hasImpulse = true; victim.hurtMarked = true; }
         }
         float amount = (float) finite(damage - victim.getArmorValue() * .4);
-        if (amount > 0) victim.hurt(new DamageSource(server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.GENERIC)), amount);
+        if (amount > 0) victim.hurt(com.hp.thermalshockreforged.content.ModDamageTypes.source("generic"), amount);
     }
-    private void sound(ServerLevel server, String name, float pitch) { server.playSound(null, BlockPos.containing(soundOrigin), BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(name)), SoundSource.NEUTRAL, 1, pitch); }
-    private static double finite(double value) { return Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0; }
+    private void sound(ServerLevel server, String name, float pitch) { server.playSound(null, new BlockPos(soundOrigin), Registry.SOUND_EVENT.get(new ResourceLocation(name)), SoundSource.NEUTRAL, 1, pitch); }
+    private static double finite(double value) { return Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0; }
     private static boolean valid(Vec3 vector) { return Double.isFinite(vector.x) && Double.isFinite(vector.y) && Double.isFinite(vector.z); }
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         if (caster != null) tag.putUUID("BeetleCaster", caster); if (target != null) tag.putUUID("BeetleTarget", target);
@@ -119,7 +123,7 @@ public final class BeetleAttackEntity extends Entity implements ServerEndTickTas
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         caster = tag.hasUUID("BeetleCaster") ? tag.getUUID("BeetleCaster") : null; target = tag.hasUUID("BeetleTarget") ? tag.getUUID("BeetleTarget") : null; targetEntityId = tag.getInt("BeetleTargetEntityId"); playerTarget = !tag.contains("BeetlePlayerTarget") || tag.getBoolean("BeetlePlayerTarget"); originalPlayer = null;
-        dimension = tag.getString("BeetleDimension"); skill = Math.clamp(tag.getInt("BeetleSkill"), 0, 3); elapsed = Math.clamp(tag.getInt("BeetleElapsed"), 0, 26); damage = finite(tag.getDouble("BeetleDamage")); knockback = Math.clamp(finite(tag.getDouble("BeetleKnockback")), 0, 2);
+        dimension = tag.getString("BeetleDimension"); skill = net.minecraft.util.Mth.clamp(tag.getInt("BeetleSkill"), 0, 3); elapsed = net.minecraft.util.Mth.clamp(tag.getInt("BeetleElapsed"), 0, 26); damage = finite(tag.getDouble("BeetleDamage")); knockback = net.minecraft.util.Mth.clamp(finite(tag.getDouble("BeetleKnockback")), 0, 2);
         soundOrigin = new Vec3(tag.getDouble("BeetleSoundX"), tag.getDouble("BeetleSoundY"), tag.getDouble("BeetleSoundZ")); casterOrigin = new Vec3(tag.getDouble("BeetleCasterX"), tag.getDouble("BeetleCasterY"), tag.getDouble("BeetleCasterZ")); look = new Vec3(tag.getDouble("BeetleLookX"), tag.getDouble("BeetleLookY"), tag.getDouble("BeetleLookZ"));
         armed = tag.getBoolean("BeetleArmed") && caster != null && target != null && !caster.equals(target) && valid(soundOrigin) && valid(casterOrigin) && valid(look) && look.lengthSqr() <= 1.01;
         noPhysics = true; setNoGravity(true);

@@ -16,7 +16,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.util.TriState;
 
 class NativeDecorBlock extends Block {
     record Traits(int opacity, boolean skylight, boolean emptyVisual, boolean overlay,
@@ -33,27 +32,27 @@ class NativeDecorBlock extends Block {
     }
 
     @Override
-    protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
+    public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
         return traits.opacity();
     }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
         return traits.skylight() || super.propagatesSkylightDown(state, level, pos);
     }
 
     @Override
-    protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return traits.emptyVisual() ? Shapes.empty() : super.getVisualShape(state, level, pos, context);
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shape == null ? super.getShape(state, level, pos, context) : shape;
     }
 
     @Override
-    protected boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
+    public boolean skipRendering(BlockState state, BlockState adjacent, Direction side) {
         return traits.cullSame() && adjacent.is(this) || super.skipRendering(state, adjacent, side);
     }
 
@@ -68,8 +67,8 @@ class NativeDecorBlock extends Block {
     }
 
     @Override
-    public TriState canSustainPlant(BlockState state, BlockGetter level, BlockPos pos, Direction facing, BlockState plant) {
-        return traits.soil() ? TriState.TRUE : super.canSustainPlant(state, level, pos, facing, plant);
+    public boolean canSustainPlant(BlockState state, BlockGetter level, BlockPos pos, Direction facing, net.minecraftforge.common.IPlantable plant) {
+        return traits.soil() ? true : super.canSustainPlant(state, level, pos, facing, plant);
     }
 
     @Override
@@ -78,7 +77,7 @@ class NativeDecorBlock extends Block {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.BlockGetter context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         descriptions.forEach(key -> lines.add(Component.translatable(key)));
     }

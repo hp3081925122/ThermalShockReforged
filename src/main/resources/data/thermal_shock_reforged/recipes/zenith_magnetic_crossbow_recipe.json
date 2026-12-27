@@ -1,0 +1,17 @@
+{
+  "type": "thermal_shock_reforged:zenith_upgrade",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:magnetic_crossbow"
+    },
+    {
+      "item": "thermal_shock_reforged:stratus_alloy"
+    },
+    {
+      "item": "thermal_shock_reforged:zenith_smithing_template"
+    }
+  ],
+  "result": {
+    "item": "thermal_shock_reforged:zenith_crossbow"
+  }
+}

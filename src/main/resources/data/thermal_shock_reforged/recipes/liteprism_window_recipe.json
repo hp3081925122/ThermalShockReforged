@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "minecraft:glass"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:bismuth"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:bottled_pixie"
+    }
+  },
+  "result": {
+    "count": 9,
+    "item": "thermal_shock_reforged:liteprism_window"
+  }
+}

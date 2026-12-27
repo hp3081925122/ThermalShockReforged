@@ -1,19 +1,19 @@
 package com.hp.thermalshockreforged.content;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class ModEffects {
-    private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, ThermalShockReforged.MOD_ID);
-    public static final DeferredHolder<MobEffect, MobEffect> HEART_BOOST = EFFECTS.register("heart_boost", HeartBoostEffect::new);
+    private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registry.MOB_EFFECT_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<MobEffect> HEART_BOOST = EFFECTS.register("heart_boost", HeartBoostEffect::new);
 
     private ModEffects() { }
 
@@ -22,7 +22,7 @@ public final class ModEffects {
     private static final class HeartBoostEffect extends MobEffect {
         private HeartBoostEffect() {
             super(MobEffectCategory.BENEFICIAL, 0xFF6699);
-            addAttributeModifier(Attributes.MAX_HEALTH, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "heart_boost"), 4, AttributeModifier.Operation.ADD_VALUE);
+            addAttributeModifier(Attributes.MAX_HEALTH, "705e0cef-b96e-4279-a803-524bf3513023", 4, AttributeModifier.Operation.ADDITION);
         }
     }
 }

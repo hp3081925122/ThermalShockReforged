@@ -23,7 +23,7 @@ public final class AerocelEntity extends AnimatedPathfinderEntity {
     }
     public static AttributeSupplier.Builder attributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 120).add(Attributes.ARMOR, 7).add(Attributes.ATTACK_DAMAGE, 0)
-            .add(Attributes.MOVEMENT_SPEED, .1).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.FLYING_SPEED, .1).add(Attributes.STEP_HEIGHT, .6).add(Attributes.KNOCKBACK_RESISTANCE, 1);
+            .add(Attributes.MOVEMENT_SPEED, .1).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.FLYING_SPEED, .1).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (.6) - 0.6F).add(Attributes.KNOCKBACK_RESISTANCE, 1);
     }
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new RandomStrollGoal(this, .8, 20) {
@@ -39,18 +39,18 @@ public final class AerocelEntity extends AnimatedPathfinderEntity {
     @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
     @Override protected void checkFallDamage(double distance, boolean grounded, BlockState state, BlockPos pos) { }
     @Override public boolean hurt(DamageSource source, float amount) {
-        return !(source.getDirectEntity() instanceof AbstractArrow || source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.LIGHTNING_BOLT)) && super.hurt(source, amount);
+        return !(source.getDirectEntity() instanceof AbstractArrow || "fall".equals(source.getMsgId()) || "drown".equals(source.getMsgId()) || "lightningBolt".equals(source.getMsgId())) && super.hurt(source, amount);
     }
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.COD_AMBIENT; }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.COD_HURT; }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.COD_DEATH; }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(SoundEvents.COD_FLOP, .15F, 1); }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
-        var result = super.finalizeSpawn(level, difficulty, reason, group);
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(level, difficulty, reason, group, spawnTag);
         var destination = getBoundingBox().move(0, 5, 0);
         if (destination.minY >= level.getMinBuildHeight() && destination.maxY <= level.getMaxBuildHeight()
-            && level.hasChunksAt(BlockPos.containing(destination.minX, destination.minY, destination.minZ), BlockPos.containing(destination.maxX, destination.maxY, destination.maxZ))
-            && level.isEmptyBlock(BlockPos.containing(getX(), getY() + 5, getZ())) && level.noCollision(this, destination)) teleportTo(getX(), getY() + 5, getZ());
+            && level.hasChunksAt(new BlockPos(destination.minX, destination.minY, destination.minZ), new BlockPos(destination.maxX, destination.maxY, destination.maxZ))
+            && level.isEmptyBlock(new BlockPos(getX(), getY() + 5, getZ())) && level.noCollision(this, destination)) teleportTo(getX(), getY() + 5, getZ());
         return result;
     }
 }

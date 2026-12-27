@@ -28,13 +28,13 @@ public final class PistonGauntletItem extends AnimatedCombatItem {
             animate(player, stack);
             player.getCooldowns().addCooldown(this, corrial ? 40 : 60);
             var slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-            stack.hurtAndBreak(1, server, (net.minecraft.world.entity.LivingEntity) null, broken -> player.onEquippedItemBroken(broken, slot));
+            stack.hurtAndBreak(1, player, broken -> broken.broadcastBreakEvent(slot));
             server.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.PISTON_EXTEND, net.minecraft.sounds.SoundSource.NEUTRAL, .8F, 4);
-            player.addEffect(new MobEffectInstance(StatusContent.PARRYING, 15, corrial ? 6 : 4));
+            player.addEffect(new MobEffectInstance(StatusContent.PARRYING.get(), 15, corrial ? 6 : 4));
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         lines.add(Component.translatable(getDescriptionId() + ".description_0"));
     }

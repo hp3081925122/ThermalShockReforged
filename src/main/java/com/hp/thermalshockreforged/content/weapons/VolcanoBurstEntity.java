@@ -13,6 +13,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class VolcanoBurstEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private UUID owner;
     private int ownerEntityId;
     private Vec3 lastLook = new Vec3(0, 0, 1);
@@ -28,16 +32,16 @@ public final class VolcanoBurstEntity extends Entity implements ServerEndTickTas
         ThermalShockReforged.LOGGER.debug("Volcano burst started: task={}, owner={}, anchor={}", task.getUUID(), task.owner, task.position());
         return true;
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
-    @Override public void tick() { super.tick(); if (level() instanceof ServerLevel server) { if (!armed) discard(); else ServerEndTickTasks.schedule(server, getUUID()); } }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public void tick() { super.tick(); if (getLevel() instanceof ServerLevel server) { if (!armed) discard(); else ServerEndTickTasks.schedule(server, getUUID()); } }
     @Override public void endTick(ServerLevel level) {
         if (!armed || isRemoved()) return;
         int stage = ++elapsed;
         if (stage <= 4) {
             var shooter = level.getServer().getPlayerList().getPlayer(owner);
-            fire(level, shooter != null && shooter.level() == level && shooter.getId() == ownerEntityId && !shooter.isRemoved() ? shooter : null);
+            fire(level, shooter != null && shooter.getLevel() == level && shooter.getId() == ownerEntityId && !shooter.isRemoved() ? shooter : null);
         } else if (stage == 16) {
             level.playSound(null, blockPosition(), SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.NEUTRAL, 1.5F, -4);
         }
@@ -59,7 +63,7 @@ public final class VolcanoBurstEntity extends Entity implements ServerEndTickTas
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         owner = tag.hasUUID("VolcanoOwner") ? tag.getUUID("VolcanoOwner") : null;
-        ownerEntityId = tag.getInt("VolcanoOwnerEntityId"); elapsed = Math.clamp(tag.getInt("VolcanoElapsed"), 0, 20); armed = owner != null && elapsed < 20 && tag.getBoolean("VolcanoArmed");
+        ownerEntityId = tag.getInt("VolcanoOwnerEntityId"); elapsed = net.minecraft.util.Mth.clamp(tag.getInt("VolcanoElapsed"), 0, 20); armed = owner != null && elapsed < 20 && tag.getBoolean("VolcanoArmed");
         var look = new Vec3(tag.getDouble("VolcanoLookX"), tag.getDouble("VolcanoLookY"), tag.getDouble("VolcanoLookZ"));
         lastLook = Double.isFinite(look.x) && Double.isFinite(look.y) && Double.isFinite(look.z) && look.lengthSqr() > 1.0E-8 ? look.normalize() : new Vec3(0, 0, 1);
     }

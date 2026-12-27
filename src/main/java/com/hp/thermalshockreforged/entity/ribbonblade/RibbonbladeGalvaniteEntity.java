@@ -1,4 +1,5 @@
 package com.hp.thermalshockreforged.entity.ribbonblade;
+import com.hp.thermalshockreforged.backport.AttackGoal;
 
 import com.hp.thermalshockreforged.content.status.*;
 import com.hp.thermalshockreforged.entity.ModEntities;
@@ -8,7 +9,7 @@ import com.hp.thermalshockreforged.world.timing.*;
 import java.util.*;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
@@ -36,9 +37,9 @@ public final class RibbonbladeGalvaniteEntity extends AnimatedMonsterEntity impl
     private boolean submitting;
     private UUID activeStrike;
     public RibbonbladeGalvaniteEntity(EntityType<? extends RibbonbladeGalvaniteEntity> type, Level level) { super(type, level, "ribbonblade", 8); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(COOLDOWN_VISIBLE, false); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(COOLDOWN_VISIBLE, false); }
     @Override protected void registerGoals() {
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, false) {
+        goalSelector.addGoal(1, new AttackGoal(this, 1.2, false) {
             @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); }
         });
         targetSelector.addGoal(2, new HurtByTargetGoal(this).setAlertOthers());
@@ -50,7 +51,7 @@ public final class RibbonbladeGalvaniteEntity extends AnimatedMonsterEntity impl
     @Override protected List<String> procedureAnimations() { return List.of("idle", "attack", "taunt", "block"); }
     @Override protected String movementAnimation(boolean moving) { return "idle"; }
     public void applyConfiguredAttributes() {
-        if (level().isClientSide || attributesApplied || !RibbonbladeConfig.SPEC.isLoaded()) return;
+        if (getLevel().isClientSide || attributesApplied || !RibbonbladeConfig.SPEC.isLoaded()) return;
         float previous = getHealth();
         boolean wasFull = previous >= getMaxHealth() - 1.0E-3F;
         attributesApplied = true;
@@ -61,7 +62,7 @@ public final class RibbonbladeGalvaniteEntity extends AnimatedMonsterEntity impl
         setHealth(!loaded || wasFull ? getMaxHealth() : Math.min(previous, getMaxHealth()));
     }
     public void beginAttack(LivingEntity target) {
-        if (!(level() instanceof ServerLevel server) || !isAlive() || target == this || target.level() != level() || cooldown > 0 || submitting) return;
+        if (!(getLevel() instanceof ServerLevel server) || !isAlive() || target == this || target.getLevel() != getLevel() || cooldown > 0 || submitting) return;
         if (tauntWindow > 0 || hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) {
             cooldown = RibbonbladeConfig.TAUNT_COOLDOWN.get(); entityData.set(COOLDOWN_VISIBLE, false);
             triggerProcedure("taunt"); sound(server, "ribbonblade_taunting", 1, 1); return;
@@ -70,7 +71,7 @@ public final class RibbonbladeGalvaniteEntity extends AnimatedMonsterEntity impl
         if (facing.lengthSqr() < 1.0E-8) facing = new Vec3(0, 0, 1); else facing = facing.normalize();
         Vec3 destination = target.position().add(facing.scale(2));
         var box = getBoundingBox().move(destination.subtract(position()));
-        if (!server.hasChunksAt(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ)) || !server.noCollision(this, box)) return;
+        if (!server.hasChunksAt(new BlockPos(box.minX, box.minY, box.minZ), new BlockPos(box.maxX, box.maxY, box.maxZ)) || !server.noCollision(this, box)) return;
         submitting = true;
         RibbonbladeActionEntity task;
         try { task = RibbonbladeActionEntity.submitStrike(server, this, target, destination); } finally { submitting = false; }
@@ -84,8 +85,8 @@ public final class RibbonbladeGalvaniteEntity extends AnimatedMonsterEntity impl
         triggerProcedure("attack");
     }
     public void reactToHit() {
-        if (!(level() instanceof ServerLevel server) || !isAlive()) return;
-        if (!hasEffect(StatusContent.ELECTRIFIED)) {
+        if (!(getLevel() instanceof ServerLevel server) || !isAlive()) return;
+        if (!hasEffect(StatusContent.ELECTRIFIED.get())) {
             if (random.nextDouble() < .3) sound(server, "ribbonblade_hurts", .65F, 1);
             if (chargeDelay == 0) { chargeDelay = 5; ServerEndTickTasks.schedule(server, getUUID()); }
         } else {
@@ -96,25 +97,25 @@ public final class RibbonbladeGalvaniteEntity extends AnimatedMonsterEntity impl
             sound(server, "ribbonblade_block", 1, 1);
         }
     }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); applyConfiguredAttributes(); if (chargeDelay > 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); applyConfiguredAttributes(); if (chargeDelay > 0 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void baseTick() {
         super.baseTick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (cooldown > 0 && --cooldown == 0) entityData.set(COOLDOWN_VISIBLE, false);
             if (tauntWindow > 0) tauntWindow--;
             if (chargeDelay > 0) ServerEndTickTasks.schedule(server, getUUID());
         }
     }
-    @Override public void endTick(ServerLevel level) { if (!isRemoved() && chargeDelay > 0 && --chargeDelay == 0) addEffect(new MobEffectInstance(StatusContent.ELECTRIFIED, 30, 0, false, true)); if (chargeDelay > 0) ServerEndTickTasks.schedule(level, getUUID()); }
+    @Override public void endTick(ServerLevel level) { if (!isRemoved() && chargeDelay > 0 && --chargeDelay == 0) addEffect(new MobEffectInstance(StatusContent.ELECTRIFIED.get(), 30, 0, false, true)); if (chargeDelay > 0) ServerEndTickTasks.schedule(level, getUUID()); }
     @Override protected void tickEffects() {
-        if (!level().isClientSide || !entityData.get(COOLDOWN_VISIBLE)) { super.tickEffects(); return; }
+        if (!getLevel().isClientSide || !entityData.get(COOLDOWN_VISIBLE)) { super.tickEffects(); return; }
         for (var effect : new ArrayList<>(getActiveEffects())) { boolean active = effect.tick(this, () -> onEffectUpdated(effect, true, null)); if (active && effect.getDuration() % 600 == 0) onEffectUpdated(effect, false, null); }
         if (isInvisible() ? random.nextInt(15) == 0 : random.nextBoolean()) LegacyEffectParticles.emit(this, -1, 1);
     }
-    @Override public boolean hurt(DamageSource source, float amount) { return Float.isFinite(amount) && amount > 0 && !source.is(DamageTypes.LIGHTNING_BOLT) && super.hurt(source, amount); }
-    @Override public void die(DamageSource source) { super.die(source); if (dead && !deathDropsDone && level() instanceof ServerLevel server) { deathDropsDone = true; } }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data) {
-        var result = super.finalizeSpawn(level, difficulty, reason, data);
+    @Override public boolean hurt(DamageSource source, float amount) { return Float.isFinite(amount) && amount > 0 && !"lightningBolt".equals(source.getMsgId()) && super.hurt(source, amount); }
+    @Override public void die(DamageSource source) { super.die(source); if (dead && !deathDropsDone && getLevel() instanceof ServerLevel server) { deathDropsDone = true; } }
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(level, difficulty, reason, data, spawnTag);
         applyConfiguredAttributes();
         if (level instanceof ServerLevel server) {
             server.sendParticles(ModEntities.TELEPORT_FLASH.get(), getX(), getEyeY(), getZ(), 1, .001, .001, .001, 1);
@@ -123,13 +124,13 @@ public final class RibbonbladeGalvaniteEntity extends AnimatedMonsterEntity impl
         }
         return result;
     }
-    @Override public void awardKillScore(Entity target, int score, DamageSource source) { super.awardKillScore(target, score, source); if (level() instanceof ServerLevel server) sound(server, "ribbonblade_win", 1, 1); }
-    @Override public void remove(RemovalReason reason) { if (activeStrike != null && level() instanceof ServerLevel server && server.getEntity(activeStrike) instanceof RibbonbladeActionEntity task) task.capture(this); super.remove(reason); }
-    private void sound(ServerLevel server, String name, float volume, float pitch) { server.playSound(null, blockPosition(), BuiltInRegistries.SOUND_EVENT.get(RibbonbladeContent.id(name)), SoundSource.HOSTILE, volume, pitch); }
+    @Override public void awardKillScore(Entity target, int score, DamageSource source) { super.awardKillScore(target, score, source); if (getLevel() instanceof ServerLevel server) sound(server, "ribbonblade_win", 1, 1); }
+    @Override public void remove(RemovalReason reason) { if (activeStrike != null && getLevel() instanceof ServerLevel server && server.getEntity(activeStrike) instanceof RibbonbladeActionEntity task) task.capture(this); super.remove(reason); }
+    private void sound(ServerLevel server, String name, float volume, float pitch) { server.playSound(null, blockPosition(), Registry.SOUND_EVENT.get(RibbonbladeContent.id(name)), SoundSource.HOSTILE, volume, pitch); }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(SoundEvents.CHAIN_PLACE, .15F, 1); }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return BuiltInRegistries.SOUND_EVENT.get(RibbonbladeContent.id("galvanitehurt")); }
-    @Override protected SoundEvent getDeathSound() { return BuiltInRegistries.SOUND_EVENT.get(RibbonbladeContent.id("galvanitedeath")); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return Registry.SOUND_EVENT.get(RibbonbladeContent.id("galvanitehurt")); }
+    @Override protected SoundEvent getDeathSound() { return Registry.SOUND_EVENT.get(RibbonbladeContent.id("galvanitedeath")); }
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("AttributesConfigured", attributesApplied); tag.putInt("RibbonCooldown", cooldown); tag.putInt("RibbonTaunt", tauntWindow); tag.putInt("RibbonCharge", chargeDelay); tag.putBoolean("RibbonCooldownVisible", entityData.get(COOLDOWN_VISIBLE)); tag.putBoolean("RibbonDropsDone", deathDropsDone); if (activeStrike != null) tag.putUUID("RibbonActiveStrike", activeStrike); }
-    @Override public void readAdditionalSaveData(CompoundTag tag) { loaded = true; super.readAdditionalSaveData(tag); attributesApplied = tag.getBoolean("AttributesConfigured"); applyConfiguredAttributes(); cooldown = Math.clamp(tag.getInt("RibbonCooldown"), 0, 72000); tauntWindow = Math.clamp(tag.getInt("RibbonTaunt"), 0, 40); chargeDelay = Math.clamp(tag.getInt("RibbonCharge"), 0, 5); entityData.set(COOLDOWN_VISIBLE, cooldown > 0 && tag.getBoolean("RibbonCooldownVisible")); deathDropsDone = tag.getBoolean("RibbonDropsDone"); activeStrike = tag.hasUUID("RibbonActiveStrike") ? tag.getUUID("RibbonActiveStrike") : null; }
-    public static AttributeSupplier.Builder attributes() { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 40).add(Attributes.ARMOR, 10).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.ATTACK_KNOCKBACK, .8).add(Attributes.STEP_HEIGHT, 1.6); }
+    @Override public void readAdditionalSaveData(CompoundTag tag) { loaded = true; super.readAdditionalSaveData(tag); attributesApplied = tag.getBoolean("AttributesConfigured"); applyConfiguredAttributes(); cooldown = net.minecraft.util.Mth.clamp(tag.getInt("RibbonCooldown"), 0, 72000); tauntWindow = net.minecraft.util.Mth.clamp(tag.getInt("RibbonTaunt"), 0, 40); chargeDelay = net.minecraft.util.Mth.clamp(tag.getInt("RibbonCharge"), 0, 5); entityData.set(COOLDOWN_VISIBLE, cooldown > 0 && tag.getBoolean("RibbonCooldownVisible")); deathDropsDone = tag.getBoolean("RibbonDropsDone"); activeStrike = tag.hasUUID("RibbonActiveStrike") ? tag.getUUID("RibbonActiveStrike") : null; }
+    public static AttributeSupplier.Builder attributes() { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 40).add(Attributes.ARMOR, 10).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.ATTACK_KNOCKBACK, .8).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (1.6) - 0.6F); }
 }

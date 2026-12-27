@@ -11,9 +11,9 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.UseOnContext;
 
 final class GhostglassPickItem extends PickaxeItem {
-    private static final ResourceLocation AQERON = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "aqeron");
-    GhostglassPickItem(Tier tier, Properties properties) { super(tier, properties); }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    private static final ResourceLocation AQERON = new ResourceLocation(ThermalShockReforged.MOD_ID, "aqeron");
+    GhostglassPickItem(Tier tier, int damage, float speed, Properties properties) { super(tier, damage, speed, properties); }
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag); lines.add(Component.translatable("item.thermal_shock_reforged.ghostglass_pick.description_0"));
     }
     @Override public InteractionResult useOn(UseOnContext context) {

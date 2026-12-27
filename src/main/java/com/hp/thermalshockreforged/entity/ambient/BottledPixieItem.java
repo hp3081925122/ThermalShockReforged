@@ -9,14 +9,14 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 
 public final class BottledPixieItem extends Item {
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, java.util.List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
         lines.add(net.minecraft.network.chat.Component.translatable("item.thermal_shock_reforged.bottled_pixie.description_0"));
     }
     public BottledPixieItem() { super(new Properties().stacksTo(16)); }
     @Override
     public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.BOW; }
     @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) { return 32; }
+    public int getUseDuration(ItemStack stack) { return 32; }
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (!player.getAbilities().instabuild && findAmmo(player).isEmpty()) return InteractionResultHolder.fail(player.getItemInHand(hand));

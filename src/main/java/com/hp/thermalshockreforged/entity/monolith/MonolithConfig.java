@@ -1,14 +1,14 @@
 package com.hp.thermalshockreforged.entity.monolith;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class MonolithConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue[] HEALTH = new ModConfigSpec.DoubleValue[2], ARMOR = new ModConfigSpec.DoubleValue[2], DAMAGE = new ModConfigSpec.DoubleValue[2], SPEED = new ModConfigSpec.DoubleValue[2], RESISTANCE = new ModConfigSpec.DoubleValue[2], KNOCKBACK = new ModConfigSpec.DoubleValue[2];
-    public static final ModConfigSpec.DoubleValue STRIKE_MULTIPLIER;
-    public static final ModConfigSpec.IntValue ATTACK_COOLDOWN;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue[] HEALTH = new ForgeConfigSpec.DoubleValue[2], ARMOR = new ForgeConfigSpec.DoubleValue[2], DAMAGE = new ForgeConfigSpec.DoubleValue[2], SPEED = new ForgeConfigSpec.DoubleValue[2], RESISTANCE = new ForgeConfigSpec.DoubleValue[2], KNOCKBACK = new ForgeConfigSpec.DoubleValue[2];
+    public static final ForgeConfigSpec.DoubleValue STRIKE_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue ATTACK_COOLDOWN;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         for (int index = 0; index < 2; index++) {
             String zh = index == 0 ? "觉醒独石巨像" : "休眠独石巨像";
             String en = index == 0 ? "Active Monolith" : "Dormant Monolith";

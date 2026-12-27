@@ -1,14 +1,14 @@
 package com.hp.thermalshockreforged.content;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class ModSounds {
-    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registry.SOUND_EVENT_REGISTRY, ThermalShockReforged.MOD_ID);
     private static final String[] IDS = {
         "mantle_lever",
         "thermalshockjingle",
@@ -139,12 +139,31 @@ public final class ModSounds {
         "servitor_windup",
         "sopel_disc",
         "sopel_hurt",
-        "splooge"
+        "splooge",
+        "block.decorated_pot.break",
+        "block.decorated_pot.step",
+        "block.decorated_pot.place",
+        "block.decorated_pot.hit",
+        "block.decorated_pot.fall",
+        "block.chiseled_bookshelf.break",
+        "block.chiseled_bookshelf.step",
+        "block.chiseled_bookshelf.place",
+        "block.chiseled_bookshelf.hit",
+        "block.chiseled_bookshelf.fall",
+        "block.suspicious_gravel.break",
+        "block.suspicious_gravel.step",
+        "block.suspicious_gravel.place",
+        "block.suspicious_gravel.hit",
+        "block.suspicious_gravel.fall",
+        "block.cherry_wood.place",
+        "block.sniffer_egg.hatch",
+        "block.sniffer_egg.crack",
+        "block.amethyst_block.resonate"
     };
 
     static {
         for (String id : IDS) {
-            SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, id)));
+            SOUNDS.register(id, () -> new SoundEvent(new ResourceLocation(ThermalShockReforged.MOD_ID, id)));
         }
     }
 

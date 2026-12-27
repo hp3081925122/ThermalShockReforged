@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aab",
+    "bcb",
+    "aab"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:ochre_planks"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:ferrum_ingot"
+    },
+    "c": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:net_launcher"
+  }
+}

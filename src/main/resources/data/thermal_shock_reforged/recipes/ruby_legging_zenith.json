@@ -1,0 +1,17 @@
+{
+  "type": "thermal_shock_reforged:zenith_upgrade",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:ruby_armor_leggings"
+    },
+    {
+      "item": "thermal_shock_reforged:ruby"
+    },
+    {
+      "item": "thermal_shock_reforged:zenith_smithing_template"
+    }
+  ],
+  "result": {
+    "item": "thermal_shock_reforged:ruby_zenith_armor_leggings"
+  }
+}

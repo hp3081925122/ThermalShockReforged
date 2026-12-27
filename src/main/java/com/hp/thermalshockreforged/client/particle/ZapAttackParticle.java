@@ -12,7 +12,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 
 public final class ZapAttackParticle extends TextureSheetParticle {
-    private static final ResourceLocation EFFECT = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "zapattack");
+    private static final ResourceLocation EFFECT = new ResourceLocation(ThermalShockReforged.MOD_ID, "zapattack");
     private ZapAttackParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
         super(level, x, y, z);
         setSize(0.2F, 0.2F); lifetime = 1; gravity = 0; hasPhysics = true;

@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.infestation;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
@@ -13,14 +21,10 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class LouseEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(LouseEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
 
     public LouseEntity(EntityType<? extends LouseEntity> type, Level level) {
         super(type, level);
@@ -28,13 +32,13 @@ public final class LouseEntity extends Monster implements GeoEntity {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.MAX_HEALTH, 1).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 1);
+        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.MAX_HEALTH, 1).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (1) - 0.6F);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TEXTURE, "ash_louse");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(TEXTURE, "ash_louse");
     }
 
     public String texture() { return entityData.get(TEXTURE); }
@@ -62,11 +66,11 @@ public final class LouseEntity extends Monster implements GeoEntity {
     protected SoundEvent getDeathSound() { return SoundEvents.GENERIC_DEATH; }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) { return !source.is(DamageTypes.FALL) && super.hurt(source, amount); }
+    public boolean hurt(DamageSource source, float amount) { return !"fall".equals(source.getMsgId()) && super.hurt(source, amount); }
 
     @Override
-    public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
-        var result = super.finalizeSpawn(level, difficulty, reason, group);
+    public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(level, difficulty, reason, group, spawnTag);
         if (random.nextDouble() < 0.6) setTexture(random.nextDouble() < 0.6 ? "cobalt_louse" : "ruby_louse");
         return result;
     }
@@ -75,12 +79,12 @@ public final class LouseEntity extends Monster implements GeoEntity {
     public net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
         var result = super.mobInteract(player, hand);
         if (result.consumesAction()) return result;
-        if (!level().isClientSide) {
+        if (!getLevel().isClientSide) {
             discard();
-            level().playSound(null, blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1, 1);
+            getLevel().playSound(null, blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1, 1);
             player.getFoodData().setFoodLevel(player.getFoodData().getFoodLevel() + 1);
         }
-        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        return net.minecraft.world.InteractionResult.sidedSuccess(getLevel().isClientSide);
     }
 
     @Override
@@ -96,15 +100,15 @@ public final class LouseEntity extends Monster implements GeoEntity {
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 0, state -> PlayState.STOP)
-                .triggerableAnim("idle", RawAnimation.begin().thenPlay("idle"))
-                .triggerableAnim("walk", RawAnimation.begin().thenPlay("walk"));
-        controllers.add(new AnimationController<>(this, "movement", 0, state -> procedure.isPlayingTriggeredAnimation()
-                ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"))));
-        controllers.add(procedure);
+    public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 0, state -> PlayState.STOP)
+                .triggerableAnim("idle", new AnimationBuilder().playOnce("idle"))
+                .triggerableAnim("walk", new AnimationBuilder().playOnce("walk"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 0, state -> procedure.isPlayingTriggeredAnimation()
+                ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"))));
+        controllers.addAnimationController(procedure);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 }

@@ -1,4 +1,5 @@
 package com.hp.thermalshockreforged.client.decor;
+import com.hp.thermalshockreforged.client.LegacyGui;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.decor.geo.FabricatorMenu;
@@ -8,7 +9,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
@@ -22,8 +23,8 @@ import net.minecraft.world.item.ItemStack;
 
 public final class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> {
     private static final String KEY = "gui." + ThermalShockReforged.MOD_ID + ".fabricator.";
-    private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/screens/fabricator_ui.png");
-    private static final ResourceLocation CRAFT = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/screens/atlas/imagebutton_fabricator_craft_button.png");
+    private static final ResourceLocation BACKGROUND = new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/screens/fabricator_ui.png");
+    private static final ResourceLocation CRAFT = new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/screens/atlas/imagebutton_fabricator_craft_button.png");
     private static final List<String> TAB_KEYS = List.of("gui.thermal_shock_reforged.fabic_guide_page_one.label_tools", "gui.thermal_shock_reforged.fabic_guide_page_two.label_tools", "gui.thermal_shock_reforged.fabric_guide_page_three.label_tools");
     private static final int TEXT = 0xFFE0E0E0;
     private static final int TAB_X = 6, TAB_Y = 18, TAB_WIDTH = 37, TAB_HEIGHT = 14;
@@ -71,14 +72,14 @@ public final class FabricatorScreen extends AbstractContainerScreen<FabricatorMe
     private FabricationRecipe recipe(FabricatorPage page) {
         if (page.isGuide() || minecraft == null || minecraft.level == null) return null;
         var holder = minecraft.level.getRecipeManager().byKey(page.recipe).orElse(null);
-        if (holder != null && holder.value() instanceof FabricationRecipe recipe) return recipe;
+        if (holder != null && holder instanceof FabricationRecipe recipe) return recipe;
         return null;
     }
 
     private ItemStack result(FabricatorPage page) {
         var recipe = recipe(page);
         if (recipe == null || minecraft == null || minecraft.level == null) return ItemStack.EMPTY;
-        return recipe.getResultItem(minecraft.level.registryAccess());
+        return recipe.getResultItem();
     }
 
     private int owned(Item item) {
@@ -155,7 +156,7 @@ public final class FabricatorScreen extends AbstractContainerScreen<FabricatorMe
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (maxScroll() > 0 && inside(mouseX, mouseY, leftPos + GRID_X, topPos + GRID_Y, TRACK_X + TRACK_WIDTH - GRID_X, GRID_ROWS * 18)) {
             int step = 0;
             if (scrollY > 0) step = -1;
@@ -163,23 +164,23 @@ public final class FabricatorScreen extends AbstractContainerScreen<FabricatorMe
             scroll = Mth.clamp(scroll + step, 0, maxScroll());
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(PoseStack graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
         if (menu.getCarried().isEmpty()) customTooltips(graphics, mouseX, mouseY);
     }
 
-    private void customTooltips(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void customTooltips(PoseStack graphics, int mouseX, int mouseY) {
         for (int cell = 0; cell < GRID_COLUMNS * GRID_ROWS; cell++) {
             if (!inside(mouseX, mouseY, cellX(cell), cellY(cell), 18, 18)) continue;
             var page = visible(cell);
             if (page == null) return;
             var stack = result(page);
-            if (!stack.isEmpty()) graphics.renderTooltip(font, stack, mouseX, mouseY);
+            if (!stack.isEmpty()) renderTooltip(graphics, stack, mouseX, mouseY);
             return;
         }
         var recipe = recipe(menu.page());
@@ -196,29 +197,29 @@ public final class FabricatorScreen extends AbstractContainerScreen<FabricatorMe
             tooltip(graphics, new ItemStack(energy.item(), energy.count()), energy.count(), 0, mouseX, mouseY);
             return;
         }
-        if (inside(mouseX, mouseY, leftPos + CRAFT_X, topPos + CRAFT_Y, CRAFT_WIDTH, CRAFT_HEIGHT)) graphics.renderTooltip(font, Component.translatable(KEY + "craft_hint"), mouseX, mouseY);
+        if (inside(mouseX, mouseY, leftPos + CRAFT_X, topPos + CRAFT_Y, CRAFT_WIDTH, CRAFT_HEIGHT)) renderTooltip(graphics, Component.translatable(KEY + "craft_hint"), mouseX, mouseY);
     }
 
-    private void tooltip(GuiGraphics graphics, ItemStack stack, int need, int have, int mouseX, int mouseY) {
-        var lines = new ArrayList<>(getTooltipFromContainerItem(stack));
+    private void tooltip(PoseStack graphics, ItemStack stack, int need, int have, int mouseX, int mouseY) {
+        var lines = new ArrayList<>(getTooltipFromItem(stack));
         var style = ChatFormatting.GREEN;
         if (have < need) style = ChatFormatting.RED;
         lines.add(Component.translatable(KEY + "need", need, have).withStyle(style));
-        graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+        renderComponentTooltip(graphics, lines, mouseX, mouseY);
     }
 
-    private void clippedItem(GuiGraphics graphics, ItemStack stack, int x, int y) {
-        graphics.enableScissor(x, y, x + 16, y + 16);
-        graphics.renderItem(stack, x, y);
-        graphics.disableScissor();
+    private void clippedItem(PoseStack graphics, ItemStack stack, int x, int y) {
+        net.minecraft.client.gui.GuiComponent.enableScissor(x, y, x + 16, y + 16);
+        LegacyGui.renderItem(graphics, stack, x, y);
+        net.minecraft.client.gui.GuiComponent.disableScissor();
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    protected void renderBg(PoseStack graphics, float partialTick, int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
         RenderSystem.enableBlend();
-        graphics.blit(BACKGROUND, x, y, 0, 0, imageWidth, imageHeight, 256, 194);
+        LegacyGui.blit(graphics, BACKGROUND, x, y, 0, 0, imageWidth, imageHeight, 256, 194);
         for (int index = 0; index < FabricatorPage.CATEGORIES.size(); index++) {
             int tabX = x + TAB_X + index * (TAB_WIDTH + 1);
             boolean active = FabricatorPage.CATEGORIES.get(index) == category;
@@ -228,18 +229,18 @@ public final class FabricatorScreen extends AbstractContainerScreen<FabricatorMe
                 border = 0xFFFFFFFF;
                 fill = 0xFF3A3560;
             } else if (inside(mouseX, mouseY, tabX, y + TAB_Y, TAB_WIDTH, TAB_HEIGHT)) fill = 0xFF25252A;
-            graphics.fill(tabX, y + TAB_Y, tabX + TAB_WIDTH, y + TAB_Y + TAB_HEIGHT, 0xFF000000);
-            graphics.fill(tabX + 1, y + TAB_Y + 1, tabX + TAB_WIDTH - 1, y + TAB_Y + TAB_HEIGHT - 1, border);
-            graphics.fill(tabX + 2, y + TAB_Y + 2, tabX + TAB_WIDTH - 2, y + TAB_Y + TAB_HEIGHT - 2, fill);
-            graphics.drawCenteredString(font, Component.translatable(TAB_KEYS.get(index)), tabX + TAB_WIDTH / 2, y + TAB_Y + 3, TEXT);
+            net.minecraft.client.gui.GuiComponent.fill(graphics, tabX, y + TAB_Y, tabX + TAB_WIDTH, y + TAB_Y + TAB_HEIGHT, 0xFF000000);
+            net.minecraft.client.gui.GuiComponent.fill(graphics, tabX + 1, y + TAB_Y + 1, tabX + TAB_WIDTH - 1, y + TAB_Y + TAB_HEIGHT - 1, border);
+            net.minecraft.client.gui.GuiComponent.fill(graphics, tabX + 2, y + TAB_Y + 2, tabX + TAB_WIDTH - 2, y + TAB_Y + TAB_HEIGHT - 2, fill);
+            net.minecraft.client.gui.GuiComponent.drawCenteredString(graphics, font, Component.translatable(TAB_KEYS.get(index)), tabX + TAB_WIDTH / 2, y + TAB_Y + 3, TEXT);
         }
         for (int cell = 0; cell < GRID_COLUMNS * GRID_ROWS; cell++) {
             var page = visible(cell);
             if (page == null) continue;
             int slotX = cellX(cell);
             int slotY = cellY(cell);
-            if (page == menu.page()) graphics.fill(slotX + 1, slotY + 1, slotX + 17, slotY + 17, 0xFF3A3560);
-            else if (inside(mouseX, mouseY, slotX, slotY, 18, 18)) graphics.fill(slotX + 1, slotY + 1, slotX + 17, slotY + 17, 0xFF2C2C33);
+            if (page == menu.page()) net.minecraft.client.gui.GuiComponent.fill(graphics, slotX + 1, slotY + 1, slotX + 17, slotY + 17, 0xFF3A3560);
+            else if (inside(mouseX, mouseY, slotX, slotY, 18, 18)) net.minecraft.client.gui.GuiComponent.fill(graphics, slotX + 1, slotY + 1, slotX + 17, slotY + 17, 0xFF2C2C33);
             clippedItem(graphics, result(page), slotX + 1, slotY + 1);
         }
         int thumb = 0xFF3A3A40;
@@ -247,7 +248,7 @@ public final class FabricatorScreen extends AbstractContainerScreen<FabricatorMe
             thumb = 0xFF8477D0;
             if (dragging || inside(mouseX, mouseY, x + TRACK_X, thumbY(), TRACK_WIDTH, THUMB_HEIGHT)) thumb = 0xFFC1D4EE;
         }
-        graphics.fill(x + TRACK_X, thumbY(), x + TRACK_X + TRACK_WIDTH, thumbY() + THUMB_HEIGHT, thumb);
+        net.minecraft.client.gui.GuiComponent.fill(graphics, x + TRACK_X, thumbY(), x + TRACK_X + TRACK_WIDTH, thumbY() + THUMB_HEIGHT, thumb);
         var recipe = recipe(menu.page());
         if (recipe != null) {
             for (int index = 0; index < recipe.materials().size() && index < 6; index++) {
@@ -258,25 +259,25 @@ public final class FabricatorScreen extends AbstractContainerScreen<FabricatorMe
                 clippedItem(graphics, stack, itemX, itemY);
                 String count = String.valueOf(cost.count());
                 if (owned(cost.item().value()) < cost.count()) count = ChatFormatting.RED + count;
-                graphics.renderItemDecorations(font, stack, itemX, itemY, count);
+                LegacyGui.renderItemDecorations(graphics, font, stack, itemX, itemY, count);
             }
             var energySlot = menu.getSlot(1);
             if (!energySlot.hasItem()) {
                 var energy = new ItemStack(recipe.energy().item(), recipe.energy().count());
-                graphics.renderFakeItem(energy, x + energySlot.x, y + energySlot.y);
-                graphics.renderItemDecorations(font, energy, x + energySlot.x, y + energySlot.y, ChatFormatting.RED + String.valueOf(recipe.energy().count()));
+                LegacyGui.renderFakeItem(graphics, energy, x + energySlot.x, y + energySlot.y);
+                LegacyGui.renderItemDecorations(graphics, font, energy, x + energySlot.x, y + energySlot.y, ChatFormatting.RED + String.valueOf(recipe.energy().count()));
             }
             int v = 0;
             if (inside(mouseX, mouseY, x + CRAFT_X, y + CRAFT_Y, CRAFT_WIDTH, CRAFT_HEIGHT)) v = CRAFT_HEIGHT;
-            graphics.blit(CRAFT, x + CRAFT_X, y + CRAFT_Y, 0, v, CRAFT_WIDTH, CRAFT_HEIGHT, CRAFT_WIDTH, CRAFT_HEIGHT * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, CRAFT, x + CRAFT_X, y + CRAFT_Y, CRAFT_WIDTH, CRAFT_HEIGHT, v > 0);
+            LegacyGui.blit(graphics, CRAFT, x + CRAFT_X, y + CRAFT_Y, 0, v, CRAFT_WIDTH, CRAFT_HEIGHT, CRAFT_WIDTH, CRAFT_HEIGHT * 2); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, CRAFT, x + CRAFT_X, y + CRAFT_Y, CRAFT_WIDTH, CRAFT_HEIGHT, v > 0);
         }
         RenderSystem.disableBlend();
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, 8, 6, TEXT, false);
-        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TEXT, false);
+    protected void renderLabels(PoseStack graphics, int mouseX, int mouseY) {
+        LegacyGui.drawString(graphics, font, title, 8, 6, TEXT, false);
+        LegacyGui.drawString(graphics, font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, TEXT, false);
         var page = menu.page();
         Component name = Component.translatable(KEY + "select");
         if (!page.isGuide()) {
@@ -284,6 +285,6 @@ public final class FabricatorScreen extends AbstractContainerScreen<FabricatorMe
             if (!result.isEmpty()) name = result.getHoverName();
         }
         var text = font.substrByWidth(name, imageWidth - DETAIL_X - 8);
-        graphics.drawString(font, Language.getInstance().getVisualOrder(text), DETAIL_X, 20, TEXT, false);
+        LegacyGui.drawString(graphics, font, Language.getInstance().getVisualOrder(text), DETAIL_X, 20, TEXT, false);
     }
 }

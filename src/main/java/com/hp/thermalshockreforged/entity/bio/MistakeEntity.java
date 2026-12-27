@@ -37,9 +37,9 @@ public final class MistakeEntity extends AnimatedMonsterEntity {
         attackInProgress = swinging;
     }
 
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
-        var result = super.finalizeSpawn(level, difficulty, reason, group);
-        addEffect(new MobEffectInstance(StatusContent.INFECTED, 40));
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(level, difficulty, reason, group, spawnTag);
+        addEffect(new MobEffectInstance(StatusContent.INFECTED.get(), 40));
         return result;
     }
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.SPIDER_AMBIENT; }

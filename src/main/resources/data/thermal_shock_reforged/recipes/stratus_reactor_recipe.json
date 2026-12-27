@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:ferrum_plating"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:cryonic_alloy"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:stratus_alloy"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:stratus_reactor_core"
+  }
+}

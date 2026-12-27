@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:large_jellercel"
+    }
+  ],
+  "result": {
+    "count": 8,
+    "item": "thermal_shock_reforged:jellercel_cell"
+  }
+}

@@ -15,12 +15,12 @@ public abstract class MonolithBaseEntity extends AnimatedMonsterEntity {
     protected boolean converted;
     protected MonolithBaseEntity(EntityType<? extends MonolithBaseEntity> type, Level level, String texture) { super(type, level, texture, 30); setPersistenceRequired(); refreshDimensions(); }
     protected final boolean dormant() { return this instanceof DormantMonolithEntity; }
-    public static AttributeSupplier.Builder createAttributes(boolean dormant) { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 160).add(Attributes.ARMOR, 16).add(Attributes.ATTACK_DAMAGE, dormant ? 12 : 14).add(Attributes.MOVEMENT_SPEED, dormant ? 0 : .3).add(Attributes.FOLLOW_RANGE, 128).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, .6).add(Attributes.STEP_HEIGHT, 2); }
-    @Override protected EntityDimensions getDefaultDimensions(Pose pose) { return super.getDefaultDimensions(pose).scale(1.7F); }
+    public static AttributeSupplier.Builder createAttributes(boolean dormant) { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 160).add(Attributes.ARMOR, 16).add(Attributes.ATTACK_DAMAGE, dormant ? 12 : 14).add(Attributes.MOVEMENT_SPEED, dormant ? 0 : .3).add(Attributes.FOLLOW_RANGE, 128).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ATTACK_KNOCKBACK, .6).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (2) - 0.6F); }
+    @Override public EntityDimensions getDimensions(Pose pose) { return super.getDimensions(pose).scale(1.7F); }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    @Override public boolean hurt(DamageSource source, float amount) { return !(source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.FALL) || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.DROWN)) && super.hurt(source, amount); }
+    @Override public boolean hurt(DamageSource source, float amount) { return !("inFire".equals(source.getMsgId()) || "fall".equals(source.getMsgId()) || "cactus".equals(source.getMsgId()) || "drown".equals(source.getMsgId())) && super.hurt(source, amount); }
     private void applyConfiguredAttributes() {
-        if (level().isClientSide || attributesApplied || !MonolithConfig.SPEC.isLoaded()) return;
+        if (getLevel().isClientSide || attributesApplied || !MonolithConfig.SPEC.isLoaded()) return;
         int index = dormant() ? 1 : 0;
         float previous = getHealth();
         boolean wasFull = previous >= getMaxHealth() - 1.0E-3F;
@@ -33,8 +33,8 @@ public abstract class MonolithBaseEntity extends AnimatedMonsterEntity {
         setHealth(!loadedFromSave || wasFull ? getMaxHealth() : Math.min(previous, getMaxHealth()));
         attributesApplied = true;
     }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); applyConfiguredAttributes(); }
-    @Override public void tick() { if (!level().isClientSide) { applyConfiguredAttributes(); if (conversionRetry > 0) conversionRetry--; } super.tick(); }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); applyConfiguredAttributes(); }
+    @Override public void tick() { if (!getLevel().isClientSide) { applyConfiguredAttributes(); if (conversionRetry > 0) conversionRetry--; } super.tick(); }
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("AttributesConfigured", attributesApplied); tag.putInt("MonolithConversionRetry", conversionRetry); tag.putBoolean("MonolithConverted", converted); }
-    @Override public void readAdditionalSaveData(CompoundTag tag) { loadedFromSave = true; super.readAdditionalSaveData(tag); attributesApplied = tag.getBoolean("AttributesConfigured"); conversionRetry = Math.clamp(tag.getInt("MonolithConversionRetry"), 0, 20); converted = tag.getBoolean("MonolithConverted"); applyConfiguredAttributes(); setPersistenceRequired(); }
+    @Override public void readAdditionalSaveData(CompoundTag tag) { loadedFromSave = true; super.readAdditionalSaveData(tag); attributesApplied = tag.getBoolean("AttributesConfigured"); conversionRetry = net.minecraft.util.Mth.clamp(tag.getInt("MonolithConversionRetry"), 0, 20); converted = tag.getBoolean("MonolithConverted"); applyConfiguredAttributes(); setPersistenceRequired(); }
 }

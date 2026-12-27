@@ -1044,7 +1044,8 @@
         "thermal_shock_reforged:special_ruby",
         "thermal_shock_reforged:laut_pain_spawn_egg",
         "thermal_shock_reforged:concierge_shalespring_spawn_egg",
-        "thermal_shock_reforged:larvae_spawn_egg"
+        "thermal_shock_reforged:larvae_spawn_egg",
+        "thermal_shock_reforged:trial_spawner"
       ]
     }
   ]

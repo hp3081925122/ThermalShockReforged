@@ -7,16 +7,16 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.MaterialColor;
 
 public final class SnowCoveredLeaves extends UnderbrushLeaves {
     public static final IntegerProperty BLOCKSTATE = IntegerProperty.create("blockstate", 0, 1);
 
     public SnowCoveredLeaves(boolean bright) {
-        this(bright ? MapColor.COLOR_YELLOW : MapColor.COLOR_ORANGE, 6, true);
+        this(bright ? MaterialColor.COLOR_YELLOW : MaterialColor.COLOR_ORANGE, 6, true);
     }
 
-    public SnowCoveredLeaves(MapColor color, int opacity, boolean dense) {
+    public SnowCoveredLeaves(MaterialColor color, int opacity, boolean dense) {
         super(color, opacity, dense);
         registerDefaultState(defaultBlockState().setValue(BLOCKSTATE, 0));
     }
@@ -28,7 +28,7 @@ public final class SnowCoveredLeaves extends UnderbrushLeaves {
     }
 
     @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos from, boolean moving) {
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos from, boolean moving) {
         super.neighborChanged(state, level, pos, neighbor, from, moving);
         if (!level.isClientSide) {
             int snowy = level.getBlockState(pos.above()).is(Blocks.SNOW) ? 1 : 0;

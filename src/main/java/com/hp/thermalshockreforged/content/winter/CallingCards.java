@@ -9,7 +9,7 @@ import com.hp.thermalshockreforged.world.*;
 import java.util.List;
 import net.minecraft.core.*;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.*;
@@ -23,32 +23,32 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.registries.*;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.event.TickEvent.ServerTickEvent;
+import net.minecraftforge.registries.*;
 import static com.hp.thermalshockreforged.content.winter.WinterContent.id;
 
 public final class CallingCards {
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ThermalShockReforged.MOD_ID);
-    private static final DeferredItem<Card> SIGNED = ITEMS.register("calling_card_concierge", Card::new);
-    private static final DeferredItem<Card> BLANK = ITEMS.register("calling_card_blank", Card::new);
-    public static final DeferredHolder<MenuType<?>, MenuType<MoveMenu>> WARN = menu("calling_card_warn", false);
-    public static final DeferredHolder<MenuType<?>, MenuType<MoveMenu>> MOVED = menu("concierge_card_move", true);
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registry.MENU_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final RegistryObject<Card> SIGNED = ITEMS.register("calling_card_concierge", Card::new);
+    private static final RegistryObject<Card> BLANK = ITEMS.register("calling_card_blank", Card::new);
+    public static final RegistryObject<MenuType<MoveMenu>> WARN = menu("calling_card_warn", false);
+    public static final RegistryObject<MenuType<MoveMenu>> MOVED = menu("concierge_card_move", true);
     private static final BlockPos TREE = new BlockPos(365, 80, 340);
     private static final BlockPos LARVAE = new BlockPos(346, 81, 340);
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
         MENUS.register(bus);
-        NeoForge.EVENT_BUS.addListener(CallingCards::decorate);
+        MinecraftForge.EVENT_BUS.addListener(CallingCards::decorate);
     }
 
     private static final class Card extends Item {
         Card() { super(new Properties().stacksTo(1).rarity(Rarity.EPIC)); }
-        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
             lines.add(Component.translatable(getDescriptionId() + ".description_0"));
         }
         @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -56,7 +56,7 @@ public final class CallingCards {
             if (this != BLANK.get() || level.getEntitiesOfClass(ConciergeEntity.class, AABB.ofSize(player.position(), 4, 4, 4), ConciergeEntity::isAlive).isEmpty())
                 return InteractionResultHolder.pass(held);
             if (player instanceof ServerPlayer server) {
-                var entry = server.server.getAdvancements().get(id("blasphemy_4"));
+                var entry = server.server.getAdvancements().getAdvancement(id("blasphemy_4"));
                 if (entry != null && server.getAdvancements().getOrStartProgress(entry).isDone()) {
                     level.playSound(null, player.blockPosition(), SoundEvents.VILLAGER_WORK_LIBRARIAN, SoundSource.NEUTRAL, 1, 1);
                     return InteractionResultHolder.success(new ItemStack(SIGNED.get()));
@@ -67,12 +67,12 @@ public final class CallingCards {
         }
     }
 
-    private static DeferredHolder<MenuType<?>, MenuType<MoveMenu>> menu(String path, boolean done) {
-        return MENUS.register(path, () -> IMenuTypeExtension.create((id, inventory, buf) -> new MoveMenu(id, inventory, buf.readBlockPos(), done)));
+    private static RegistryObject<MenuType<MoveMenu>> menu(String path, boolean done) {
+        return MENUS.register(path, () -> IForgeMenuType.create((id, inventory, buf) -> new MoveMenu(id, inventory, buf.readBlockPos(), done)));
     }
 
     public static void open(ServerPlayer player, BlockPos pos, boolean done) {
-        player.openMenu(new MenuProvider() {
+        com.hp.thermalshockreforged.backport.MenuOpener.open(player, new MenuProvider() {
             @Override public Component getDisplayName() {
                 return Component.translatable(done ? "gui.thermal_shock_reforged.concierge_card_move.label_concierge" : "gui.thermal_shock_reforged.calling_card_warn.label_header");
             }
@@ -91,11 +91,11 @@ public final class CallingCards {
             this.done = done;
             this.pos = anchor.immutable();
             owner = inv.player;
-            level = owner.level();
+            level = owner.getLevel();
         }
         @Override public ItemStack quickMoveStack(Player player, int slot) { return ItemStack.EMPTY; }
         @Override public boolean stillValid(Player player) {
-            return player == owner && player.isAlive() && player.level() == level && player.distanceToSqr(pos.getCenter()) <= 64
+            return player == owner && player.isAlive() && player.getLevel() == level && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) <= 64
                     && (done || level.getBlockState(pos).is(NativeDecorContent.MANTLESTONE_DOORMAT.get()));
         }
         @Override public boolean clickMenuButton(Player player, int button) {
@@ -106,7 +106,7 @@ public final class CallingCards {
                 return true;
             }
             if (button != 1 || done || !player.getMainHandItem().is(SIGNED.get()) || !level.dimension().equals(LoqendiaContent.DIMENSION)) return false;
-            ServerLevel world = server.serverLevel();
+            ServerLevel world = server.getLevel();
             WorldProgressData progress = WorldProgressData.get(world);
             if (progress.conciergeMoved() || !world.mayInteract(player, pos)) return false;
             Direction face = world.getBlockState(pos).getValue(BlockStateProperties.FACING);
@@ -120,9 +120,9 @@ public final class CallingCards {
             progress.startConciergeMove(pos);
             player.getMainHandItem().shrink(1);
             world.sendParticles(ParticleTypes.POOF, pos.getX(), pos.getY(), pos.getZ(), 50, 3, 3, 3, .1);
-            world.playSound(null, pos, SoundEvents.CHERRY_WOOD_PLACE, SoundSource.NEUTRAL, 1, 1);
+            world.playSound(null, pos, com.hp.thermalshockreforged.backport.BackportSounds.get("cherry_wood.place"), SoundSource.NEUTRAL, 1, 1);
             for (var npc : world.getEntitiesOfClass(ShutterbugEntity.class, new AABB(pos).inflate(32))) npc.movedConcierge();
-            LarvaeContent.LARVAE.get().spawn(world, LARVAE, MobSpawnType.MOB_SUMMONED);
+            LarvaeContent.LARVAE.get().spawn(world, null, null, null, LARVAE, MobSpawnType.MOB_SUMMONED, false, false);
             WinterContent.award(server, "calling_card_get");
             player.displayClientMessage(Component.translatable("message.thermal_shock_reforged.move_complete"), true);
             open(server, pos, true);
@@ -130,10 +130,11 @@ public final class CallingCards {
         }
     }
 
-    private static Block block(String name) { return BuiltInRegistries.BLOCK.get(id(name)); }
+    private static Block block(String name) { return Registry.BLOCK.get(id(name)); }
 
     // 每刻只遍历一部分，存档保存下一处位置，重启后继续。
-    private static void decorate(ServerTickEvent.Post event) {
+    private static void decorate(ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
         ServerLevel world = event.getServer().getLevel(LoqendiaContent.DIMENSION);
         if (world == null) return;
         var progress = WorldProgressData.get(world);

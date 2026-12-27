@@ -6,7 +6,7 @@ import java.util.Comparator;
 import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
@@ -19,7 +19,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
 
 public final class RibbonbladeActionEntity extends Entity implements ServerEndTickTask {
-    private static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, RibbonbladeContent.id("errant_damage"));
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    private static final String DAMAGE = RibbonbladeContent.id("errant_damage").getPath();
     private UUID caster;
     private UUID target;
     private Vec3 lastTarget = Vec3.ZERO;
@@ -44,13 +48,13 @@ public final class RibbonbladeActionEntity extends Entity implements ServerEndTi
         task.caster = caster.getUUID(); task.setPos(caster.position()); task.soundOrigin = caster.blockPosition(); task.remaining = 5; task.armed = true;
         level.addFreshEntity(task);
     }
-    void capture(RibbonbladeGalvaniteEntity owner) { setPos(owner.position()); look = owner.getLookAngle(); double value = owner.getAttributeValue(Attributes.ATTACK_DAMAGE) * RibbonbladeConfig.MULTIPLIER.get(); damage = Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0; knockback = RibbonbladeConfig.KNOCKBACK.get(); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    void capture(RibbonbladeGalvaniteEntity owner) { setPos(owner.position()); look = owner.getLookAngle(); double value = owner.getAttributeValue(Attributes.ATTACK_DAMAGE) * RibbonbladeConfig.MULTIPLIER.get(); damage = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0; knockback = RibbonbladeConfig.KNOCKBACK.get(); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel server)) return;
+        if (!(getLevel() instanceof ServerLevel server)) return;
         if (!armed) { discard(); return; }
         if (strike) {
             if (server.getEntity(caster) instanceof RibbonbladeGalvaniteEntity owner) capture(owner);
@@ -63,7 +67,7 @@ public final class RibbonbladeActionEntity extends Entity implements ServerEndTi
         if (--remaining > 0) { ServerEndTickTasks.schedule(level, getUUID()); return; }
         armed = false;
         discard();
-        if (!strike) { level.playSound(null, soundOrigin, BuiltInRegistries.SOUND_EVENT.get(RibbonbladeContent.id("ribbonblade_spawns")), SoundSource.HOSTILE, 1, 1); return; }
+        if (!strike) { level.playSound(null, soundOrigin, Registry.SOUND_EVENT.get(RibbonbladeContent.id("ribbonblade_spawns")), SoundSource.HOSTILE, 1, 1); return; }
         var source = level.getEntity(caster);
         if (source == null) for (var other : level.getServer().getAllLevels()) if (other != level && other.getEntity(caster) != null) return;
         if (source instanceof RibbonbladeGalvaniteEntity owner) {
@@ -80,11 +84,11 @@ public final class RibbonbladeActionEntity extends Entity implements ServerEndTi
         var targets = level.getEntities(this, strikeBounds, entity -> !entity.getUUID().equals(caster) && !(entity instanceof net.minecraft.world.entity.item.ItemEntity) && !(entity instanceof ExperienceOrb) && !(entity instanceof LivingEntity living && living.isBlocking()));
         ThermalShockReforged.LOGGER.debug("Ribbonblade strike resolved: task={}, caster={}, targets={}, position={}, sweep={}", getUUID(), caster, targets.size(), position(), sweep);
         targets.sort(Comparator.comparingDouble(entity -> entity.distanceToSqr(position())));
-        var damageSource = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE));
+        var damageSource = com.hp.thermalshockreforged.content.ModDamageTypes.source(DAMAGE);
         for (var victim : targets) {
             double amount = damage - (victim instanceof LivingEntity living ? living.getArmorValue() * .4 : 0);
             if (Double.isFinite(amount) && amount > 0) victim.hurt(damageSource, (float)Math.min(amount, Float.MAX_VALUE));
-            double resistance = victim instanceof LivingEntity living ? Math.clamp(living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1) : 0;
+            double resistance = victim instanceof LivingEntity living ? net.minecraft.util.Mth.clamp(living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1) : 0;
             double strength = knockback * (1 - resistance);
             if (strength > 0) { victim.setDeltaMovement(look.scale(strength)); victim.hurtMarked = true; }
         }
@@ -99,9 +103,9 @@ public final class RibbonbladeActionEntity extends Entity implements ServerEndTi
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         caster = tag.hasUUID("Caster") ? tag.getUUID("Caster") : null; target = tag.hasUUID("Target") ? tag.getUUID("Target") : null;
         lastTarget = new Vec3(tag.getDouble("TargetX"), tag.getDouble("TargetY"), tag.getDouble("TargetZ")); look = new Vec3(tag.getDouble("LookX"), tag.getDouble("LookY"), tag.getDouble("LookZ"));
-        soundOrigin = BlockPos.of(tag.getLong("SoundOrigin")); double amount = tag.getDouble("Damage"); damage = Double.isFinite(amount) ? Math.clamp(amount, 0, Float.MAX_VALUE) : 0;
-        double strength = tag.getDouble("Knockback"); knockback = Double.isFinite(strength) ? Math.clamp(strength, 0, 2) : .6;
-        strike = tag.getBoolean("Strike"); remaining = Math.clamp(tag.getInt("Remaining"), 1, strike ? 17 : 5);
+        soundOrigin = BlockPos.of(tag.getLong("SoundOrigin")); double amount = tag.getDouble("Damage"); damage = Double.isFinite(amount) ? net.minecraft.util.Mth.clamp(amount, 0, Float.MAX_VALUE) : 0;
+        double strength = tag.getDouble("Knockback"); knockback = Double.isFinite(strength) ? net.minecraft.util.Mth.clamp(strength, 0, 2) : .6;
+        strike = tag.getBoolean("Strike"); remaining = net.minecraft.util.Mth.clamp(tag.getInt("Remaining"), 1, strike ? 17 : 5);
         armed = tag.getBoolean("Armed") && caster != null && finite(lastTarget) && finite(look);
     }
     private static boolean finite(Vec3 value) { return Double.isFinite(value.x) && Double.isFinite(value.y) && Double.isFinite(value.z); }

@@ -1,14 +1,14 @@
 package com.hp.thermalshockreforged.entity.beetles;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class BeetleConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue[] HEALTH = new ModConfigSpec.DoubleValue[2], ARMOR = new ModConfigSpec.DoubleValue[2], DAMAGE = new ModConfigSpec.DoubleValue[2], SPEED = new ModConfigSpec.DoubleValue[2], RESISTANCE = new ModConfigSpec.DoubleValue[2];
-    public static final ModConfigSpec.DoubleValue CRASHER_STRIKE, CRASHER_AURA, THRASHER_STRIKE, STRIKE_KNOCKBACK, CRASHER_HEAVY_CHANCE, THRASHER_TRIPLE_CHANCE;
-    public static final ModConfigSpec.IntValue CRASHER_STRIKE_COOLDOWN, CRASHER_DASH_COOLDOWN, THRASHER_TRIPLE_COOLDOWN, THRASHER_DODGE_COOLDOWN;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue[] HEALTH = new ForgeConfigSpec.DoubleValue[2], ARMOR = new ForgeConfigSpec.DoubleValue[2], DAMAGE = new ForgeConfigSpec.DoubleValue[2], SPEED = new ForgeConfigSpec.DoubleValue[2], RESISTANCE = new ForgeConfigSpec.DoubleValue[2];
+    public static final ForgeConfigSpec.DoubleValue CRASHER_STRIKE, CRASHER_AURA, THRASHER_STRIKE, STRIKE_KNOCKBACK, CRASHER_HEAVY_CHANCE, THRASHER_TRIPLE_CHANCE;
+    public static final ForgeConfigSpec.IntValue CRASHER_STRIKE_COOLDOWN, CRASHER_DASH_COOLDOWN, THRASHER_TRIPLE_COOLDOWN, THRASHER_DODGE_COOLDOWN;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         for (int i = 0; i < 2; i++) {
             String zh = i == 0 ? "重撞甲虫" : "猛击甲虫";
             String en = i == 0 ? "Beetle Crasher" : "Beetle Thrasher";

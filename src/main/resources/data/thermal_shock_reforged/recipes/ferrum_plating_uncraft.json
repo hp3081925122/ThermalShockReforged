@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:ferrum_plating"
+    },
+    {
+      "item": "thermal_shock_reforged:ferrum_plating"
+    },
+    {
+      "item": "thermal_shock_reforged:ferrum_plating"
+    },
+    {
+      "item": "thermal_shock_reforged:ferrum_plating"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:ferrum_ingot"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ab",
+    "ba"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:frostrock"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:mantlestone"
+    }
+  },
+  "result": {
+    "count": 4,
+    "item": "thermal_shock_reforged:dark_frostrock"
+  }
+}

@@ -1,14 +1,24 @@
 {
+  "refmap": "thermal_shock_reforged.refmap.json",
   "required": true,
   "minVersion": "0.8",
   "package": "com.hp.thermalshockreforged.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_17",
   "mixins": [
     "LivingEntityStatusMixin",
     "PlayerInfectionStatusMixin",
     "ArrowPiercingAccess",
     "ProjectileOwnerAccess",
-    "LivingDeathStateAccess"
+    "LivingDeathStateAccess",
+    "ServerEntityTickMixin",
+    "InstrumentMixin",
+    "BlastMixin",
+    "GameRuleAccess",
+    "BrewingAccess",
+    "StructureAnchorMixin",
+    "LegacyChunkMixin",
+    "TreeLeavesMixin",
+    "TrialMonsterSpawnMixin"
   ],
   "injectors": {
     "defaultRequire": 1
@@ -16,6 +26,14 @@
   "client": [
     "AtlasEffectDisplayMixin",
     "DimensionSkyTexturesMixin",
-    "LoqendiaWeatherMixin"
+    "LoqendiaWeatherMixin",
+    "ItemExtensionAccess",
+    "CreativeSearchMixin",
+    "BackportAnimationMixin",
+    "GeckoArmorAnimationMixin",
+    "FluidTypeExtensionAccess",
+    "MobEffectExtensionAccess",
+    "BlockExtensionAccess",
+    "AtlasInventoryEffectsMixin"
   ]
 }

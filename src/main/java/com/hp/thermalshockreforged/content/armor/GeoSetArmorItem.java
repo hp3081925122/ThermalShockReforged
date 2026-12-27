@@ -1,5 +1,14 @@
 package com.hp.thermalshockreforged.content.armor;
 
+import com.hp.thermalshockreforged.animation.GeoItem;
+import com.hp.thermalshockreforged.animation.ItemAnimations;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.List;
@@ -15,25 +24,17 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animatable.instance.SingletonAnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.constant.DataTickets;
 
 public final class GeoSetArmorItem extends ArmorItem implements GeoItem {
     private final ArmorCache animations = new ArmorCache(this);
     private final Style style;
 
-    public GeoSetArmorItem(Holder<ArmorMaterial> material, Type type, boolean carbon, Properties properties) {
+    public GeoSetArmorItem(ArmorMaterial material, com.hp.thermalshockreforged.content.armor.SuitMaterial.Part type, boolean carbon, Properties properties) {
         this(material, type, carbon ? Style.CARBORUNDUM : Style.RUBY, properties);
     }
 
-    public GeoSetArmorItem(Holder<ArmorMaterial> material, Type type, Style style, Properties properties) {
-        super(material, type, properties);
+    public GeoSetArmorItem(ArmorMaterial material, com.hp.thermalshockreforged.content.armor.SuitMaterial.Part type, Style style, Properties properties) {
+        super(material, type.slot, properties);
         this.style = style;
     }
 
@@ -113,39 +114,39 @@ public final class GeoSetArmorItem extends ArmorItem implements GeoItem {
     public void clearInstances() { animations.bindings.clear(); animations.clearManagers(); }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
-        if (style == Style.CARBORUNDUM && getEquipmentSlot() != EquipmentSlot.HEAD) {
+        if (style == Style.CARBORUNDUM && getSlot() != EquipmentSlot.HEAD) {
             lines.add(Component.translatable("tooltip.thermal_shock_reforged.armor.carborundum_body"));
         } else if (!style.tooltipKey.isEmpty()) lines.add(Component.translatable(style.tooltipKey));
     }
 
-    private Playback playback(software.bernie.geckolib.animation.AnimationState<GeoSetArmorItem> state) {
-        Entity owner = state.getData(DataTickets.ENTITY);
-        ItemStack stack = state.getData(DataTickets.ITEMSTACK);
-        EquipmentSlot slot = state.getData(DataTickets.EQUIPMENT_SLOT);
+    private Playback playback(AnimationEvent<GeoSetArmorItem> state) {
+        Entity owner = ClipController.extra(state, net.minecraft.world.entity.Entity.class);
+        ItemStack stack = ClipController.extra(state, net.minecraft.world.item.ItemStack.class);
+        EquipmentSlot slot = ClipController.extra(state, net.minecraft.world.entity.EquipmentSlot.class);
         if (!(owner instanceof LivingEntity living) || stack == null || slot == null) return null;
         return animations.bindings.get(prepareInstance(living, stack, slot));
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
-        registrar.add(new AnimationController<>(this, "controller", 5, state -> {
+    public void registerControllers(AnimationData registrar) {
+        registrar.addAnimationController(new ClipController<>(this, "controller", 5, state -> {
             Playback active = playback(state);
-            return active == null || !active.playing ? state.setAndContinue(RawAnimation.begin().thenLoop(style.defaultAnimation)) : PlayState.STOP;
+            return active == null || !active.playing ? ClipController.play(state, new AnimationBuilder().loop(style.defaultAnimation)) : PlayState.STOP;
         }));
-        registrar.add(new AnimationController<>(this, "procedureController", 5, state -> {
+        registrar.addAnimationController(new ClipController<>(this, "procedureController", 5, state -> {
             Playback active = playback(state);
             if (active == null) return PlayState.STOP;
             if (!active.pending.isEmpty()) {
-                state.getController().forceAnimationReset();
-                state.getController().setAnimation(RawAnimation.begin().thenPlay(active.pending));
+                state.getController().markNeedsReload();
+                state.getController().setAnimation(new AnimationBuilder().playOnce(active.pending));
                 active.current = active.pending;
                 active.pending = "";
                 active.playing = true;
                 return PlayState.CONTINUE;
             }
-            if (active.playing && state.getController().getAnimationState() != AnimationController.State.STOPPED) return PlayState.CONTINUE;
+            if (active.playing && state.getController().getAnimationState() != software.bernie.geckolib3.core.AnimationState.Stopped) return PlayState.CONTINUE;
             active.playing = false;
             active.current = "";
             return PlayState.STOP;
@@ -153,7 +154,7 @@ public final class GeoSetArmorItem extends ArmorItem implements GeoItem {
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 
     private static final class Playback {
         private final WeakReference<LivingEntity> owner;
@@ -174,7 +175,7 @@ public final class GeoSetArmorItem extends ArmorItem implements GeoItem {
         }
     }
 
-    private static final class ArmorCache extends SingletonAnimatableInstanceCache {
+    private static final class ArmorCache extends ItemAnimations {
         private final Map<Long, Playback> bindings = new HashMap<>();
         private ArmorCache(GeoSetArmorItem item) { super(item); }
         private void managersRemove(long key) { managers.remove(key); }
@@ -186,7 +187,7 @@ public final class GeoSetArmorItem extends ArmorItem implements GeoItem {
                 var entry = iterator.next();
                 Playback state = entry.getValue();
                 LivingEntity owner = state.owner.get();
-                boolean obsolete = owner == null || owner.isRemoved() || owner.level() != level;
+                boolean obsolete = owner == null || owner.isRemoved() || owner.getLevel() != level;
                 if (!obsolete) {
                     ItemStack equipped = owner.getItemBySlot(state.slot);
                     obsolete = equipped.getItem() != animatable || GeoItem.getId(equipped) != state.logicalId

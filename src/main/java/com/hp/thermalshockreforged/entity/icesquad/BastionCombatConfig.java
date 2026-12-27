@@ -1,24 +1,24 @@
 package com.hp.thermalshockreforged.entity.icesquad;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class BastionCombatConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue POD_HEALTH, POD_ARMOR;
-    public static final ModConfigSpec.DoubleValue[] HEALTH = new ModConfigSpec.DoubleValue[2], ARMOR = new ModConfigSpec.DoubleValue[2], DAMAGE = new ModConfigSpec.DoubleValue[2], SPEED = new ModConfigSpec.DoubleValue[2], RESISTANCE = new ModConfigSpec.DoubleValue[2];
-    public static final ModConfigSpec.DoubleValue[] PHASE_RATIO = new ModConfigSpec.DoubleValue[2], PHASE_COOLDOWN_SCALE = new ModConfigSpec.DoubleValue[2], SKILL_KNOCKBACK = new ModConfigSpec.DoubleValue[2];
-    public static final ModConfigSpec.DoubleValue SHARD_MULTIPLIER, GRENADE_MULTIPLIER, GRENADE_RADIUS, BOOST_VELOCITY;
-    public static final ModConfigSpec.IntValue SALVO_COOLDOWN, GRENADE_COOLDOWN, BOOST_COOLDOWN, GRENADE_COUNT;
-    public static final ModConfigSpec.DoubleValue JET_MULTIPLIER, JET_RANGE, JET_ANGLE, CHARGE_MULTIPLIER, CHARGE_SPEED, POOL_MULTIPLIER, POOL_RADIUS;
-    public static final ModConfigSpec.IntValue JET_COOLDOWN, CHARGE_COOLDOWN, POOL_DURATION;
-    public static final ModConfigSpec.DoubleValue LINE_MULTIPLIER, LINE_LENGTH, MINE_MULTIPLIER, BLIZZARD_MULTIPLIER;
-    public static final ModConfigSpec.IntValue LINE_COOLDOWN, MINE_COUNT, MINE_DURATION, MINE_COOLDOWN, BLIZZARD_COUNT, BLIZZARD_COOLDOWN;
-    public static final ModConfigSpec.DoubleValue SWEEP_MULTIPLIER, SWEEP_RANGE, NAPALM_RADIUS, VENT_MULTIPLIER, VENT_RADIUS, VENT_KNOCKBACK, ERUPTION_MULTIPLIER, ERUPTION_RADIUS;
-    public static final ModConfigSpec.IntValue SWEEP_COOLDOWN, NAPALM_COUNT, NAPALM_DURATION, NAPALM_COOLDOWN, VENT_COOLDOWN, ERUPTION_COOLDOWN;
-    public static final ModConfigSpec.DoubleValue THERMAL_MULTIPLIER;
-    public static final ModConfigSpec.IntValue THERMAL_COOLDOWN;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue POD_HEALTH, POD_ARMOR;
+    public static final ForgeConfigSpec.DoubleValue[] HEALTH = new ForgeConfigSpec.DoubleValue[2], ARMOR = new ForgeConfigSpec.DoubleValue[2], DAMAGE = new ForgeConfigSpec.DoubleValue[2], SPEED = new ForgeConfigSpec.DoubleValue[2], RESISTANCE = new ForgeConfigSpec.DoubleValue[2];
+    public static final ForgeConfigSpec.DoubleValue[] PHASE_RATIO = new ForgeConfigSpec.DoubleValue[2], PHASE_COOLDOWN_SCALE = new ForgeConfigSpec.DoubleValue[2], SKILL_KNOCKBACK = new ForgeConfigSpec.DoubleValue[2];
+    public static final ForgeConfigSpec.DoubleValue SHARD_MULTIPLIER, GRENADE_MULTIPLIER, GRENADE_RADIUS, BOOST_VELOCITY;
+    public static final ForgeConfigSpec.IntValue SALVO_COOLDOWN, GRENADE_COOLDOWN, BOOST_COOLDOWN, GRENADE_COUNT;
+    public static final ForgeConfigSpec.DoubleValue JET_MULTIPLIER, JET_RANGE, JET_ANGLE, CHARGE_MULTIPLIER, CHARGE_SPEED, POOL_MULTIPLIER, POOL_RADIUS;
+    public static final ForgeConfigSpec.IntValue JET_COOLDOWN, CHARGE_COOLDOWN, POOL_DURATION;
+    public static final ForgeConfigSpec.DoubleValue LINE_MULTIPLIER, LINE_LENGTH, MINE_MULTIPLIER, BLIZZARD_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue LINE_COOLDOWN, MINE_COUNT, MINE_DURATION, MINE_COOLDOWN, BLIZZARD_COUNT, BLIZZARD_COOLDOWN;
+    public static final ForgeConfigSpec.DoubleValue SWEEP_MULTIPLIER, SWEEP_RANGE, NAPALM_RADIUS, VENT_MULTIPLIER, VENT_RADIUS, VENT_KNOCKBACK, ERUPTION_MULTIPLIER, ERUPTION_RADIUS;
+    public static final ForgeConfigSpec.IntValue SWEEP_COOLDOWN, NAPALM_COUNT, NAPALM_DURATION, NAPALM_COOLDOWN, VENT_COOLDOWN, ERUPTION_COOLDOWN;
+    public static final ForgeConfigSpec.DoubleValue THERMAL_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue THERMAL_COOLDOWN;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         builder.comment("寒冰枪手 Lód / Lód the gunner").push("gunner");
         common(builder, 0);
         SHARD_MULTIPLIER = builder.comment("冰棱连射：每发伤害倍率 / Frost Salvo damage multiplier per shard").defineInRange("shardMultiplier", 0.4, 0, 100);
@@ -77,7 +77,7 @@ public final class BastionCombatConfig {
         builder.pop();
         SPEC = builder.build();
     }
-    private static void common(ModConfigSpec.Builder builder, int k) {
+    private static void common(ForgeConfigSpec.Builder builder, int k) {
         HEALTH[k] = builder.comment("最大生命值 / Maximum health").defineInRange("maxHealth", 125.0, 1, 1000000);
         ARMOR[k] = builder.comment("护甲 / Armor").defineInRange("armor", 10.0, 0, 1000);
         DAMAGE[k] = builder.comment("基础攻击力，所有技能伤害 = 基础攻击力 × 技能倍率 / Base attack damage used by every skill").defineInRange("attackDamage", 10.0, 0, 2048);

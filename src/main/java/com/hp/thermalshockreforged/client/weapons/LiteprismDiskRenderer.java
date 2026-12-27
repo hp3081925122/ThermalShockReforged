@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.client.weapons;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.entity.projectile.LiteprismDiskProjectileEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.mojang.math.Vector3f;
 import net.minecraft.client.model.geom.*;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.client.renderer.*;
@@ -11,11 +11,11 @@ import net.minecraft.client.renderer.entity.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 
 public final class LiteprismDiskRenderer extends EntityRenderer<LiteprismDiskProjectileEntity> {
-    private static final ModelLayerLocation LAYER = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "modellitediskproj"), "main");
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/entities/liteprism_disk_proj.png");
+    private static final ModelLayerLocation LAYER = new ModelLayerLocation(new ResourceLocation(ThermalShockReforged.MOD_ID, "modellitediskproj"), "main");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/entities/liteprism_disk_proj.png");
     private final ModelPart bone;
     public LiteprismDiskRenderer(EntityRendererProvider.Context context) { super(context); bone = context.bakeLayer(LAYER).getChild("bone"); }
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -30,9 +30,9 @@ public final class LiteprismDiskRenderer extends EntityRenderer<LiteprismDiskPro
     }
     @Override public void render(LiteprismDiskProjectileEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90));
-        pose.mulPose(Axis.ZP.rotationDegrees(90 + Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
-        bone.render(pose, buffers.getBuffer(RenderType.entityCutout(TEXTURE)), light, OverlayTexture.NO_OVERLAY, -1);
+        pose.mulPose(Vector3f.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90));
+        pose.mulPose(Vector3f.ZP.rotationDegrees(90 + Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
+        bone.render(pose, buffers.getBuffer(RenderType.entityCutout(TEXTURE)), light, OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
         pose.popPose();
         super.render(entity, yaw, partialTick, pose, buffers, light);
     }

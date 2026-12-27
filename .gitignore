@@ -121,6 +121,7 @@ runs/
 bin/
 /META-INF/
 MIGRATION_*.md
+!MIGRATION_1192_FORGE.md
 *迁移文档*.md
 docs/migration/
 docs/testing/

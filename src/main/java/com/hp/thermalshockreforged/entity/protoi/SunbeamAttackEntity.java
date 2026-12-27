@@ -7,7 +7,7 @@ import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
 import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
@@ -20,6 +20,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class SunbeamAttackEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private UUID caster;
     private UUID target;
     private Vec3 targetEyes = Vec3.ZERO;
@@ -39,19 +43,19 @@ public final class SunbeamAttackEntity extends Entity implements ServerEndTickTa
         return level.addFreshEntity(task) ? task.getUUID() : null;
     }
     void capture(ProtoiSunbeamEntity owner) {
-        if (!owner.getUUID().equals(caster) || owner.level() != level()) return;
+        if (!owner.getUUID().equals(caster) || owner.getLevel() != getLevel()) return;
         muzzle = owner.getEyePosition(); setPos(owner.position());
         double value = owner.getAttributeValue(Attributes.ATTACK_DAMAGE) * CombatConfig.SUNBEAM_MULTIPLIER.get();
-        damage = Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0;
+        damage = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0;
         knockback = CombatConfig.SUNBEAM_KNOCKBACK.get();
     }
     private void sampleTarget(ServerLevel level) { Entity victim = target == null ? null : level.getEntity(target); if (victim != null) targetEyes = victim.getEyePosition(); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (caster != null && !consumed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (caster != null && !consumed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (caster == null || consumed || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             sampleTarget(server);
             if (server.getEntity(caster) instanceof ProtoiSunbeamEntity owner) capture(owner);
@@ -80,7 +84,7 @@ public final class SunbeamAttackEntity extends Entity implements ServerEndTickTa
             bullet.shoot(look.x, look.y, look.z, 5, 0);
             if (!level.addFreshEntity(bullet)) ThermalShockReforged.LOGGER.debug("Sunbeam projectile spawn was rejected: caster={}, task={}", caster, getUUID());
         }
-        level.playSound(null, soundOrigin, BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "cavebloomer_detonates")), SoundSource.HOSTILE, .7F, 3);
+        level.playSound(null, soundOrigin, Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "cavebloomer_detonates")), SoundSource.HOSTILE, .7F, 3);
         if (owner != null) owner.finishAttack(getUUID());
         discard();
     }
@@ -97,9 +101,9 @@ public final class SunbeamAttackEntity extends Entity implements ServerEndTickTa
         targetEyes = new Vec3(tag.getDouble("EyesX"), tag.getDouble("EyesY"), tag.getDouble("EyesZ"));
         muzzle = new Vec3(tag.getDouble("MuzzleX"), tag.getDouble("MuzzleY"), tag.getDouble("MuzzleZ"));
         soundOrigin = BlockPos.of(tag.getLong("SoundOrigin")); dimension = tag.getString("Dimension");
-        double value = tag.getDouble("Damage"); damage = Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0;
-        value = tag.getDouble("Knockback"); knockback = Double.isFinite(value) ? Math.clamp(value, 0, 2) : 0;
-        remaining = Math.clamp(tag.getInt("Remaining"), 1, 28); consumed = tag.getBoolean("Consumed") || !finite(targetEyes) || !finite(muzzle);
+        double value = tag.getDouble("Damage"); damage = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0;
+        value = tag.getDouble("Knockback"); knockback = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, 2) : 0;
+        remaining = net.minecraft.util.Mth.clamp(tag.getInt("Remaining"), 1, 28); consumed = tag.getBoolean("Consumed") || !finite(targetEyes) || !finite(muzzle);
     }
     private static boolean finite(Vec3 value) { return Double.isFinite(value.x) && Double.isFinite(value.y) && Double.isFinite(value.z); }
 }

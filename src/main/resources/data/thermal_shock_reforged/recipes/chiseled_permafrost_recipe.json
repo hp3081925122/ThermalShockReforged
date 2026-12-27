@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "a",
+    "a"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:polished_permafrost_slab"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:chiseled_permafrost"
+  }
+}

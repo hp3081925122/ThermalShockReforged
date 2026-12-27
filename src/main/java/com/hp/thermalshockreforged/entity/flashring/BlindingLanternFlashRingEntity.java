@@ -21,14 +21,14 @@ public final class BlindingLanternFlashRingEntity extends AnimatedMonsterEntity 
     private boolean initialized;
     private int remaining;
     public BlindingLanternFlashRingEntity(EntityType<? extends BlindingLanternFlashRingEntity> type, Level level) { super(type, level, "yellow_light_flash", 0); moveControl = new FlyingMoveControl(this, 10, true); setPersistenceRequired(); }
-    public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 1).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.FLYING_SPEED, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0); }
+    public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 1).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.FLYING_SPEED, 0).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0) - 0.6F); }
     @Override protected PathNavigation createNavigation(Level level) { return new FlyingPathNavigation(this, level); }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
-        var result = super.finalizeSpawn(world, difficulty, reason, group);
-        if (!initialized) { initialized = true; remaining = 10; if (level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor world, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(world, difficulty, reason, group, spawnTag);
+        if (!initialized) { initialized = true; remaining = 10; if (getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
         return result;
     }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (initialized && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (initialized && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void endTick(ServerLevel server) { if (isRemoved() || !initialized) return; if (remaining <= 0 || --remaining == 0) discard(); else ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override public void setNoGravity(boolean value) { super.setNoGravity(true); }
@@ -41,11 +41,11 @@ public final class BlindingLanternFlashRingEntity extends AnimatedMonsterEntity 
     @Override public boolean hurt(DamageSource source, float amount) {
 
         if (source.getDirectEntity() instanceof AbstractArrow || source.getDirectEntity() instanceof Player || source.getDirectEntity() instanceof ThrownPotion || source.getDirectEntity() instanceof AreaEffectCloud) return false;
-        if (source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.FALL) || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.LIGHTNING_BOLT) || source.is(DamageTypes.EXPLOSION) || source.is(DamageTypes.TRIDENT) || source.is(DamageTypes.FALLING_ANVIL) || source.is(DamageTypes.DRAGON_BREATH) || source.is(DamageTypes.WITHER) || source.is(DamageTypes.WITHER_SKULL)) return false;
+        if ("inFire".equals(source.getMsgId()) || "fall".equals(source.getMsgId()) || "cactus".equals(source.getMsgId()) || "drown".equals(source.getMsgId()) || "lightningBolt".equals(source.getMsgId()) || "explosion".equals(source.getMsgId()) || "trident".equals(source.getMsgId()) || "anvil".equals(source.getMsgId()) || "dragonBreath".equals(source.getMsgId()) || "wither".equals(source.getMsgId()) || "witherSkull".equals(source.getMsgId())) return false;
         return super.hurt(source, amount);
     }
     @Override protected String movementAnimation(boolean moving) { return "spinburst"; }
     @Override protected List<String> procedureAnimations() { return List.of("spinburst"); }
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("FlashRingInitialized", initialized); tag.putInt("FlashRingRemaining", remaining); }
-    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); initialized = tag.getBoolean("FlashRingInitialized"); remaining = Math.clamp(tag.getInt("FlashRingRemaining"), 0, 10); }
+    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); initialized = tag.getBoolean("FlashRingInitialized"); remaining = net.minecraft.util.Mth.clamp(tag.getInt("FlashRingRemaining"), 0, 10); }
 }

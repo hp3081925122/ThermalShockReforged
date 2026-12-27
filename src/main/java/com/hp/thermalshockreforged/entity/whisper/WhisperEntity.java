@@ -22,7 +22,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class WhisperEntity extends AnimatedPathfinderEntity {
-    private static final ResourceLocation NEARBY_LOCK = WhisperContent.id("whisper_nearby_lock");
+    private static final java.util.UUID NEARBY_LOCK = java.util.UUID.nameUUIDFromBytes(WhisperContent.id("whisper_nearby_lock").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     public WhisperEntity(EntityType<? extends WhisperEntity> type, Level level) {
         super(type, level, "whisper26", 0);
         setCustomName(Component.translatable("entity.thermal_shock_reforged.whisper").withStyle(net.minecraft.ChatFormatting.GREEN));
@@ -30,7 +30,7 @@ public final class WhisperEntity extends AnimatedPathfinderEntity {
     }
     public static AttributeSupplier.Builder attributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0)
-            .add(Attributes.MOVEMENT_SPEED, .2).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, .6);
+            .add(Attributes.MOVEMENT_SPEED, .2).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (.6) - 0.6F);
     }
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 6));
@@ -43,20 +43,20 @@ public final class WhisperEntity extends AnimatedPathfinderEntity {
     @Override protected String movementAnimation(boolean moving) { return moving ? "walk" : isShiftKeyDown() ? "idle2" : "idle"; }
     @Override public void baseTick() {
         super.baseTick();
-        if (!level().isClientSide) {
+        if (!getLevel().isClientSide) {
             var speed = getAttribute(Attributes.MOVEMENT_SPEED);
-            if (isAlive() && level().getNearestPlayer(this, 3) != null) {
-                if (!speed.hasModifier(NEARBY_LOCK)) speed.addTransientModifier(new AttributeModifier(NEARBY_LOCK, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            if (isAlive() && getLevel().getNearestPlayer(this, 3) != null) {
+                if ((speed.getModifier(NEARBY_LOCK) == null)) speed.addTransientModifier(new AttributeModifier(NEARBY_LOCK, "thermal_shock_reforged:nearby_lock", -1, AttributeModifier.Operation.MULTIPLY_TOTAL));
             } else speed.removeModifier(NEARBY_LOCK);
         }
     }
     @Override public boolean hurt(DamageSource source, float amount) {
-        if (!Float.isFinite(amount) || amount <= 0 || source.is(DamageTypes.IN_FIRE) || source.getDirectEntity() instanceof ThrownPotion || source.getDirectEntity() instanceof AreaEffectCloud
-            || source.is(DamageTypes.FALL) || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.LIGHTNING_BOLT)) return false;
+        if (!Float.isFinite(amount) || amount <= 0 || "inFire".equals(source.getMsgId()) || source.getDirectEntity() instanceof ThrownPotion || source.getDirectEntity() instanceof AreaEffectCloud
+            || "fall".equals(source.getMsgId()) || "cactus".equals(source.getMsgId()) || "drown".equals(source.getMsgId()) || "lightningBolt".equals(source.getMsgId())) return false;
         return super.hurt(source, amount);
     }
     public boolean vanish() {
-        if (!isAlive() || isRemoved() || !(level() instanceof ServerLevel server)) return false;
+        if (!isAlive() || isRemoved() || !(getLevel() instanceof ServerLevel server)) return false;
         server.sendParticles(ProjectileContent.GREEN_PARTICLE.get(), getX(), getY(), getZ(), 30, .6, 1.5, .6, .2);
         server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 15, .6, 1.5, .6, .2);
         discard();
@@ -66,7 +66,7 @@ public final class WhisperEntity extends AnimatedPathfinderEntity {
         var parent = super.mobInteract(player, hand);
         if (parent.consumesAction() || !isAlive() || hand != InteractionHand.MAIN_HAND) return parent;
         if (player instanceof ServerPlayer server) WhisperContent.open(server, this, WhisperPage.MAIN);
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.sidedSuccess(getLevel().isClientSide);
     }
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM; }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.ALLAY_HURT; }

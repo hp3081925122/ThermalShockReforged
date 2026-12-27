@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "   ",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:mantlestone_bricks"
+    }
+  },
+  "result": {
+    "count": 2,
+    "item": "thermal_shock_reforged:mantlestone_trapdoor"
+  }
+}

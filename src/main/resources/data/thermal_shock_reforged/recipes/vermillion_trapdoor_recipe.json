@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:vermilli_planks"
+    }
+  },
+  "result": {
+    "count": 6,
+    "item": "thermal_shock_reforged:vermilli_trapdoor"
+  }
+}

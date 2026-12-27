@@ -14,11 +14,11 @@ public final class SunbeamBulletEntity extends LegacyArrowEntity {
     public SunbeamBulletEntity(EntityType<? extends SunbeamBulletEntity> type, LivingEntity owner, Level level) { super(type, owner, level, new ItemStack(NativeDecorContent.LIGHT_BLOCKING_BARRIER.get())); }
     @Override protected ItemStack projectileItem() { return new ItemStack(NativeDecorContent.LIGHT_BLOCKING_BARRIER.get()); }
     public void configure(double damage, double knockback, byte piercing) {
-        setBaseDamage(Double.isFinite(damage) ? Math.clamp(damage, 0, Float.MAX_VALUE) : 0);
-        setImpactKnockback(Double.isFinite(knockback) ? Math.clamp(knockback, 0, 2) : 0);
+        setBaseDamage(Double.isFinite(damage) ? net.minecraft.util.Mth.clamp(damage, 0, Float.MAX_VALUE) : 0);
+        setImpactKnockback(Double.isFinite(knockback) ? net.minecraft.util.Mth.clamp(knockback, 0, 2) : 0);
         ((ArrowPiercingAccess)(Object)this).thermalShockReforged$setPierceLevel(piercing); setSilent(true); setCritArrow(false);
     }
-    @Override protected void onHitBlock(BlockHitResult hit) { super.onHitBlock(hit); if (level() instanceof net.minecraft.server.level.ServerLevel server) server.sendParticles(CavebloomerContent.NUKE_CLOUD.get(), hit.getBlockPos().getX(), hit.getBlockPos().getY(), hit.getBlockPos().getZ(), 1, 0, 0, 0, 0); }
+    @Override protected void onHitBlock(BlockHitResult hit) { super.onHitBlock(hit); if (getLevel() instanceof net.minecraft.server.level.ServerLevel server) server.sendParticles(CavebloomerContent.NUKE_CLOUD.get(), hit.getBlockPos().getX(), hit.getBlockPos().getY(), hit.getBlockPos().getZ(), 1, 0, 0, 0, 0); }
     public static SunbeamBulletEntity shoot(Level level, LivingEntity owner, double damage, int knockback) { return shoot(level, owner, owner.getRandom(), 1, damage, knockback); }
     public static SunbeamBulletEntity shoot(Level level, LivingEntity owner, net.minecraft.util.RandomSource random) { return shoot(level, owner, random, 1, 20, 1); }
     public static SunbeamBulletEntity shoot(Level level, LivingEntity owner, net.minecraft.util.RandomSource random, float power) { return shoot(level, owner, random, power, 20, 1); }
@@ -29,10 +29,10 @@ public final class SunbeamBulletEntity extends LegacyArrowEntity {
         level.addFreshEntity(bullet); return bullet;
     }
     public static SunbeamBulletEntity shoot(LivingEntity owner, LivingEntity target) {
-        var bullet = new SunbeamBulletEntity(ProtoiContent.SUNBEAM_BULLET.get(), owner, owner.level());
+        var bullet = new SunbeamBulletEntity(ProtoiContent.SUNBEAM_BULLET.get(), owner, owner.getLevel());
         double dx = target.getX() - owner.getX(), dz = target.getZ() - owner.getZ();
         bullet.configure(20, 1, (byte)0);
         bullet.shoot(dx, target.getY() + target.getEyeHeight() - 1.1 - bullet.getY() + Math.hypot(dx, dz) * .2F, dz, 2, 12);
-        owner.level().addFreshEntity(bullet); return bullet;
+        owner.getLevel().addFreshEntity(bullet); return bullet;
     }
 }

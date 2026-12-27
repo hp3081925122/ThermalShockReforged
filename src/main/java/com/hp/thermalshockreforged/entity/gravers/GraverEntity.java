@@ -13,20 +13,20 @@ public final class GraverEntity extends GraverFamilyEntity {
     private boolean initialized;
     private boolean rarePending;
     public GraverEntity(EntityType<? extends GraverEntity> type, Level level) { super(type, level, "gravera", 3); }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
-        var result = super.finalizeSpawn(level, difficulty, reason, group);
-        if (!initialized && !isSpawnCancelled()) {
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(level, difficulty, reason, group, spawnTag);
+        if (!initialized && !isRemoved()) {
             initialized = true;
             rarePending = random.nextDouble() < (GraverConfig.SPEC.isLoaded() ? GraverConfig.RARE_CHANCE.get() : .00001);
             if (!rarePending) setTexture(random.nextBoolean() ? "gravera" : random.nextBoolean() ? "graverb" : random.nextBoolean() ? "graverc" : "graverd");
         }
         return result;
     }
-    @Override public void onAddedToLevel() {
-        super.onAddedToLevel();
-        if (rarePending && level() instanceof ServerLevel server && !isRemoved()) {
+    @Override public void onAddedToWorld() {
+        super.onAddedToWorld();
+        if (rarePending && getLevel() instanceof ServerLevel server && !isRemoved()) {
             rarePending = false;
-            var replacement = GraverContent.NEON.get().spawn(server, blockPosition(), MobSpawnType.MOB_SUMMONED);
+            var replacement = GraverContent.NEON.get().spawn(server, null, null, null, blockPosition(), MobSpawnType.MOB_SUMMONED, false, false);
             if (replacement != null && server.getEntity(replacement.getUUID()) == replacement && !replacement.isRemoved()) { replacement.setYRot(random.nextFloat() * 360); discard(); }
             else ThermalShockReforged.LOGGER.debug("Rare graver transformation rejected: source={}, position={}", getUUID(), blockPosition());
         }

@@ -12,9 +12,9 @@ final class PhobotiteOutcropBlock extends GeoDecorBlock {
     PhobotiteOutcropBlock(GeoDecorKind kind) { super(kind); }
     @Override public boolean canHarvestBlock(BlockState state, BlockGetter level, BlockPos pos, Player player) {
         return super.canHarvestBlock(state, level, pos, player)
-                && (!player.level().getGameRules().getBoolean(ModGameRules.LOQENDIA_ENFORCE_PROGRESSION) || AltarProgressPayload.unlocked(player.level()));
+                && (!player.getLevel().getGameRules().getBoolean(ModGameRules.LOQENDIA_ENFORCE_PROGRESSION) || AltarProgressPayload.unlocked(player.getLevel()));
     }
-    @Override protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+    @Override public void attack(BlockState state, Level level, BlockPos pos, Player player) {
         super.attack(state, level, pos, player);
         if (!level.isClientSide && !AltarProgressPayload.unlocked(level) && level.getGameRules().getBoolean(ModGameRules.LOQENDIA_ENFORCE_PROGRESSION)) player.displayClientMessage(Component.translatable("message.thermal_shock_reforged.phobotite.too_cold"), true);
     }

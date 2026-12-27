@@ -7,7 +7,7 @@ import java.util.List;
 import com.hp.thermalshockreforged.content.status.StatusContent;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.core.particles.SimpleParticleType;
 import com.hp.thermalshockreforged.content.winter.WinterContent;
 import net.minecraft.network.chat.Component;
@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.Blocks;
 
 class KeystoneItem extends Item {
     KeystoneItem() { super(new Properties().stacksTo(1).rarity(Rarity.EPIC)); }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable(getDescriptionId() + ".description_0"));
         tooltip.add(Component.translatable(getDescriptionId() + ".description_1"));
@@ -29,14 +29,14 @@ class KeystoneItem extends Item {
     @Override public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (this != AtlasContent.SHATTERSTONE.get() || level.isClientSide || !(entity instanceof LivingEntity living) || level.random.nextFloat() >= .001F) return;
         switch (level.random.nextInt(11)) {
-            case 0 -> living.addEffect(new MobEffectInstance(StatusContent.FROSTBITE, 200));
+            case 0 -> living.addEffect(new MobEffectInstance(StatusContent.FROSTBITE.get(), 200));
             case 1 -> living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20));
-            case 2 -> living.addEffect(new MobEffectInstance(StatusContent.TREMORS, 40));
+            case 2 -> living.addEffect(new MobEffectInstance(StatusContent.TREMORS.get(), 40));
             case 3 -> living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 2));
             case 4 -> living.addEffect(new MobEffectInstance(MobEffects.WITHER, 30));
             case 5 -> living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
-            case 6 -> living.addEffect(new MobEffectInstance(StatusContent.INFECTED, 20));
-            default -> living.igniteForSeconds(3);
+            case 6 -> living.addEffect(new MobEffectInstance(StatusContent.INFECTED.get(), 20));
+            default -> living.setSecondsOnFire(3);
         }
     }
     @Override public InteractionResult useOn(UseOnContext context) {
@@ -46,7 +46,7 @@ class KeystoneItem extends Item {
                 && player.mayUseItemAt(pos, context.getClickedFace(), context.getItemInHand())) {
             world.setBlock(pos, Blocks.COBBLESTONE.defaultBlockState(), 3);
             world.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.NEUTRAL, 1, 1);
-            if (BuiltInRegistries.PARTICLE_TYPE.get(WinterContent.id("servitor_death")) instanceof SimpleParticleType type)
+            if (Registry.PARTICLE_TYPE.get(WinterContent.id("servitor_death")) instanceof SimpleParticleType type)
                 world.sendParticles(type, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, 1, 0, 0, 0, 0);
             return InteractionResult.SUCCESS;
         }

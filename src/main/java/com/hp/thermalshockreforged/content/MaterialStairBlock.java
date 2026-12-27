@@ -36,7 +36,7 @@ public final class MaterialStairBlock extends StairBlock {
     }
 
     @Override
-    protected int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
+    public int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
         return blockedLight < 0 ? super.getLightBlock(state, level, position) : blockedLight;
     }
 
@@ -50,7 +50,7 @@ public final class MaterialStairBlock extends StairBlock {
         return fireSpread < 0 ? super.getFireSpreadSpeed(state, level, position, face) : fireSpread;
     }
     @Override
-    public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
+    public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.BlockGetter context, java.util.List<net.minecraft.network.chat.Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         descriptions.forEach(key -> tooltip.add(net.minecraft.network.chat.Component.translatable(key)));
     }

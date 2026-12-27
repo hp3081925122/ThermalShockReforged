@@ -1,4 +1,5 @@
 {
+  "name": "thermal_shock_reforged:frost_drill/rooms",
   "fallback": "thermal_shock_reforged:frost_drill/caps",
   "elements": [
     {

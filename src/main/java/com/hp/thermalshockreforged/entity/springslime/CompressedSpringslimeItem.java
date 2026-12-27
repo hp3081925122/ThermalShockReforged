@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 public final class CompressedSpringslimeItem extends Item {
     public CompressedSpringslimeItem() { super(new Properties().stacksTo(16)); }
     @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.BOW; }
-    @Override public int getUseDuration(ItemStack stack, LivingEntity entity) { return 5; }
+    @Override public int getUseDuration(ItemStack stack) { return 5; }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (!player.getAbilities().instabuild && findAmmo(player).isEmpty()) return InteractionResultHolder.fail(player.getItemInHand(hand));
         player.startUsingItem(hand);

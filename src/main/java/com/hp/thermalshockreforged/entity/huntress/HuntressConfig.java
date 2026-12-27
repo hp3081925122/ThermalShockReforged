@@ -1,13 +1,13 @@
 package com.hp.thermalshockreforged.entity.huntress;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class HuntressConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue HEALTH, ARMOR, DAMAGE, SPEED, RESISTANCE, TRIPLE_MULTIPLIER, SLAM_MULTIPLIER, KNOCKBACK, TRIPLE_CHANCE;
-    public static final ModConfigSpec.IntValue ROLLBACK_COOLDOWN, TRIPLE_COOLDOWN, SLAM_COOLDOWN;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue HEALTH, ARMOR, DAMAGE, SPEED, RESISTANCE, TRIPLE_MULTIPLIER, SLAM_MULTIPLIER, KNOCKBACK, TRIPLE_CHANCE;
+    public static final ForgeConfigSpec.IntValue ROLLBACK_COOLDOWN, TRIPLE_COOLDOWN, SLAM_COOLDOWN;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         builder.push("boss");
         HEALTH = builder.comment("女猎手首领最大生命值 / Huntress boss maximum health").defineInRange("maxHealth", 300.0, 1, 1000000);
         ARMOR = builder.comment("女猎手首领护甲值 / Huntress boss armor").defineInRange("armor", 8.0, 0, 1000);

@@ -52,11 +52,10 @@ import com.hp.thermalshockreforged.content.armor.ArmorContent;
 import com.hp.thermalshockreforged.entity.ModEntities;
 import com.hp.thermalshockreforged.config.CombatConfig;
 import com.hp.thermalshockreforged.config.WorldRulesConfig;
-import net.neoforged.fml.config.ModConfig;
+import net.minecraftforge.fml.config.ModConfig;
 import com.mojang.logging.LogUtils;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
 import org.slf4j.Logger;
 
 @Mod(ThermalShockReforged.MOD_ID)
@@ -64,7 +63,17 @@ public final class ThermalShockReforged {
     public static final String MOD_ID = "thermal_shock_reforged";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public ThermalShockReforged(IEventBus bus, ModContainer container) {
+    public ThermalShockReforged() {
+        IEventBus bus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
+        var container = net.minecraftforge.fml.ModLoadingContext.get();
+        software.bernie.geckolib3.GeckoLib.initialize();
+        com.hp.thermalshockreforged.animation.AnimationSync.register();
+        com.hp.thermalshockreforged.content.trial.TrialContent.register(bus);
+        com.hp.thermalshockreforged.content.Paintings.register(bus);
+        com.hp.thermalshockreforged.backport.TemplateUpgrade.register(bus);
+        com.hp.thermalshockreforged.world.SpawnCosts.TYPES.register(bus);
+        com.hp.thermalshockreforged.world.BranchingTrunk.TYPES.register(bus);
+        com.hp.thermalshockreforged.world.HangingCanopy.TYPES.register(bus);
         LOGGER.debug("Thermal Shock Reforged startup reached mod initialization with an isolated mixin namespace");
         ModGameRules.initialize();
         container.registerConfig(ModConfig.Type.COMMON, CombatConfig.SPEC);
@@ -138,7 +147,7 @@ public final class ThermalShockReforged {
         com.hp.thermalshockreforged.content.remainingutility.RemainingUtilityContent.register(bus);
         com.hp.thermalshockreforged.content.remainingcombat.RemainingCombatContent.register(bus);
         StatusContent.register(bus);
-        com.hp.thermalshockreforged.content.brewing.NativeBrewing.register();
+        com.hp.thermalshockreforged.content.brewing.NativeBrewing.register(bus);
         com.hp.thermalshockreforged.combat.ElementalCombat.register(bus);
         FaunaEntities.register(bus);
         InfestationEntities.register(bus);
@@ -195,12 +204,12 @@ public final class ThermalShockReforged {
         com.hp.thermalshockreforged.entity.monolith.MonolithContent.register(bus);
         com.hp.thermalshockreforged.entity.gravers.GraverContent.register(bus);
         com.hp.thermalshockreforged.content.npc.NpcNameLocalization.register();
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.hp.thermalshockreforged.entity.labmachinist.LabPlayerState::clonePlayer);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.hp.thermalshockreforged.entity.labmachinist.SylviaRifleItem::tickCharge);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(com.hp.thermalshockreforged.entity.labmachinist.LabPlayerState::clonePlayer);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(com.hp.thermalshockreforged.entity.labmachinist.SylviaRifleItem::tickCharge);
         com.hp.thermalshockreforged.entity.jellercel.JellercelContent.register(bus);
         com.hp.thermalshockreforged.entity.orb.OrbContent.register(bus);
         com.hp.thermalshockreforged.entity.projectile.ProjectileContent.register(bus);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(IceMobDrops::death);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(IceMobDrops::death);
         SporeContent.register(bus);
         SootleContent.register(bus);
         GardenlingContent.register(bus);

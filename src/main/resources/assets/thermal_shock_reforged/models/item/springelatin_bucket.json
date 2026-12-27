@@ -1,5 +1,5 @@
 {
-  "parent": "neoforge:item/bucket_drip",
-  "loader": "neoforge:fluid_container",
+  "parent": "forge:item/bucket_drip",
+  "loader": "forge:fluid_container",
   "fluid": "thermal_shock_reforged:springelatin"
 }

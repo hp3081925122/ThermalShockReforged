@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "a a",
+    "a a",
+    "a a"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:darksteel_block"
+    }
+  },
+  "result": {
+    "count": 6,
+    "item": "thermal_shock_reforged:darksteel_beam"
+  }
+}

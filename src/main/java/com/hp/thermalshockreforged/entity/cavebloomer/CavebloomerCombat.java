@@ -10,10 +10,10 @@ public final class CavebloomerCombat {
     public static void damageBlockingItem(LivingEntity victim, int damage) {
         if (!victim.isBlocking()) return;
         var slot = victim.getUsedItemHand() == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-        victim.getUseItem().hurtAndBreak(damage, victim, slot);
+        victim.getUseItem().hurtAndBreak(damage, victim, broken -> broken.broadcastBreakEvent(slot));
     }
     public static void setResistedVelocity(Entity victim, Vec3 velocity) {
-        double resistance = victim instanceof LivingEntity living ? Math.clamp(1 - living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1) : 1;
+        double resistance = victim instanceof LivingEntity living ? net.minecraft.util.Mth.clamp(1 - living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1) : 1;
         if (resistance <= 0) return;
         victim.setDeltaMovement(velocity.scale(resistance)); victim.hasImpulse = true; victim.hurtMarked = true;
     }

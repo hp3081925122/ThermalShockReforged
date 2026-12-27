@@ -16,14 +16,14 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 
 public final class PylonCoreBlock extends GeoDecorBlock {
     public static final String ACTIVATION_TOKEN = "PylonCoreActivation";
     public PylonCoreBlock() { super(GeoDecorKind.PYLON_CORE); }
-    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
+    @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
         super.onPlace(state, level, pos, previous, moving);
         if (previous.is(this) || !(level instanceof ServerLevel server)) return;
         BlockState below = level.getBlockState(pos.below());
@@ -37,7 +37,7 @@ public final class PylonCoreBlock extends GeoDecorBlock {
         var recipe = AltarConversionRecipe.find(level, this, level.getBlockState(pos.below()));
         if (recipe == null) return;
         boolean unlocked = placer instanceof ServerPlayer player && AltarBlock.unlocked(player);
-        ThermalShockReforged.LOGGER.debug("Pylon core placed on altar: position={}, placer={}, unlocked={}, loot={}", pos, placer, unlocked, recipe.lootTable().location());
+        ThermalShockReforged.LOGGER.debug("Pylon core placed on altar: position={}, placer={}, unlocked={}, loot={}", pos, placer, unlocked, recipe.lootTable());
         if (unlocked) {
             PylonCoreActivationEntity.begin(server, pos, recipe.lootTable());
             return;
@@ -45,8 +45,8 @@ public final class PylonCoreBlock extends GeoDecorBlock {
         if (placer instanceof ServerPlayer player) player.displayClientMessage(Component.translatable("message.thermal_shock_reforged.altar.locked"), true);
         if (WorldRulesConfig.PYLON_CORES_EXPLODE.get()) PylonCoreActivationEntity.begin(server, pos, null);
     }
-    @Override public PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, Mob mob) { return PathType.DANGER_OTHER; }
-    @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    @Override public BlockPathTypes getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, Mob mob) { return BlockPathTypes.DANGER_OTHER; }
+    @Override public List<ItemStack> getDrops(BlockState state, LootContext.Builder builder) {
         var entity = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         return entity != null && entity.getPersistentData().hasUUID(ACTIVATION_TOKEN) ? List.of() : super.getDrops(state, builder);
     }

@@ -14,6 +14,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class PylonActivationEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private Vec3 anchor = Vec3.ZERO;
     private String dimension = "";
     private List<UUID> recipients = List.of();
@@ -28,12 +32,12 @@ public final class PylonActivationEntity extends Entity implements ServerEndTick
         task.recipients = level.players().stream().map(Entity::getUUID).toList(); task.armed = true;
         return level.addFreshEntity(task);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && phase < 2 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && phase < 2 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed || phase >= 2 || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             setPos(anchor); ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -50,7 +54,7 @@ public final class PylonActivationEntity extends Entity implements ServerEndTick
             recipients = List.of(); ServerEndTickTasks.schedule(level, getUUID());
         } else {
             phase = 2;
-            level.playSound(null, BlockPos.containing(anchor), SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 1, -3);
+            level.playSound(null, new BlockPos(anchor), SoundEvents.END_PORTAL_SPAWN, SoundSource.AMBIENT, 1, -3);
             SanctumRelease.release(level, anchor);
             discard();
         }
@@ -64,8 +68,8 @@ public final class PylonActivationEntity extends Entity implements ServerEndTick
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         anchor = new Vec3(tag.getDouble("PylonAnchorX"), tag.getDouble("PylonAnchorY"), tag.getDouble("PylonAnchorZ"));
-        dimension = tag.getString("PylonDimension"); phase = Math.clamp(tag.getInt("PylonPhase"), 0, 2);
-        remaining = Math.clamp(tag.getInt("PylonRemaining"), 1, phase == 0 ? 80 : 40); armed = tag.getBoolean("PylonArmed");
+        dimension = tag.getString("PylonDimension"); phase = net.minecraft.util.Mth.clamp(tag.getInt("PylonPhase"), 0, 2);
+        remaining = net.minecraft.util.Mth.clamp(tag.getInt("PylonRemaining"), 1, phase == 0 ? 80 : 40); armed = tag.getBoolean("PylonArmed");
         var ids = new LinkedHashSet<UUID>(); var players = tag.getList("PylonRecipients", Tag.TAG_COMPOUND);
         if (phase == 0) for (int i = 0; i < players.size(); i++) { var entry = players.getCompound(i); if (entry.hasUUID("Player")) ids.add(entry.getUUID("Player")); }
         recipients = List.copyOf(ids);

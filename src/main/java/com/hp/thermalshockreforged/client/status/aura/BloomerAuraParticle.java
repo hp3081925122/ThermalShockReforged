@@ -7,7 +7,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 
 final class BloomerAuraParticle extends TextureSheetParticle {
-    private static final ResourceLocation EFFECT = ResourceLocation.fromNamespaceAndPath("thermal_shock_reforged", "bloomeraura");
+    private static final ResourceLocation EFFECT = new ResourceLocation("thermal_shock_reforged", "bloomeraura");
     private BloomerAuraParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
         super(level, x, y, z);
         setSize(0.2F, 0.2F);

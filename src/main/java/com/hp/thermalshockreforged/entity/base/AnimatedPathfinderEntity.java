@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.base;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
@@ -11,17 +19,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public abstract class AnimatedPathfinderEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(AnimatedPathfinderEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
     private boolean experiencePending;
     private UUID experienceAttacker;
 
@@ -38,28 +39,28 @@ public abstract class AnimatedPathfinderEntity extends PathfinderMob implements 
     protected int animationTransitionTicks() { return 4; }
     protected int deathDuration() { return 20; }
     public void triggerProcedure(String animation) { if (animation != null && procedureAnimations().contains(animation)) triggerAnim("procedure", animation); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, ""); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(TEXTURE, ""); }
     @Override public void aiStep() { super.aiStep(); updateSwingTime(); }
 
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", animationTransitionTicks(), state -> PlayState.STOP);
-        for (String clip : procedureAnimations()) procedure.triggerableAnim(clip, RawAnimation.begin().thenPlay(clip));
-        controllers.add(new AnimationController<>(this, "movement", animationTransitionTicks(), state -> {
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", animationTransitionTicks(), state -> PlayState.STOP);
+        for (String clip : procedureAnimations()) procedure.triggerableAnim(clip, new AnimationBuilder().playOnce(clip));
+        controllers.addAnimationController(new ClipController<>(this, "movement", animationTransitionTicks(), state -> {
             if (procedure.isPlayingTriggeredAnimation()) return PlayState.STOP;
             boolean moving = state.isMoving() || state.getLimbSwingAmount() <= -.15F || state.getLimbSwingAmount() >= .15F;
-            return state.setAndContinue(RawAnimation.begin().thenLoop(movementAnimation(moving)));
+            return ClipController.play(state, new AnimationBuilder().loop(movementAnimation(moving)));
         }));
-        controllers.add(procedure);
+        controllers.addAnimationController(procedure);
     }
 
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
-    @Override protected void dropExperience(Entity attacker) { experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
+    @Override public AnimationFactory getFactory() { return animations; }
+    @Override protected void dropExperience() { var attacker = getKillCredit(); experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
     @Override protected void tickDeath() {
         if (++deathTime >= deathDuration() && !isRemoved()) {
             remove(RemovalReason.KILLED);
-            if (experiencePending && level() instanceof ServerLevel server) {
+            if (experiencePending && getLevel() instanceof ServerLevel server) {
                 experiencePending = false;
-                super.dropExperience(experienceAttacker == null ? null : server.getEntity(experienceAttacker));
+                super.dropExperience();
             }
         }
     }

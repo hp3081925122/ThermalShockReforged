@@ -8,9 +8,11 @@
       "Name": "thermal_shock_reforged:spire_base"
     },
     "radius": {
-      "type": "uniform",
-      "min_inclusive": 3,
-      "max_inclusive": 7
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 3,
+        "max_inclusive": 7
+      }
     }
   }
 }

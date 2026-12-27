@@ -36,7 +36,7 @@ public final class AaaStationaryParticle extends TextureSheetParticle {
         }
         public Provider(SpriteSet sprites, String effect, int lifetime, ParticleRenderType renderType, boolean fullBright, boolean physics, double velocityMultiplier) {
             this.physics = physics; this.velocityMultiplier = velocityMultiplier;
-            this.sprites = sprites; this.effect = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, effect);
+            this.sprites = sprites; this.effect = new ResourceLocation(ThermalShockReforged.MOD_ID, effect);
             this.lifetime = lifetime; this.renderType = renderType; this.fullBright = fullBright;
         }
         @Override public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {

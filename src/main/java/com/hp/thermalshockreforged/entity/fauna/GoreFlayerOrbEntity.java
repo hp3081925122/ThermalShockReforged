@@ -20,23 +20,22 @@ public final class GoreFlayerOrbEntity extends AbstractArrow implements ItemSupp
     public GoreFlayerOrbEntity(EntityType<? extends GoreFlayerOrbEntity> type, Level level) { super(type, level); }
 
     public GoreFlayerOrbEntity(LivingEntity owner, Level level) {
-        super(FaunaEntities.GORE_FLAYER_ORB.get(), owner, level, new ItemStack(FaunaEntities.item("gore_projectile")), null);
+        super(FaunaEntities.GORE_FLAYER_ORB.get(), owner, level);
     }
 
     @Override
     public ItemStack getItem() { return new ItemStack(FaunaEntities.item("gore_projectile")); }
 
     @Override
-    protected ItemStack getDefaultPickupItem() { return new ItemStack(FaunaEntities.item("gore_projectile")); }
+    protected ItemStack getPickupItem() { return new ItemStack(FaunaEntities.item("gore_projectile")); }
 
     @Override
     protected void doPostHurtEffects(LivingEntity entity) {
-        super.doPostHurtEffects(entity);
+        impactKnockback(entity); super.doPostHurtEffects(entity);
         entity.setArrowCount(entity.getArrowCount() - 1);
     }
 
-    @Override
-    protected void doKnockback(LivingEntity entity, DamageSource source) {
+    private void impactKnockback(LivingEntity entity) {
         var direction = getDeltaMovement().multiply(1, 0, 1).normalize();
         if (direction.lengthSqr() > 0) entity.knockback(0.6, -direction.x, -direction.z);
     }
@@ -45,9 +44,9 @@ public final class GoreFlayerOrbEntity extends AbstractArrow implements ItemSupp
     public void tick() {
         super.tick();
         setNoGravity(true);
-        if (level().isClientSide) level().addParticle(FaunaEntities.WHITE_ORB.get(), getX(), getY(), getZ(), 0, 0, 0);
+        if (getLevel().isClientSide) getLevel().addParticle(FaunaEntities.WHITE_ORB.get(), getX(), getY(), getZ(), 0, 0, 0);
         if (inGround) discard();
-        if (!isRemoved() && level() instanceof ServerLevel server) {
+        if (!isRemoved() && getLevel() instanceof ServerLevel server) {
             if (!lifetimeStarted) {
                 lifetimeStarted = true;
                 ThermalShockReforged.LOGGER.debug("Gore Flayer orb lifetime armed: projectile={}, remainingEndTicks={}", getUUID(), remainingTicks);
@@ -57,7 +56,7 @@ public final class GoreFlayerOrbEntity extends AbstractArrow implements ItemSupp
     }
 
     @Override
-    public void onAddedToLevel() { super.onAddedToLevel(); if (lifetimeStarted && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    public void onAddedToWorld() { super.onAddedToWorld(); if (lifetimeStarted && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
 
     @Override
     public void endTick(ServerLevel server) {
@@ -76,7 +75,7 @@ public final class GoreFlayerOrbEntity extends AbstractArrow implements ItemSupp
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        remainingTicks = tag.contains("RemainingTicks") ? Math.clamp(tag.getInt("RemainingTicks"), 1, 40) : 40;
+        remainingTicks = tag.contains("RemainingTicks") ? net.minecraft.util.Mth.clamp(tag.getInt("RemainingTicks"), 1, 40) : 40;
         lifetimeStarted = tag.contains("GoreOrbLifetimeStarted") ? tag.getBoolean("GoreOrbLifetimeStarted") : tag.contains("RemainingTicks");
     }
 
@@ -92,7 +91,7 @@ public final class GoreFlayerOrbEntity extends AbstractArrow implements ItemSupp
     }
 
     public static GoreFlayerOrbEntity shoot(LivingEntity owner, LivingEntity target) {
-        var orb = new GoreFlayerOrbEntity(owner, owner.level());
+        var orb = new GoreFlayerOrbEntity(owner, owner.getLevel());
         double dx = target.getX() - owner.getX();
         double dz = target.getZ() - owner.getZ();
         double dy = target.getY() + target.getEyeHeight() - 1.1;
@@ -100,7 +99,7 @@ public final class GoreFlayerOrbEntity extends AbstractArrow implements ItemSupp
         orb.setSilent(true);
         orb.setCritArrow(false);
         orb.setBaseDamage(owner.getAttributeValue(Attributes.ATTACK_DAMAGE) * 5);
-        owner.level().addFreshEntity(orb);
+        owner.getLevel().addFreshEntity(orb);
         return orb;
     }
 }

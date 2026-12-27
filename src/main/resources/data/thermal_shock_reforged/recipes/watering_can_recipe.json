@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "a a",
+    "a a",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:ferrum_ingot"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:watering_can"
+  }
+}

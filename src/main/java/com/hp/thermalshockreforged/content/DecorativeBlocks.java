@@ -23,7 +23,7 @@ public final class DecorativeBlocks {
         List<String> tooltip = List.of(descriptions);
         return new FenceBlock(properties) {
             @Override
-            protected int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
+            public int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
                 return light < 0 ? super.getLightBlock(state, level, position) : light;
             }
 
@@ -38,7 +38,7 @@ public final class DecorativeBlocks {
             }
 
             @Override
-            public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            public void appendHoverText(ItemStack stack, net.minecraft.world.level.BlockGetter context, List<Component> lines, TooltipFlag flag) {
                 super.appendHoverText(stack, context, lines, flag);
                 tooltip.forEach(key -> lines.add(Component.translatable(key)));
             }
@@ -47,9 +47,9 @@ public final class DecorativeBlocks {
 
     public static Block gate(BlockBehaviour.Properties properties, int light, int flammability, boolean fluidOverlay, String... descriptions) {
         List<String> tooltip = List.of(descriptions);
-        return new FenceGateBlock(WoodType.OAK, properties) {
+        return new FenceGateBlock(properties) {
             @Override
-            protected int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
+            public int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
                 return light < 0 ? super.getLightBlock(state, level, position) : light;
             }
 
@@ -64,7 +64,7 @@ public final class DecorativeBlocks {
             }
 
             @Override
-            public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            public void appendHoverText(ItemStack stack, net.minecraft.world.level.BlockGetter context, List<Component> lines, TooltipFlag flag) {
                 super.appendHoverText(stack, context, lines, flag);
                 tooltip.forEach(key -> lines.add(Component.translatable(key)));
             }
@@ -75,7 +75,7 @@ public final class DecorativeBlocks {
         List<String> tooltip = List.of(descriptions);
         return new IronBarsBlock(properties.noOcclusion()) {
             @Override
-            protected int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
+            public int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
                 return light < 0 ? super.getLightBlock(state, level, position) : light;
             }
 
@@ -90,7 +90,7 @@ public final class DecorativeBlocks {
             }
 
             @Override
-            public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            public void appendHoverText(ItemStack stack, net.minecraft.world.level.BlockGetter context, List<Component> lines, TooltipFlag flag) {
                 super.appendHoverText(stack, context, lines, flag);
                 tooltip.forEach(key -> lines.add(Component.translatable(key)));
             }
@@ -101,7 +101,7 @@ public final class DecorativeBlocks {
         List<String> tooltip = List.of(descriptions);
         return new SlabBlock(properties) {
             @Override
-            protected int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
+            public int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
                 return light < 0 ? super.getLightBlock(state, level, position) : light;
             }
 
@@ -116,7 +116,7 @@ public final class DecorativeBlocks {
             }
 
             @Override
-            public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            public void appendHoverText(ItemStack stack, net.minecraft.world.level.BlockGetter context, List<Component> lines, TooltipFlag flag) {
                 super.appendHoverText(stack, context, lines, flag);
                 tooltip.forEach(key -> lines.add(Component.translatable(key)));
             }
@@ -127,7 +127,7 @@ public final class DecorativeBlocks {
         List<String> tooltip = List.of(descriptions);
         return new WallBlock(properties) {
             @Override
-            protected int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
+            public int getLightBlock(BlockState state, BlockGetter level, BlockPos position) {
                 return light < 0 ? super.getLightBlock(state, level, position) : light;
             }
 
@@ -142,7 +142,7 @@ public final class DecorativeBlocks {
             }
 
             @Override
-            public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            public void appendHoverText(ItemStack stack, net.minecraft.world.level.BlockGetter context, List<Component> lines, TooltipFlag flag) {
                 super.appendHoverText(stack, context, lines, flag);
                 tooltip.forEach(key -> lines.add(Component.translatable(key)));
             }

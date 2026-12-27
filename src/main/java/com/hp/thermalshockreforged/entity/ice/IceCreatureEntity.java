@@ -1,4 +1,13 @@
 package com.hp.thermalshockreforged.entity.ice;
+import com.hp.thermalshockreforged.backport.AttackGoal;
+
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.status.LegacyEffectParticles;
@@ -9,7 +18,7 @@ import java.util.*;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.*;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
 import net.minecraft.resources.*;
@@ -27,16 +36,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class IceCreatureEntity extends Monster implements GeoEntity, RangedAttackMob, ServerEndTickTask {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(IceCreatureEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> COOLDOWN_VISIBLE = SynchedEntityData.defineId(IceCreatureEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final ResourceLocation MOVEMENT_LOCK = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "ice_movement_lock");
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private static final java.util.UUID MOVEMENT_LOCK = java.util.UUID.nameUUIDFromBytes(new ResourceLocation(ThermalShockReforged.MOD_ID, "ice_movement_lock").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
     private int cooldown;
     private int movementLock;
     private int attackAge = -1;
@@ -64,16 +69,16 @@ public final class IceCreatureEntity extends Monster implements GeoEntity, Range
         applyConfiguredAttributes();
     }
     public int kind() {
-        return switch (BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath()) { case "frostilyte_soldier" -> 0; case "frostilyte_cryomancer" -> 1; case "icidrone" -> 2; default -> 3; };
+        return switch (Registry.ENTITY_TYPE.getKey(getType()).getPath()) { case "frostilyte_soldier" -> 0; case "frostilyte_cryomancer" -> 1; case "icidrone" -> 2; default -> 3; };
     }
     private String defaultTexture() { return switch (kind()) { case 0 -> "soldier_a"; case 1 -> "frostilytestaff"; case 2 -> "icidrone_rubicon"; default -> "novazerk"; }; }
     public static AttributeSupplier.Builder createAttributes(int kind) {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, IceCombatConfig.SPEED[kind].getDefault()).add(Attributes.MAX_HEALTH, IceCombatConfig.HEALTH[kind].getDefault())
                 .add(Attributes.ARMOR, IceCombatConfig.ARMOR[kind].getDefault()).add(Attributes.ATTACK_DAMAGE, IceCombatConfig.DAMAGE[kind].getDefault()).add(Attributes.FOLLOW_RANGE, kind == 0 ? 8 : kind == 1 ? 32 : 16)
-                .add(Attributes.KNOCKBACK_RESISTANCE, IceCombatConfig.RESISTANCE[kind].getDefault()).add(Attributes.ATTACK_KNOCKBACK, IceCombatConfig.KNOCKBACK[kind].getDefault()).add(Attributes.STEP_HEIGHT, kind == 2 ? 0 : 0.6);
+                .add(Attributes.KNOCKBACK_RESISTANCE, IceCombatConfig.RESISTANCE[kind].getDefault()).add(Attributes.ATTACK_KNOCKBACK, IceCombatConfig.KNOCKBACK[kind].getDefault()).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (kind == 2 ? 0 : 0.6) - 0.6F);
     }
     void applyConfiguredAttributes() {
-        if (level().isClientSide || attributesApplied || !IceCombatConfig.SPEC.isLoaded()) return;
+        if (getLevel().isClientSide || attributesApplied || !IceCombatConfig.SPEC.isLoaded()) return;
         float health = getHealth(); int k = kind();
         boolean wasFull = health >= getMaxHealth() - 1.0E-3F;
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(IceCombatConfig.HEALTH[k].get());
@@ -86,7 +91,7 @@ public final class IceCreatureEntity extends Monster implements GeoEntity, Range
         attributesApplied = true;
         ThermalShockReforged.LOGGER.debug("Ice attributes applied: uuid={}, type={}, loadedFromSave={}, health={}, maxHealth={}, attackDamage={}", getUUID(), getType(), loadedFromSave, getHealth(), getMaxHealth(), getAttributeValue(Attributes.ATTACK_DAMAGE));
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "soldier_a"); builder.define(COOLDOWN_VISIBLE, false); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(TEXTURE, "soldier_a"); entityData.define(COOLDOWN_VISIBLE, false); }
     public String texture() { return entityData.get(TEXTURE); }
     public void setTexture(String value) { entityData.set(TEXTURE, value); }
     private void animate(String value) { triggerAnim("procedure", value); }
@@ -103,7 +108,7 @@ public final class IceCreatureEntity extends Monster implements GeoEntity, Range
             goalSelector.addGoal(6, new OpenDoorGoal(this, false));
             return;
         }
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, k == 3 ? 0.7 : 1.2, k == 0) {
+        goalSelector.addGoal(1, new AttackGoal(this, k == 3 ? 0.7 : 1.2, k == 0) {
             @Override protected boolean canPerformAttack(LivingEntity target) { double reach = kind() == 0 ? 6.25 : kind() == 2 ? 100 : 12.25; return isTimeToAttack() && distanceToSqr(target) <= reach && (kind() == 0 || getSensing().hasLineOfSight(target)); }
         });
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, k != 2, k != 3));
@@ -123,17 +128,17 @@ public final class IceCreatureEntity extends Monster implements GeoEntity, Range
     boolean attackAttempt(LivingEntity target) {
         int k = kind();
         if (k == 1) return false;
-        if (!(level() instanceof ServerLevel) || !isAlive() || target == this) return true;
+        if (!(getLevel() instanceof ServerLevel) || !isAlive() || target == this) return true;
         if (cooldown > 0) return true;
         if (k == 0) {
-            if (!SoldierComboEntity.submit((ServerLevel)level(), this, target.getUUID(), target.position(), 0)) {
+            if (!SoldierComboEntity.submit((ServerLevel)getLevel(), this, target.getUUID(), target.position(), 0)) {
                 ThermalShockReforged.LOGGER.warn("Soldier combo could not be scheduled: caster={}, target={}", getUUID(), target.getUUID());
                 return true;
             }
-            cooldown = IceCombatConfig.SOLDIER_COOLDOWN.get(); movementLock = 29; startedAt = level().getGameTime(); combatDimension = level().dimension().location().toString(); attackOrigin = target.position(); animate("attack"); sound(SoundEvents.STRAY_AMBIENT, 1, 3); syncMovementLock();
+            cooldown = IceCombatConfig.SOLDIER_COOLDOWN.get(); movementLock = 29; startedAt = getLevel().getGameTime(); combatDimension = getLevel().dimension().location().toString(); attackOrigin = target.position(); animate("attack"); sound(SoundEvents.STRAY_AMBIENT, 1, 3); syncMovementLock();
             return true;
         }
-        pendingTarget = target.getUUID(); attackOrigin = target.position(); attackAge = 0; startedAt = level().getGameTime(); combatDimension = level().dimension().location().toString();
+        pendingTarget = target.getUUID(); attackOrigin = target.position(); attackAge = 0; startedAt = getLevel().getGameTime(); combatDimension = getLevel().dimension().location().toString();
         if (k == 2) {
             cooldown = IceCombatConfig.DRONE_COOLDOWN.get(); animate("ready"); setTexture("icidrone_charged"); faceEyes(target); sound(customSound("galvanitehurt"), 0.8F, 3);
         } else {
@@ -142,18 +147,18 @@ public final class IceCreatureEntity extends Monster implements GeoEntity, Range
             else { animate("attack"); sound(SoundEvents.SHIELD_BREAK, 0.8F, -1); attackAge = -1; pendingTarget = null; }
         }
         syncMovementLock();
-        if (attackAge >= 0 && level() instanceof ServerLevel server) {
+        if (attackAge >= 0 && getLevel() instanceof ServerLevel server) {
             ServerEndTickTasks.schedule(server, getUUID());
             ThermalShockReforged.LOGGER.debug("Ice attack armed: entity={}, kind={}, remainingEndTicks={}", getUUID(), k, k == 2 ? 20 : 10);
         }
         return k != 3;
     }
     private void faceEyes(LivingEntity target) { lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition()); }
-    private void sound(SoundEvent sound, float volume, float pitch) { level().playSound(null, BlockPos.containing(attackOrigin), sound, SoundSource.HOSTILE, volume, pitch); }
-    private static SoundEvent customSound(String path) { return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path)); }
+    private void sound(SoundEvent sound, float volume, float pitch) { getLevel().playSound(null, new BlockPos(attackOrigin), sound, SoundSource.HOSTILE, volume, pitch); }
+    private static SoundEvent customSound(String path) { return Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, path)); }
     private void syncMovementLock() {
         var attribute = getAttribute(Attributes.MOVEMENT_SPEED);
-        if (movementLock > 0 && !attribute.hasModifier(MOVEMENT_LOCK)) attribute.addTransientModifier(new AttributeModifier(MOVEMENT_LOCK, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        if (movementLock > 0 && (attribute.getModifier(MOVEMENT_LOCK) == null)) attribute.addTransientModifier(new AttributeModifier(MOVEMENT_LOCK, "thermal_shock_reforged:movement_lock", -1, AttributeModifier.Operation.MULTIPLY_TOTAL));
         if (movementLock <= 0) attribute.removeModifier(MOVEMENT_LOCK);
     }
     private void clearCombat() {
@@ -174,15 +179,15 @@ public final class IceCreatureEntity extends Monster implements GeoEntity, Range
         } else if (kind() == 3 && attackAge == 10) {
             attackAge = -1; pendingTarget = null;
             if (target == null || !target.isAlive() || target == this) return;
-            double strength = IceCombatConfig.ZERK_LAUNCH.get() * Math.clamp(1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
+            double strength = IceCombatConfig.ZERK_LAUNCH.get() * net.minecraft.util.Mth.clamp(1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
             if (strength > 0) { target.setDeltaMovement(0, strength, 0); target.hasImpulse = true; target.hurtMarked = true; }
             double damage = getAttributeValue(Attributes.ATTACK_DAMAGE) * IceCombatConfig.ZERK_ALT_MULTIPLIER.get();
-            if (Double.isFinite(damage)) target.hurt(new DamageSource(registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.GENERIC)), (float)Math.max(0, damage));
+            if (Double.isFinite(damage)) target.hurt(com.hp.thermalshockreforged.content.ModDamageTypes.source("generic"), (float)Math.max(0, damage));
             sound(SoundEvents.IRON_GOLEM_ATTACK, 1, 1); sound(SoundEvents.ANVIL_PLACE, 1, -1); animate("attack2");
         }
     }
     @Override public void performRangedAttack(LivingEntity target, float power) {
-        if (kind() != 1 || !(level() instanceof ServerLevel server) || !isAlive()) return;
+        if (kind() != 1 || !(getLevel() instanceof ServerLevel server) || !isAlive()) return;
         var bullet = IceContent.ICE_BULLET.get().create(server); if (bullet == null) return;
         bullet.configure(this, true, 2.5, IceCombatConfig.BULLET_KNOCKBACK.get()); bullet.setPos(getX(), getEyeY() - 0.1F, getZ());
         double dx = target.getX() - getX(), dz = target.getZ() - getZ();
@@ -201,9 +206,9 @@ public final class IceCreatureEntity extends Monster implements GeoEntity, Range
         }
         server.playSound(null, blockPosition(), SoundEvents.BAMBOO_PLACE, SoundSource.HOSTILE, 0.1F, 3);
     }
-    @Override public void onAddedToLevel() {
-        super.onAddedToLevel();
-        if ((driftMovePending || driftSlowPending || attackAge >= 0 && kind() >= 2) && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+    @Override public void onAddedToWorld() {
+        super.onAddedToWorld();
+        if ((driftMovePending || driftSlowPending || attackAge >= 0 && kind() >= 2) && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
     @Override public void endTick(ServerLevel server) {
         if (isRemoved() || !isAlive()) { driftMovePending = false; driftSlowPending = false; attackAge = -1; pendingTarget = null; return; }
@@ -225,21 +230,21 @@ public final class IceCreatureEntity extends Monster implements GeoEntity, Range
     }
     @Override public void baseTick() {
         super.baseTick();
-        if (level() instanceof ServerLevel server && kind() == 2) droneTick(server);
-        if (!level().isClientSide && kind() == 3 && isInWater()) { addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 2, 3, true, false)); addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 2, 3, true, false)); }
+        if (getLevel() instanceof ServerLevel server && kind() == 2) droneTick(server);
+        if (!getLevel().isClientSide && kind() == 3 && isInWater()) { addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 2, 3, true, false)); addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 2, 3, true, false)); }
     }
     @Override public void tick() {
-        if (!level().isClientSide) {
+        if (!getLevel().isClientSide) {
             applyConfiguredAttributes();
-            if (kind() == 0 && attackAge >= 0 && pendingTarget != null && level() instanceof ServerLevel server
+            if (kind() == 0 && attackAge >= 0 && pendingTarget != null && getLevel() instanceof ServerLevel server
                     && (combatDimension.isEmpty() || combatDimension.equals(server.dimension().location().toString()))
                     && SoldierComboEntity.submit(server, this, pendingTarget, attackOrigin, attackAge)) { attackAge = -1; pendingTarget = null; }
-            String dimension = level().dimension().location().toString();
+            String dimension = getLevel().dimension().location().toString();
             if (!combatDimension.isEmpty() && !combatDimension.equals(dimension) || !isAlive()) clearCombat();
             combatDimension = dimension; syncMovementLock();
         }
         super.tick();
-        if (!(level() instanceof ServerLevel server) || !isAlive()) return;
+        if (!(getLevel() instanceof ServerLevel server) || !isAlive()) return;
         if (restoreAnimation) { if (attackAge >= 0 && kind() != 3) animate(kind() == 0 ? "attack" : "ready"); restoreAnimation = false; }
         if (attackAge >= 0 && kind() >= 2) ServerEndTickTasks.schedule(server, getUUID());
         if (server.getGameTime() == startedAt) return;
@@ -251,37 +256,37 @@ public final class IceCreatureEntity extends Monster implements GeoEntity, Range
         super.die(source);
         if (!dead) return;
         clearCombat();
-        if (kind() == 1 && !deathSpawned && level() instanceof ServerLevel server) {
+        if (kind() == 1 && !deathSpawned && getLevel() instanceof ServerLevel server) {
             deathSpawned = true;
-            var drone = IceContent.ICIDRONE.get().spawn(server, BlockPos.containing(getX() + 0.5, getY() + 0.5, getZ() + 0.5), MobSpawnType.MOB_SUMMONED);
+            var drone = IceContent.ICIDRONE.get().spawn(server, null, null, null, new BlockPos(getX() + 0.5, getY() + 0.5, getZ() + 0.5), MobSpawnType.MOB_SUMMONED, false, false);
             if (drone != null) drone.setDeltaMovement(0, 0.3, 0);
             ThermalShockReforged.LOGGER.debug("Cryomancer death spawn committed: source={}, drone={}", getUUID(), drone == null ? null : drone.getUUID());
         }
     }
-    @Override protected void dropExperience(Entity attacker) {
-        if (kind() != 0) { super.dropExperience(attacker); return; }
+    @Override protected void dropExperience() { var attacker = getKillCredit();
+        if (kind() != 0) { super.dropExperience(); return; }
         soldierExperiencePending = true; soldierExperienceAttacker = attacker == null ? null : attacker.getUUID();
     }
     @Override protected void tickDeath() {
         if (kind() != 0) { super.tickDeath(); return; }
         if (++deathTime >= 20 && !isRemoved()) {
             remove(RemovalReason.KILLED);
-            if (soldierExperiencePending && level() instanceof ServerLevel server) {
-                soldierExperiencePending = false; super.dropExperience(soldierExperienceAttacker == null ? null : server.getEntity(soldierExperienceAttacker));
+            if (soldierExperiencePending && getLevel() instanceof ServerLevel server) {
+                soldierExperiencePending = false; super.dropExperience();
             }
         }
     }
-    @Override public boolean hurt(DamageSource source, float amount) { return !(kind() == 2 ? source.is(DamageTypes.FALL) : source.is(DamageTypes.DROWN)) && super.hurt(source, amount); }
+    @Override public boolean hurt(DamageSource source, float amount) { return !(kind() == 2 ? "fall".equals(source.getMsgId()) : "drown".equals(source.getMsgId())) && super.hurt(source, amount); }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    @Override protected EntityDimensions getDefaultDimensions(Pose pose) { return kind() == 0 ? super.getDefaultDimensions(pose).scale(1.1F) : super.getDefaultDimensions(pose); }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) { var result = super.finalizeSpawn(level, difficulty, reason, group); if (kind() == 2) { setNoGravity(true); teleportTo(getX(), getY() + 1, getZ()); } return result; }
+    @Override public EntityDimensions getDimensions(Pose pose) { return kind() == 0 ? super.getDimensions(pose).scale(1.1F) : super.getDimensions(pose); }
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) { var result = super.finalizeSpawn(level, difficulty, reason, group, spawnTag); if (kind() == 2) { setNoGravity(true); teleportTo(getX(), getY() + 1, getZ()); } return result; }
     @Override protected SoundEvent getAmbientSound() { return kind() == 3 ? null : kind() == 2 ? customSound("galvaniteambient") : SoundEvents.STRAY_AMBIENT; }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return kind() == 3 ? SoundEvents.IRON_GOLEM_HURT : kind() == 2 ? customSound("galvanitehurt") : SoundEvents.STRAY_HURT; }
     @Override protected SoundEvent getDeathSound() { return kind() == 3 ? SoundEvents.IRON_GOLEM_DEATH : kind() == 2 ? customSound("galvanitedeath") : SoundEvents.STRAY_DEATH; }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { if (kind() != 2) playSound(kind() == 3 ? SoundEvents.IRON_GOLEM_STEP : SoundEvents.STRAY_STEP, 0.15F, 1); }
     @Override public void aiStep() { super.aiStep(); updateSwingTime(); }
     @Override protected void tickEffects() {
-        if (!level().isClientSide || !entityData.get(COOLDOWN_VISIBLE)) { super.tickEffects(); return; }
+        if (!getLevel().isClientSide || !entityData.get(COOLDOWN_VISIBLE)) { super.tickEffects(); return; }
         for (var effect : new ArrayList<>(getActiveEffects())) {
             boolean active = effect.tick(this, () -> onEffectUpdated(effect, true, null));
             if (active && effect.getDuration() % 600 == 0) onEffectUpdated(effect, false, null);
@@ -306,24 +311,24 @@ public final class IceCreatureEntity extends Monster implements GeoEntity, Range
         attackOrigin = new Vec3(tag.getDouble("IceOriginX"), tag.getDouble("IceOriginY"), tag.getDouble("IceOriginZ"));
         if (!Double.isFinite(attackOrigin.x) || !Double.isFinite(attackOrigin.y) || !Double.isFinite(attackOrigin.z)) { pendingTarget = null; attackAge = -1; attackOrigin = position(); }
         combatDimension = tag.getString("IceDimension"); alternate = tag.getBoolean("IceAlternate");
-        int legacyDriftPhase = tag.contains("IceDriftPhase") ? Math.clamp(tag.getInt("IceDriftPhase"), -1, 1) : -1;
+        int legacyDriftPhase = tag.contains("IceDriftPhase") ? net.minecraft.util.Mth.clamp(tag.getInt("IceDriftPhase"), -1, 1) : -1;
         driftMovePending = tag.contains("IceDriftMovePending") ? tag.getBoolean("IceDriftMovePending") : legacyDriftPhase == 1;
         driftSlowPending = tag.contains("IceDriftSlowPending") ? tag.getBoolean("IceDriftSlowPending") : legacyDriftPhase == 0;
-        driftCooldown = Math.clamp(tag.getInt("IceDriftCooldown"), 0, 40); deathSpawned = tag.getBoolean("IceDeathSpawned");
-        entityData.set(COOLDOWN_VISIBLE, kind() == 3 && cooldown > 0); if (!level().isClientSide) syncMovementLock(); restoreAnimation = attackAge >= 0; startedAt = Long.MIN_VALUE;
+        driftCooldown = net.minecraft.util.Mth.clamp(tag.getInt("IceDriftCooldown"), 0, 40); deathSpawned = tag.getBoolean("IceDeathSpawned");
+        entityData.set(COOLDOWN_VISIBLE, kind() == 3 && cooldown > 0); if (!getLevel().isClientSide) syncMovementLock(); restoreAnimation = attackAge >= 0; startedAt = Long.MIN_VALUE;
     }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+    @Override public void registerControllers(AnimationData controllers) {
         int transitionTicks = kind() >= 2 ? 0 : 4;
-        var procedure = new AnimationController<>(this, "procedure", transitionTicks, state -> PlayState.STOP).triggerableAnim("attack", RawAnimation.begin().thenPlay("attack")).triggerableAnim("attack2", RawAnimation.begin().thenPlay("attack2")).triggerableAnim("ready", RawAnimation.begin().thenPlay("ready"));
-        controllers.add(new AnimationController<>(this, "movement", transitionTicks, state -> {
+        var procedure = new ClipController<>(this, "procedure", transitionTicks, state -> PlayState.STOP).triggerableAnim("attack", new AnimationBuilder().playOnce("attack")).triggerableAnim("attack2", new AnimationBuilder().playOnce("attack2")).triggerableAnim("ready", new AnimationBuilder().playOnce("ready"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", transitionTicks, state -> {
             if (procedure.isPlayingTriggeredAnimation()) return PlayState.STOP;
             boolean moving = state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F;
-            if (kind() == 2) return state.setAndContinue(RawAnimation.begin().thenLoop("0"));
-            if (kind() == 1 && !moving && isDeadOrDying()) return state.setAndContinue(RawAnimation.begin().thenPlay("hurt"));
+            if (kind() == 2) return ClipController.play(state, new AnimationBuilder().loop("0"));
+            if (kind() == 1 && !moving && isDeadOrDying()) return ClipController.play(state, new AnimationBuilder().playOnce("hurt"));
             String animation = kind() == 3 ? isSprinting() ? "walk2" : moving && !isAggressive() || isAggressive() && state.isMoving() ? "walk" : "idle" : moving ? "walk" : "idle";
-            return state.setAndContinue(RawAnimation.begin().thenLoop(animation));
-        })); controllers.add(procedure);
+            return ClipController.play(state, new AnimationBuilder().loop(animation));
+        })); controllers.addAnimationController(procedure);
         ThermalShockReforged.LOGGER.debug("Ice animation controllers registered: entity={}, kind={}, transitionTicks={}", getUUID(), kind(), transitionTicks);
     }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
 }

@@ -1,4 +1,5 @@
 {
+  "name": "thermal_shock_reforged:frost_drill/undercroft",
   "fallback": "minecraft:empty",
   "elements": [
     {

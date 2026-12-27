@@ -17,5 +17,5 @@ public abstract class ShortBeamEntity extends LegacyArrowEntity {
     @Override protected boolean fliesWithoutGravity() { return true; }
     @Override protected int lifetimeTicks() { return 5; }
     @Override protected ItemStack projectileItem() { return new ItemStack(MaterialContent.items().get("bismuth").get()); }
-    @Override protected void onHitEntity(EntityHitResult hit) { super.onHitEntity(hit); if (thistle() && level() instanceof ServerLevel server && hit.getEntity() instanceof LivingEntity living) living.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0)); }
+    @Override protected void onHitEntity(EntityHitResult hit) { super.onHitEntity(hit); if (thistle() && getLevel() instanceof ServerLevel server && hit.getEntity() instanceof LivingEntity living) living.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0)); }
 }

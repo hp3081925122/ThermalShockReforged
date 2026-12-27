@@ -2,53 +2,52 @@ package com.hp.thermalshockreforged.client.status;
 
 import com.hp.thermalshockreforged.content.status.StatusContent;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.client.extensions.common.IClientMobEffectExtensions;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 
-@EventBusSubscriber(modid = ThermalShockReforged.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = ThermalShockReforged.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class StatusClient {
-    private static final ResourceLocation FROSTBITE_INDICATOR = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/screens/frostbite_indicator.png");
+    private static final ResourceLocation FROSTBITE_INDICATOR = new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/screens/frostbite_indicator.png");
 
     @SubscribeEvent
-    public static void registerHud(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.PLAYER_HEALTH, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "frostbite_indicator"), (graphics, delta) -> {
+    public static void registerHud(RegisterGuiOverlaysEvent event) {
+        event.registerAbove(VanillaGuiOverlay.PLAYER_HEALTH.id(), "frostbite_indicator", (gui, graphics, delta, width, height) -> {
             var player = Minecraft.getInstance().player;
-            if (player == null || !player.hasEffect(StatusContent.FROSTBITE)) return;
+            if (player == null || !player.hasEffect(StatusContent.FROSTBITE.get())) return;
             // 跟随生命条左边缘，避免改变界面缩放时图标偏移到屏幕中央。
-            int x = Math.max(0, graphics.guiWidth() / 2 - 91 - 18);
-            graphics.blit(FROSTBITE_INDICATOR, x, graphics.guiHeight() - 43, 0, 0, 16, 16, 16, 16);
+            int x = Math.max(0, width / 2 - 91 - 18);
+            com.hp.thermalshockreforged.client.LegacyGui.blit(graphics, FROSTBITE_INDICATOR, x, height - 43, 0, 0, 16, 16, 16, 16);
         });
     }
 
     private StatusClient() { }
     public static void registerParticles(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(StatusContent.BLOOD_SPIRAL.get(), sprites -> new InfectionParticle.Provider(sprites, "bloodspiral"));
-        event.registerSpriteSet(StatusContent.BLOOD_ATTACK.get(), sprites -> new InfectionParticle.Provider(sprites, "bloodattack"));
+        event.register(StatusContent.BLOOD_SPIRAL.get(), sprites -> new InfectionParticle.Provider(sprites, "bloodspiral"));
+        event.register(StatusContent.BLOOD_ATTACK.get(), sprites -> new InfectionParticle.Provider(sprites, "bloodattack"));
     }
-    public static void register(RegisterClientExtensionsEvent event) {
+    public static void register(com.hp.thermalshockreforged.client.ClientBindings event) {
         event.registerMobEffect(new IClientMobEffectExtensions() {
             @Override
             public boolean isVisibleInInventory(MobEffectInstance instance) { return false; }
             @Override
             public boolean isVisibleInGui(MobEffectInstance instance) { return false; }
-        }, StatusContent.COOLDOWN, StatusContent.TREMORS, StatusContent.PARRYING, com.hp.thermalshockreforged.content.weapons.WeaponContent.SICKLE_WOUND, com.hp.thermalshockreforged.content.weapons.WeaponContent.LITEPRISM_BUILDUP);
+        }, StatusContent.COOLDOWN.get(), StatusContent.TREMORS.get(), StatusContent.PARRYING.get(), com.hp.thermalshockreforged.content.weapons.WeaponContent.SICKLE_WOUND.get(), com.hp.thermalshockreforged.content.weapons.WeaponContent.LITEPRISM_BUILDUP.get());
         event.registerMobEffect(new IClientMobEffectExtensions() {
             @Override
             public boolean isVisibleInInventory(MobEffectInstance instance) { return false; }
-        }, StatusContent.KNIGHTS_EDGE_CHARGE);
+        }, StatusContent.KNIGHTS_EDGE_CHARGE.get());
         event.registerMobEffect(new IClientMobEffectExtensions() {
             @Override
             public boolean isVisibleInGui(MobEffectInstance instance) { return false; }
-        }, StatusContent.FROSTBITE);
+        }, StatusContent.FROSTBITE.get());
     }
 }

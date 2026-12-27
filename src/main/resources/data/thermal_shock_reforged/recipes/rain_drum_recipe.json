@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:ferrum_ingot"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:steelstem"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:seaglass_block"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:rain_drum"
+  }
+}

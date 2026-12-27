@@ -8,30 +8,24 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.core.Registry;
+import com.hp.thermalshockreforged.content.recipe.RecipeCodec;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
-public final class FabricationRecipe implements Recipe<FabricationRecipe.Input> {
+public final class FabricationRecipe implements Recipe<FabricationRecipe.Input>, RecipeCodec.Identified<FabricationRecipe> {
     public record Cost(Holder<Item> item, int count) {
         public static final Codec<Cost> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ItemStack.ITEM_NON_AIR_CODEC.fieldOf("item").forGetter(Cost::item),
+                net.minecraft.core.Registry.ITEM.holderByNameCodec().fieldOf("item").forGetter(Cost::item),
                 Codec.intRange(1, 4096).fieldOf("count").forGetter(Cost::count)
         ).apply(instance, Cost::new));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Cost> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.<Item>holderRegistry(Registries.ITEM), Cost::item,
-                ByteBufCodecs.VAR_INT, Cost::count, Cost::new);
 
         public Cost {
             if (new ItemStack(item).isEmpty() || count < 1 || count > 4096) throw new IllegalArgumentException("Invalid fabrication cost");
@@ -39,11 +33,19 @@ public final class FabricationRecipe implements Recipe<FabricationRecipe.Input> 
         public boolean matches(ItemStack stack) { return stack.is(item.value()) && stack.getCount() >= count; }
     }
 
-    public record Input(List<ItemStack> materials, ItemStack energy) implements RecipeInput {
-        public Input { materials = List.copyOf(materials); }
-        @Override public ItemStack getItem(int index) { return index == materials.size() ? energy : materials.get(index); }
-        @Override public int size() { return materials.size() + 1; }
+    public static final class Input extends net.minecraft.world.SimpleContainer {
+        public Input(List<ItemStack> materials, ItemStack energy) {
+            super(materials.size() + 1);
+            for (int i = 0; i < materials.size(); i++) setItem(i, materials.get(i).copy());
+            setItem(materials.size(), energy.copy());
+        }
+
+        public ItemStack energy() { return getItem(getContainerSize() - 1); }
     }
+
+    private final ResourceLocation id;
+    @Override public ResourceLocation getId() { return id; }
+    @Override public FabricationRecipe withId(ResourceLocation id) { return new FabricationRecipe(materials, energy, result, id); }
 
     private final List<Cost> materials;
     private final Cost energy;
@@ -51,6 +53,11 @@ public final class FabricationRecipe implements Recipe<FabricationRecipe.Input> 
     private final Map<Item, Integer> totals;
 
     public FabricationRecipe(List<Cost> materials, Cost energy, ItemStack result) {
+        this(materials, energy, result, new ResourceLocation("thermal_shock_reforged", "generated/fabrication"));
+    }
+
+    private FabricationRecipe(List<Cost> materials, Cost energy, ItemStack result, ResourceLocation id) {
+        this.id = id;
         if (materials.isEmpty() || materials.size() > 64 || result.isEmpty()) throw new IllegalArgumentException("Invalid fabrication recipe");
         this.materials = List.copyOf(materials);
         this.energy = energy;
@@ -61,17 +68,17 @@ public final class FabricationRecipe implements Recipe<FabricationRecipe.Input> 
     }
 
     private static boolean plain(ItemStack stack) {
-        return !stack.isDamaged() && !stack.isEnchanted() && !stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        return !stack.isDamaged() && !stack.isEnchanted() && !stack.hasCustomHoverName();
     }
 
     public int[] removalPlan(Input input) {
         if (!energy.matches(input.energy())) return null;
-        int[] plan = new int[input.materials().size()];
+        int[] plan = new int[input.getContainerSize() - 1];
         for (var cost : totals.entrySet()) {
             int remaining = cost.getValue();
             for (int pass = 0; pass < 2 && remaining > 0; pass++) {
                 for (int slot = 0; slot < plan.length && remaining > 0; slot++) {
-                    var stack = input.materials().get(slot);
+                    var stack = input.getItem(slot);
                     if (!stack.is(cost.getKey()) || (pass == 0) != plain(stack)) continue;
                     int take = Math.min(remaining, stack.getCount() - plan[slot]);
                     if (take > 0) {
@@ -89,35 +96,28 @@ public final class FabricationRecipe implements Recipe<FabricationRecipe.Input> 
     public List<Cost> materials() { return materials; }
     public Cost energy() { return energy; }
     @Override public boolean matches(Input input, Level level) { return removalPlan(input) != null; }
-    @Override public ItemStack assemble(Input input, HolderLookup.Provider registries) { return result.copy(); }
-    @Override public ItemStack getResultItem(HolderLookup.Provider registries) { return result.copy(); }
+    @Override public ItemStack assemble(Input input) { return result.copy(); }
+    @Override public ItemStack getResultItem() { return result.copy(); }
     @Override public boolean canCraftInDimensions(int width, int height) { return false; }
     @Override public boolean isSpecial() { return true; }
-    @Override public boolean showNotification() { return false; }
     @Override public boolean isIncomplete() { return false; }
     @Override public RecipeSerializer<?> getSerializer() { return FabricationContent.SERIALIZER.get(); }
     @Override public RecipeType<?> getType() { return FabricationContent.TYPE.get(); }
-    @Override public NonNullList<ItemStack> getRemainingItems(Input input) { return NonNullList.withSize(input.size(), ItemStack.EMPTY); }
+    @Override public NonNullList<ItemStack> getRemainingItems(Input input) { return NonNullList.withSize(input.getContainerSize(), ItemStack.EMPTY); }
     @Override public NonNullList<Ingredient> getIngredients() {
         var ingredients = NonNullList.<Ingredient>create();
         for (var cost : materials) ingredients.add(Ingredient.of(cost.item().value()));
         return ingredients;
     }
 
-    public static final class Serializer implements RecipeSerializer<FabricationRecipe> {
-        private static final Codec<List<Cost>> MATERIALS_CODEC = Cost.CODEC.listOf().validate(costs ->
-                costs.isEmpty() || costs.size() > 64 ? DataResult.error(() -> "Fabrication needs 1 to 64 material entries") : DataResult.success(costs));
+    public static final class Serializer extends RecipeCodec<FabricationRecipe> {
+        private static final Codec<List<Cost>> MATERIALS_CODEC = Cost.CODEC.listOf().comapFlatMap(costs ->
+                costs.isEmpty() || costs.size() > 64 ? DataResult.error("Fabrication needs 1 to 64 material entries") : DataResult.success(costs), values -> values);
         private static final MapCodec<FabricationRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 MATERIALS_CODEC.fieldOf("materials").forGetter(recipe -> recipe.materials),
                 Cost.CODEC.fieldOf("energy").forGetter(recipe -> recipe.energy),
-                ItemStack.STRICT_CODEC.fieldOf("result").forGetter(recipe -> recipe.result)
+                com.hp.thermalshockreforged.content.recipe.RecipeCodec.STACK.fieldOf("result").forGetter(recipe -> recipe.result)
         ).apply(instance, FabricationRecipe::new));
-        private static final StreamCodec<RegistryFriendlyByteBuf, FabricationRecipe> STREAM_CODEC = StreamCodec.composite(
-                Cost.STREAM_CODEC.apply(ByteBufCodecs.list(64)), recipe -> recipe.materials,
-                Cost.STREAM_CODEC, recipe -> recipe.energy,
-                ItemStack.STREAM_CODEC, recipe -> recipe.result,
-                FabricationRecipe::new);
-        @Override public MapCodec<FabricationRecipe> codec() { return CODEC; }
-        @Override public StreamCodec<RegistryFriendlyByteBuf, FabricationRecipe> streamCodec() { return STREAM_CODEC; }
+        public Serializer() { super(CODEC); }
     }
 }

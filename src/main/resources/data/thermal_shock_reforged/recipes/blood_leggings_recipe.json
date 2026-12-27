@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "a a",
+    "a a"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:bloodstone"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:blood_armor_leggings"
+  }
+}

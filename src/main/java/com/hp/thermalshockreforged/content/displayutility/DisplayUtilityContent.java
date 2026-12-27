@@ -2,19 +2,19 @@ package com.hp.thermalshockreforged.content.displayutility;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class DisplayUtilityContent {
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    public static final DeferredBlock<Block> REINFORCED_WINDOW = BLOCKS.register("reinforced_window", ReinforcedWindowBlock::new);
-    public static final DeferredBlock<Block> TRIDENT_LAMP = BLOCKS.register("trident_lamp", TridentLampBlock::new);
+    private static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.BLOCKS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<Block> REINFORCED_WINDOW = BLOCKS.register("reinforced_window", ReinforcedWindowBlock::new);
+    public static final RegistryObject<Block> TRIDENT_LAMP = BLOCKS.register("trident_lamp", TridentLampBlock::new);
 
     static {
-        ITEMS.registerSimpleBlockItem(REINFORCED_WINDOW);
-        ITEMS.registerSimpleBlockItem(TRIDENT_LAMP);
+        ITEMS.register(REINFORCED_WINDOW.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(REINFORCED_WINDOW.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(TRIDENT_LAMP.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(TRIDENT_LAMP.get(), new net.minecraft.world.item.Item.Properties()));
     }
 
     private DisplayUtilityContent() { }

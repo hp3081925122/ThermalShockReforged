@@ -1,5 +1,12 @@
 package com.hp.thermalshockreforged.client.cavebloomer;
 
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.model.AnimatedGeoModel;
+import software.bernie.geckolib3.model.provider.data.EntityModelData;
+import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
+import software.bernie.geckolib3.renderers.geo.GeoLayerRenderer;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.entity.cavebloomer.AngryCavebloomerEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -10,36 +17,31 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
 public final class AngryCavebloomerRenderer extends GeoEntityRenderer<AngryCavebloomerEntity> {
     public AngryCavebloomerRenderer(EntityRendererProvider.Context context) {
-        super(context, new Model()); shadowRadius = 1.2F; withScale(1); addRenderLayer(new Glow(this));
+        super(context, new Model()); shadowRadius = 1.2F; widthScale = heightScale = 1; addLayer(new Glow(this));
     }
-    private static ResourceLocation resource(String path) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path); }
-    @Override public RenderType getRenderType(AngryCavebloomerEntity entity, ResourceLocation texture, MultiBufferSource buffers, float partialTick) { return RenderType.entityTranslucent(texture); }
+    private static ResourceLocation resource(String path) { return new ResourceLocation(ThermalShockReforged.MOD_ID, path); }
+    @Override public RenderType getRenderType(AngryCavebloomerEntity entity, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers, com.mojang.blaze3d.vertex.VertexConsumer vertices, int light, ResourceLocation texture) { return RenderType.entityTranslucent(texture); }
     @Override protected float getDeathMaxRotation(AngryCavebloomerEntity entity) { return 0; }
-    private static final class Model extends GeoModel<AngryCavebloomerEntity> {
+    private static final class Model extends AnimatedGeoModel<AngryCavebloomerEntity> {
         @Override public ResourceLocation getModelResource(AngryCavebloomerEntity entity) { return resource("geo/angry_cavebloomer.geo.json"); }
         @Override public ResourceLocation getAnimationResource(AngryCavebloomerEntity entity) { return resource("animations/angry_cavebloomer.animation.json"); }
         @Override public ResourceLocation getTextureResource(AngryCavebloomerEntity entity) { return resource("textures/entities/" + entity.texture() + ".png"); }
-        @Override public void setCustomAnimations(AngryCavebloomerEntity entity, long instanceId, AnimationState<AngryCavebloomerEntity> state) {
+        @Override public void setCustomAnimations(AngryCavebloomerEntity entity, int instanceId, AnimationEvent state) {
             super.setCustomAnimations(entity, instanceId, state);
-            var head = getAnimationProcessor().getBone("head"); var data = state.getData(DataTickets.ENTITY_MODEL_DATA);
-            if (head != null && data != null) { head.setRotX(data.headPitch() * Mth.DEG_TO_RAD); head.setRotY(data.netHeadYaw() * Mth.DEG_TO_RAD); }
+            var head = getAnimationProcessor().getBone("head"); var data = ClipController.extra(state, EntityModelData.class);
+            if (head != null && data != null) { head.setRotationX(data.headPitch * Mth.DEG_TO_RAD); head.setRotationY(data.netHeadYaw * Mth.DEG_TO_RAD); }
         }
     }
-    private static final class Glow extends GeoRenderLayer<AngryCavebloomerEntity> {
+    private static final class Glow extends GeoLayerRenderer<AngryCavebloomerEntity> {
         private static final ResourceLocation TEXTURE = resource("textures/entities/cavebloomer_glow.png");
         private Glow(AngryCavebloomerRenderer renderer) { super(renderer); }
-        @Override public void render(PoseStack pose, AngryCavebloomerEntity entity, BakedGeoModel model, RenderType type, MultiBufferSource buffers, VertexConsumer vertices, float partialTick, int light, int overlay) {
+        @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, AngryCavebloomerEntity entity, float swing, float amount, float partialTick, float age, float yaw, float pitch) {
+            var model = getEntityModel().getModel(getEntityModel().getModelResource(entity));
             RenderType glow = RenderType.eyes(TEXTURE);
-            getRenderer().reRender(model, pose, buffers, entity, glow, buffers.getBuffer(glow), partialTick, light, OverlayTexture.NO_OVERLAY, -1);
+            getRenderer().render(model, entity, partialTick, glow, pose, buffers, buffers.getBuffer(glow), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         }
     }
 }

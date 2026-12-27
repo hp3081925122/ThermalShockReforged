@@ -1,10 +1,12 @@
 package com.hp.thermalshockreforged.content.doors;
+import com.hp.thermalshockreforged.backport.LegacyMaterial;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.material.MaterialColor;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -61,8 +63,8 @@ public enum DoorKind {
     }
 
     BlockBehaviour.Properties properties() {
-        return BlockBehaviour.Properties.of().mapColor(this == MAW ? MapColor.TERRACOTTA_PINK : MapColor.DEEPSLATE)
+        return BlockBehaviour.Properties.of(LegacyMaterial.of(NoteBlockInstrument.HARP, PushReaction.BLOCK, false, false, false, false, false)).color(this == MAW ? MaterialColor.TERRACOTTA_PINK : MaterialColor.DEEPSLATE)
                 .sound(this == MAW ? SoundType.WOOD : SoundType.METAL).strength(-1, 3600000)
-                .noOcclusion().pushReaction(PushReaction.BLOCK).isRedstoneConductor((state, level, pos) -> false);
+                .noOcclusion().isRedstoneConductor((state, level, pos) -> false);
     }
 }

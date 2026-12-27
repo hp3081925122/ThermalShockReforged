@@ -2,7 +2,7 @@ package com.hp.thermalshockreforged.entity.sopel;
 
 import com.hp.thermalshockreforged.content.ModDamageTypes;
 import com.hp.thermalshockreforged.entity.projectile.ProjectileContent;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -34,18 +34,18 @@ public final class DownstrikeEntity extends Monster {
     @Override public boolean isPushable() { return false; }
     @Override protected void pushEntities() { }
     @Override public boolean hurt(DamageSource source, float amount) {
-        return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount);
+        return source.isBypassInvul() && super.hurt(source, amount);
     }
     @Override public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel server) || isRemoved()) return;
+        if (!(getLevel() instanceof ServerLevel server) || isRemoved()) return;
         boolean big = getType() == BIG.get();
         if (age == 0) {
             server.sendParticles((big ? BIG_STRIKE : getType() == RED.get() ? RED_STRIKE : BLUE_STRIKE).get(), getX(), getY(), getZ(), 0, 0, 0, 0, 1);
-            server.playSound(null, blockPosition(), BuiltInRegistries.SOUND_EVENT.get(id("downstrike")), SoundSource.HOSTILE, 1, big ? -1 : 1);
+            server.playSound(null, blockPosition(), Registry.SOUND_EVENT.get(id("downstrike")), SoundSource.HOSTILE, 1, big ? -1 : 1);
         }
         if (++age < (big ? 33 : 20)) return;
-        var damage = new DamageSource(server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ModDamageTypes.THERM_IFRAME_BYPASS));
+        var damage = com.hp.thermalshockreforged.content.ModDamageTypes.source(ModDamageTypes.THERM_IFRAME_BYPASS);
         for (var target : server.getEntities(this, new AABB(position(), position()).inflate(1.5))) {
             if (target instanceof HighDirectorSopelEntity || target instanceof ItemEntity || target instanceof DownstrikeEntity) continue;
             target.hurt(damage, (float)(base * 4));
@@ -62,7 +62,7 @@ public final class DownstrikeEntity extends Monster {
                 bullet.shoot(x, .2, z, .4F, 0);
                 server.addFreshEntity(bullet);
             }
-            server.playSound(null, blockPosition(), BuiltInRegistries.SOUND_EVENT.get(id("supernova_blast")), SoundSource.HOSTILE, 1, 1);
+            server.playSound(null, blockPosition(), Registry.SOUND_EVENT.get(id("supernova_blast")), SoundSource.HOSTILE, 1, 1);
         }
         discard();
     }
@@ -73,7 +73,7 @@ public final class DownstrikeEntity extends Monster {
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        age = Math.clamp(tag.getInt("DownstrikeAge"), 0, 33);
+        age = net.minecraft.util.Mth.clamp(tag.getInt("DownstrikeAge"), 0, 33);
         if (tag.contains("DamageBase")) setDamageBase(tag.getDouble("DamageBase"));
     }
 }

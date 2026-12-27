@@ -85,9 +85,9 @@ public final class LiteprismParticles {
             }
         }
         private void vertex(VertexConsumer buffer, Vector3f at, float u, float v) {
-            buffer.addVertex(at.x, at.y, at.z).setUv(u, v).setColor(rCol, gCol, bCol, alpha).setLight(FULL_BRIGHT);
+            buffer.vertex(at.x, at.y, at.z).uv(u, v).color(rCol, gCol, bCol, alpha).uv2(FULL_BRIGHT).endVertex();
         }
-        @Override public AABB getRenderBoundingBox(float partialTicks) { return new AABB(x, y, z, x + dx, y + dy, z + dz).inflate(HALF_WIDTH); }
+        @Override public AABB getBoundingBox() { return new AABB(x, y, z, x + dx, y + dy, z + dz).inflate(HALF_WIDTH); }
     }
 
     static final class Flare extends Glowing {

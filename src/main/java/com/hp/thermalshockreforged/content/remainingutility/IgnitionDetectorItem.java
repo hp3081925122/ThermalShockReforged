@@ -1,7 +1,7 @@
 package com.hp.thermalshockreforged.content.remainingutility;
 
 import java.util.List;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
@@ -16,12 +16,12 @@ import net.minecraft.world.level.biome.Biome;
 
 public final class IgnitionDetectorItem extends Item {
     private static final List<TagKey<Biome>> SCORES = java.util.stream.IntStream.rangeClosed(-2, 2)
-            .mapToObj(score -> TagKey.create(Registries.BIOME, RemainingUtilityContent.id("ignition_" + score))).toList();
+            .mapToObj(score -> TagKey.create(Registry.BIOME_REGISTRY, RemainingUtilityContent.id("ignition_" + score))).toList();
 
     IgnitionDetectorItem() { super(new Properties().stacksTo(1)); }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         lines.add(Component.translatable(getDescriptionId() + ".description_0"));
     }

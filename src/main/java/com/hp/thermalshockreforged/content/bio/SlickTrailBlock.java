@@ -1,4 +1,7 @@
 package com.hp.thermalshockreforged.content.bio;
+import com.hp.thermalshockreforged.backport.LegacyMaterial;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -10,17 +13,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.*;
 
 final class SlickTrailBlock extends FallingBlock {
-    private static final MapCodec<SlickTrailBlock> CODEC = simpleCodec(SlickTrailBlock::new);
     private static final VoxelShape SHAPE = box(0, 0, 0, 16, 1, 16);
     SlickTrailBlock() {
-        this(Properties.of().sound(SoundType.SLIME_BLOCK).strength(0.45F, 0).speedFactor(1.1F).jumpFactor(0.6F)
+        this(Properties.of(LegacyMaterial.of(NoteBlockInstrument.HARP, PushReaction.NORMAL, false, false, false, false, false)).sound(SoundType.SLIME_BLOCK).strength(0.45F, 0).speedFactor(1.1F).jumpFactor(0.6F)
                 .noOcclusion().isRedstoneConductor((state, level, pos) -> false));
     }
     private SlickTrailBlock(Properties properties) { super(properties); }
-    @Override protected MapCodec<? extends FallingBlock> codec() { return CODEC; }
-    @Override protected boolean skipRendering(BlockState state, BlockState next, Direction direction) { return next.is(this) || super.skipRendering(state, next, direction); }
-    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
-    @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
-    @Override protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return Shapes.empty(); }
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
+
+    @Override public boolean skipRendering(BlockState state, BlockState next, Direction direction) { return next.is(this) || super.skipRendering(state, next, direction); }
+    @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
+    @Override public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return Shapes.empty(); }
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
 }

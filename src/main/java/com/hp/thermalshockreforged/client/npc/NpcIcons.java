@@ -1,11 +1,12 @@
 package com.hp.thermalshockreforged.client.npc;
+import com.hp.thermalshockreforged.client.LegacyGui;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -47,22 +48,23 @@ public final class NpcIcons {
         return CACHE.computeIfAbsent(texture, NpcIcons::resolve);
     }
 
-    public static boolean draw(GuiGraphics graphics, String texture, int x, int y, int width, int height) {
+    public static boolean draw(PoseStack graphics, String texture, int x, int y, int width, int height) {
         ItemStack stack = stack(texture, width, height);
         if (stack.isEmpty()) return false;
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0);
-        graphics.pose().scale(width / 16.0F, height / 16.0F, 1);
-        graphics.renderItem(stack, 0, 0);
-        graphics.pose().popPose();
+        graphics.pushPose();
+        graphics.translate(x, y, 0);
+        graphics.scale(width / 16.0F, height / 16.0F, 1);
+        LegacyGui.renderItem(graphics, stack, 0, 0);
+        graphics.popPose();
         return true;
     }
 
-    public static boolean tooltip(GuiGraphics graphics, Font font, String texture, int x, int y, int width, int height, int mouseX, int mouseY) {
+    public static boolean tooltip(PoseStack graphics, Font font, String texture, int x, int y, int width, int height, int mouseX, int mouseY) {
         if (mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + height) return false;
         ItemStack stack = stack(texture, width, height);
         if (stack.isEmpty()) return false;
-        graphics.renderTooltip(font, stack, mouseX, mouseY);
+        var screen = net.minecraft.client.Minecraft.getInstance().screen;
+        if (screen != null) screen.renderTooltip(graphics, screen.getTooltipFromItem(stack), stack.getTooltipImage(), mouseX, mouseY, stack);
         return true;
     }
 
@@ -70,8 +72,8 @@ public final class NpcIcons {
         String name = ALIASES.getOrDefault(texture, texture);
         ResourceLocation id;
         if (name.contains(":")) id = ResourceLocation.tryParse(name);
-        else id = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, name);
-        var item = BuiltInRegistries.ITEM.get(id);
+        else id = new ResourceLocation(ThermalShockReforged.MOD_ID, name);
+        var item = Registry.ITEM.get(id);
         if (item == Items.AIR) {
             ThermalShockReforged.LOGGER.debug("NPC icon {} has no matching item, keeping texture", texture);
             return ItemStack.EMPTY;

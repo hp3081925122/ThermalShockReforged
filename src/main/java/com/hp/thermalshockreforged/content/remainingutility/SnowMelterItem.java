@@ -30,7 +30,7 @@ public final class SnowMelterItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         lines.add(Component.translatable(getDescriptionId() + ".description_0"));
         lines.add(Component.translatable(getDescriptionId() + ".description_1"));
@@ -39,10 +39,10 @@ public final class SnowMelterItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         if (!(context.getPlayer() instanceof ServerPlayer player) || player.getCooldowns().isOnCooldown(this)) return InteractionResult.SUCCESS;
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         var pos = context.getClickedPos();
         player.getCooldowns().addCooldown(this, 5);
-        var advancement = player.server.getAdvancements().get(RemainingUtilityContent.id("hpsm_get"));
+        var advancement = player.server.getAdvancements().getAdvancement(RemainingUtilityContent.id("hpsm_get"));
         if (!area && advancement != null) {
             var progress = player.getAdvancements().getOrStartProgress(advancement);
             if (!progress.isDone()) for (String criterion : progress.getRemainingCriteria()) player.getAdvancements().award(advancement, criterion);

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "a a",
+    "a a"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:carborundum"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:carborundum_armor_boots"
+  }
+}

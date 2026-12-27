@@ -1,15 +1,17 @@
 package com.hp.thermalshockreforged.client;
 
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.model.AnimatedGeoModel;
+import software.bernie.geckolib3.model.provider.data.EntityModelData;
+import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.entity.ProboskerEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 public final class ProboskerRenderer extends GeoEntityRenderer<ProboskerEntity> {
     public ProboskerRenderer(EntityRendererProvider.Context context) {
@@ -18,33 +20,33 @@ public final class ProboskerRenderer extends GeoEntityRenderer<ProboskerEntity> 
     }
 
     @Override
-    public RenderType getRenderType(ProboskerEntity entity, ResourceLocation texture, MultiBufferSource buffers, float partialTick) {
+    public RenderType getRenderType(ProboskerEntity entity, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers, com.mojang.blaze3d.vertex.VertexConsumer vertices, int light, ResourceLocation texture) {
         return RenderType.entityTranslucent(texture);
     }
 
-    private static final class Model extends GeoModel<ProboskerEntity> {
+    private static final class Model extends AnimatedGeoModel<ProboskerEntity> {
         @Override
         public ResourceLocation getModelResource(ProboskerEntity entity) {
-            return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "geo/probosker.geo.json");
+            return new ResourceLocation(ThermalShockReforged.MOD_ID, "geo/probosker.geo.json");
         }
 
         @Override
         public ResourceLocation getTextureResource(ProboskerEntity entity) {
-            return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/entities/" + entity.texture() + ".png");
+            return new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/entities/" + entity.texture() + ".png");
         }
 
         @Override
         public ResourceLocation getAnimationResource(ProboskerEntity entity) {
-            return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "animations/probosker.animation.json");
+            return new ResourceLocation(ThermalShockReforged.MOD_ID, "animations/probosker.animation.json");
         }
 
         @Override
-        public void setCustomAnimations(ProboskerEntity entity, long instance, AnimationState<ProboskerEntity> state) {
+        public void setCustomAnimations(ProboskerEntity entity, int instance, AnimationEvent state) {
             var head = getAnimationProcessor().getBone("head");
             if (head != null) {
-                var data = state.getData(DataTickets.ENTITY_MODEL_DATA);
-                head.setRotX(data.headPitch() * ((float) Math.PI / 180));
-                head.setRotY(data.netHeadYaw() * ((float) Math.PI / 180));
+                var data = ClipController.extra(state, EntityModelData.class);
+                head.setRotationX(data.headPitch * ((float) Math.PI / 180));
+                head.setRotationY(data.netHeadYaw * ((float) Math.PI / 180));
             }
         }
     }

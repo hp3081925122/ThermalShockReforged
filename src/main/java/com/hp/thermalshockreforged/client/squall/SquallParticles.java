@@ -12,11 +12,11 @@ import net.minecraft.util.Mth;
 
 final class SquallParticles {
     private static final int FULL_BRIGHT = 0xF000F0;
-    private static final SingleQuadParticle.FacingCameraMode FLAT = (rotation, camera, partialTick) -> rotation.rotationX(-Mth.HALF_PI);
+    private static final com.hp.thermalshockreforged.client.FacingParticle.Facing FLAT = (camera, partialTick) -> com.mojang.math.Vector3f.XP.rotation(-Mth.HALF_PI);
 
     private SquallParticles() { }
 
-    private abstract static class Animated extends TextureSheetParticle {
+    private abstract static class Animated extends com.hp.thermalshockreforged.client.FacingParticle {
         protected final SpriteSet sprites;
         protected Animated(ClientLevel level, double x, double y, double z, SpriteSet sprites, int lifetime) {
             super(level, x, y, z);
@@ -56,7 +56,7 @@ final class SquallParticles {
             quadSize = (float) radius;
             alpha = .9F;
         }
-        @Override public SingleQuadParticle.FacingCameraMode getFacingCameraMode() { return FLAT; }
+        @Override public com.hp.thermalshockreforged.client.FacingParticle.Facing getFacingCameraMode() { return FLAT; }
     }
 
     static final class Burst extends Animated {
@@ -71,7 +71,7 @@ final class SquallParticles {
             super(level, x, y, z, sprites, 8);
             quadSize = (float) size / 2;
         }
-        @Override public SingleQuadParticle.FacingCameraMode getFacingCameraMode() { return SingleQuadParticle.FacingCameraMode.LOOKAT_Y; }
+        @Override public com.hp.thermalshockreforged.client.FacingParticle.Facing getFacingCameraMode() { return com.hp.thermalshockreforged.client.FacingParticle.Facing.LOOKAT_Y; }
     }
 
     record WispProvider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {

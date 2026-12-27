@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "item": "thermal_shock_reforged:gardenling_constructor"
+    },
+    "title": {
+      "translate": "advancements.gardenling_get.title"
+    },
+    "description": {
+      "translate": "advancements.gardenling_get.descr"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "gardenling_get_0": {
+      "trigger": "minecraft:placed_block",
+      "conditions": {
+        "block": "thermal_shock_reforged:gardenling_constructor"
+      }
+    }
+  },
+  "rewards": {
+    "experience": 49
+  },
+  "parent": "thermal_shock_reforged:purifier_get"
+}

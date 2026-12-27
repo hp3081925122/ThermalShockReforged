@@ -5,7 +5,7 @@ import com.hp.thermalshockreforged.content.decor.geo.*;
 import com.hp.thermalshockreforged.world.timing.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.*;
@@ -20,18 +20,22 @@ import net.minecraft.world.level.storage.loot.parameters.*;
 import net.minecraft.world.phys.Vec3;
 
 public final class PylonCoreActivationEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private BlockPos anchor = BlockPos.ZERO;
     private String dimension = "";
     private boolean explosive;
-    private ResourceKey<LootTable> loot;
+    private net.minecraft.resources.ResourceLocation loot;
     private boolean armed;
     private boolean consumed;
     private int remaining = 40;
     public PylonCoreActivationEntity(EntityType<? extends PylonCoreActivationEntity> type, Level level) { super(type, level); noPhysics = true; setNoGravity(true); }
-    public static boolean begin(ServerLevel level, BlockPos pos, ResourceKey<LootTable> loot) {
+    public static boolean begin(ServerLevel level, BlockPos pos, net.minecraft.resources.ResourceLocation loot) {
         boolean explosive = loot == null;
         if (!(level.getBlockEntity(pos) instanceof GeoDecorBlockEntity core) || core.kind != GeoDecorKind.PYLON_CORE || core.getPersistentData().hasUUID(PylonCoreBlock.ACTIVATION_TOKEN)) return false;
-        if (!explosive && level.getServer().reloadableRegistries().getLootTable(loot) == LootTable.EMPTY) {
+        if (!explosive && level.getServer().getLootTables().get(loot) == LootTable.EMPTY) {
             ThermalShockReforged.LOGGER.warn("Pylon core dust table is unavailable; keeping inactive core: position={}", pos); return false;
         }
         var task = SanctumContent.CORE_ACTIVATION.get().create(level);
@@ -48,12 +52,12 @@ public final class PylonCoreActivationEntity extends Entity implements ServerEnd
         ThermalShockReforged.LOGGER.debug("Pylon core activation committed: position={}, dimension={}, explosive={}, task={}", pos, task.dimension, explosive, task.getUUID());
         return true;
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && !consumed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && !consumed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed || consumed || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             setPos(Vec3.atLowerCornerOf(anchor)); ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -74,7 +78,7 @@ public final class PylonCoreActivationEntity extends Entity implements ServerEnd
         consumed = true; discard();
         var core = ownCore(level);
         LootTable table = null;
-        if (!explosive) table = level.getServer().reloadableRegistries().getLootTable(loot);
+        if (!explosive) table = level.getServer().getLootTables().get(loot);
         if (!explosive && table == LootTable.EMPTY) {
             release(level, core); ThermalShockReforged.LOGGER.warn("Pylon core conversion cancelled because dust table disappeared: position={}, originalCorePresent={}", anchor, core != null); return;
         }
@@ -82,22 +86,22 @@ public final class PylonCoreActivationEntity extends Entity implements ServerEnd
             release(level, core);
             if (!explosive) { ThermalShockReforged.LOGGER.warn("Pylon core conversion removal was rejected: position={}", anchor); return; }
         }
-        if (explosive) { level.explode(null, anchor.getX(), anchor.getY() + 1.5, anchor.getZ(), 4, Level.ExplosionInteraction.BLOCK); return; }
+        if (explosive) { level.explode(null, anchor.getX(), anchor.getY() + 1.5, anchor.getZ(), 4, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY); return; }
         level.playSound(null, anchor, SoundEvents.CONDUIT_DEACTIVATE, SoundSource.NEUTRAL, 1, 1);
         level.playSound(null, anchor, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.NEUTRAL, .8F, 1);
         Vec3 origin = new Vec3(anchor.getX() + .5, anchor.getY() + 2.5, anchor.getZ() + .5);
-        var params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, origin).create(LootContextParamSets.CHEST);
+        var params = new LootContext.Builder(level).withParameter(LootContextParams.ORIGIN, origin).create(LootContextParamSets.CHEST);
         for (var stack : table.getRandomItems(params)) { var drop = new ItemEntity(level, origin.x, origin.y, origin.z, stack); drop.setDefaultPickUpDelay(); level.addFreshEntity(drop); }
         level.sendParticles(ParticleTypes.END_ROD, anchor.getX(), anchor.getY() + 1.5, anchor.getZ(), 30, .2, .2, .2, .2);
     }
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putLong("CoreAnchor", anchor.asLong()); tag.putString("CoreDimension", dimension); tag.putBoolean("CoreExplosive", explosive); if (loot != null) tag.putString("CoreLoot", loot.location().toString()); tag.putBoolean("CoreArmed", armed); tag.putBoolean("CoreConsumed", consumed); tag.putInt("CoreRemaining", remaining);
+        tag.putLong("CoreAnchor", anchor.asLong()); tag.putString("CoreDimension", dimension); tag.putBoolean("CoreExplosive", explosive); if (loot != null) tag.putString("CoreLoot", loot.toString()); tag.putBoolean("CoreArmed", armed); tag.putBoolean("CoreConsumed", consumed); tag.putInt("CoreRemaining", remaining);
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
-        anchor = BlockPos.of(tag.getLong("CoreAnchor")); dimension = tag.getString("CoreDimension"); explosive = tag.getBoolean("CoreExplosive"); consumed = tag.getBoolean("CoreConsumed"); remaining = Math.clamp(tag.getInt("CoreRemaining"), 1, 40);
+        anchor = BlockPos.of(tag.getLong("CoreAnchor")); dimension = tag.getString("CoreDimension"); explosive = tag.getBoolean("CoreExplosive"); consumed = tag.getBoolean("CoreConsumed"); remaining = net.minecraft.util.Mth.clamp(tag.getInt("CoreRemaining"), 1, 40);
         var lootId = ResourceLocation.tryParse(tag.getString("CoreLoot"));
         loot = null;
-        if (tag.contains("CoreLoot", 8) && lootId != null) loot = ResourceKey.create(Registries.LOOT_TABLE, lootId);
+        if (tag.contains("CoreLoot", 8) && lootId != null) loot = lootId;
         armed = tag.getBoolean("CoreArmed") && tag.contains("CoreAnchor", 99) && ResourceLocation.tryParse(dimension) != null && (explosive || loot != null);
     }
 }

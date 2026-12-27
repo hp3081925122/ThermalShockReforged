@@ -20,7 +20,7 @@ public final class WhistlerNoteEntity extends LegacyArrowEntity {
     @Override protected int lifetimeTicks() { return 40; }
     @Override public void tick() {
         super.tick();
-        if (level().isClientSide) level().addParticle(FaunaEntities.WHITE_ORB.get(), getX(), getY(), getZ(), 0, 0, 0);
+        if (getLevel().isClientSide) getLevel().addParticle(FaunaEntities.WHITE_ORB.get(), getX(), getY(), getZ(), 0, 0, 0);
     }
     public static WhistlerNoteEntity shoot(Level level, LivingEntity owner, RandomSource random) { return shoot(level, owner, random, .1F, 5, 5); }
     public static WhistlerNoteEntity shoot(Level level, LivingEntity owner, RandomSource random, float pullingPower) { return shoot(level, owner, random, pullingPower * .1F, 5, 5); }
@@ -36,7 +36,7 @@ public final class WhistlerNoteEntity extends LegacyArrowEntity {
         return note;
     }
     public static WhistlerNoteEntity shoot(LivingEntity owner, LivingEntity target) {
-        var note = new WhistlerNoteEntity(owner, owner.level());
+        var note = new WhistlerNoteEntity(owner, owner.getLevel());
         double dx = target.getX() - owner.getX();
         double dy = target.getY() + target.getEyeHeight() - 1.1;
         double dz = target.getZ() - owner.getZ();
@@ -45,16 +45,16 @@ public final class WhistlerNoteEntity extends LegacyArrowEntity {
         note.setBaseDamage(5);
         note.setImpactKnockback(5);
         note.setCritArrow(false);
-        owner.level().addFreshEntity(note);
+        owner.getLevel().addFreshEntity(note);
         return note;
     }
     public static WhistlerNoteEntity shootSpectre(LivingEntity owner, double damage) {
-        var note = new WhistlerNoteEntity(owner, owner.level());
+        var note = new WhistlerNoteEntity(owner, owner.getLevel());
         note.setPos(owner.getX(), owner.getEyeY(), owner.getZ());
         Vec3 view = owner.getLookAngle();
         note.shoot(view.x, view.y + .1, view.z, .3F, 0);
         note.setBaseDamage(damage); note.setImpactKnockback(0); note.setSilent(true); note.setCritArrow(false);
-        if (!owner.level().addFreshEntity(note)) ThermalShockReforged.LOGGER.warn("Spectre note spawn failed: caster={}", owner.getUUID());
+        if (!owner.getLevel().addFreshEntity(note)) ThermalShockReforged.LOGGER.warn("Spectre note spawn failed: caster={}", owner.getUUID());
         return note;
     }
 }

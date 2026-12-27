@@ -1,13 +1,13 @@
 package com.hp.thermalshockreforged.entity.mangler;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class ManglerCombatConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue HERALD_HEALTH, HERALD_ARMOR, HERALD_KNOCKBACK, HERALD_RESISTANCE, SUMMON_CHANCE;
-    public static final ModConfigSpec.IntValue SUMMON_COOLDOWN, SUMMON_CAP, SUMMON_LIFETIME, BOOST_COOLDOWN;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue HERALD_HEALTH, HERALD_ARMOR, HERALD_KNOCKBACK, HERALD_RESISTANCE, SUMMON_CHANCE;
+    public static final ForgeConfigSpec.IntValue SUMMON_COOLDOWN, SUMMON_CAP, SUMMON_LIFETIME, BOOST_COOLDOWN;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         builder.push("herald");
         HERALD_HEALTH = builder.comment("先驱首领最大生命值 / Herald maximum health").defineInRange("maxHealth", 275.0, 1.0, 1000000.0);
         HERALD_ARMOR = builder.comment("先驱首领护甲值 / Herald armor").defineInRange("armor", 16.0, 0.0, 1000.0);

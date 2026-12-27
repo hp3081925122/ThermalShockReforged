@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "a  ",
+    "aa ",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:soapstone"
+    }
+  },
+  "result": {
+    "count": 4,
+    "item": "thermal_shock_reforged:soapstone_stairs"
+  }
+}

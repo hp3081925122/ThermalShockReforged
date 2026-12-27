@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.content.armor.fabricated;
 import com.hp.thermalshockreforged.content.armor.ArmorContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,11 +14,10 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.living.EffectParticleModificationEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.TickEvent.PlayerTickEvent;
+import com.hp.thermalshockreforged.backport.Packets;
 
 public final class FabricatedArmorEvents {
     private static final String REMAINING = "thermal_shock_reforged_propulsion_remaining";
@@ -38,11 +37,11 @@ public final class FabricatedArmorEvents {
 
     public static void launch(Player player) {
         if (!(player instanceof ServerPlayer server) || !player.isAlive() || !player.isSprinting()
-                || !player.level().hasChunkAt(player.blockPosition()) || remaining(player) > 0) return;
+                || !player.getLevel().hasChunkAt(player.blockPosition()) || remaining(player) > 0) return;
         boolean scout = player.getItemBySlot(EquipmentSlot.HEAD).is(ArmorContent.SCOUT_HELMET.get());
         if (scout) {
             for (var piece : ArmorContent.CARBORUNDUM) {
-                var slot = piece.get().getEquipmentSlot();
+                var slot = piece.get().getSlot();
                 if (slot != EquipmentSlot.HEAD && !player.getItemBySlot(slot).is(piece.get())) {
                     scout = false;
                     break;
@@ -50,61 +49,62 @@ public final class FabricatedArmorEvents {
             }
         }
         if (scout) {
-            if (!player.level().getBlockState(BlockPos.containing(player.getX(), player.getY() - .1, player.getZ())).canOcclude()) return;
+            if (!player.getLevel().getBlockState(new BlockPos(player.getX(), player.getY() - .1, player.getZ())).canOcclude()) return;
         } else if (!player.getItemBySlot(EquipmentSlot.FEET).is(FabricatedArmorContent.PROPULSION_BOOTS.get())) return;
         player.getPersistentData().putInt(REMAINING, scout ? 30 : 135);
         player.getPersistentData().remove(SENT);
         visualMarker(player);
         Vec3 look = player.getLookAngle();
         // 服务端的玩家实体速度不包含客户端步行位移，使用收到的实际移动量。
-        player.setDeltaMovement(scout ? server.getKnownMovement().scale(12) : new Vec3(look.x * 3, 1, look.z * 3));
+        player.setDeltaMovement(scout ? new Vec3(server.getX() - server.xo, server.getY() - server.yo, server.getZ() - server.zo).scale(12) : new Vec3(look.x * 3, 1, look.z * 3));
         player.hurtMarked = true;
         server.connection.send(new ClientboundSetEntityMotionPacket(player));
-        server.serverLevel().sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), scout ? 3 : 12, .8, .1, .8, 1);
-        server.playNotifySound(BuiltInRegistries.SOUND_EVENT.get(FabricatedArmorContent.id("propulsionbootsactivate")), SoundSource.NEUTRAL, 1, scout ? 2 : 1);
-        com.hp.thermalshockreforged.ThermalShockReforged.LOGGER.debug("Propulsion boots launch sound sent to owner: player={}, dimension={}, position={}", server.getUUID(), server.level().dimension().location(), server.position());
+        server.getLevel().sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), scout ? 3 : 12, .8, .1, .8, 1);
+        server.playNotifySound(Registry.SOUND_EVENT.get(FabricatedArmorContent.id("propulsionbootsactivate")), SoundSource.NEUTRAL, 1, scout ? 2 : 1);
+        com.hp.thermalshockreforged.ThermalShockReforged.LOGGER.debug("Propulsion boots launch sound sent to owner: player={}, dimension={}, position={}", server.getUUID(), server.getLevel().dimension().location(), server.position());
         syncVisual(server);
     }
 
     public static void jump(Player player) {
         if (!(player instanceof ServerPlayer server) || !server.isAlive()
                 || !server.getItemBySlot(EquipmentSlot.CHEST).is(ArmorContent.GOOPACK.get())) return;
-        var level = server.serverLevel();
+        var level = server.getLevel();
         var below = server.blockPosition().below();
         if (!level.hasChunkAt(below) || level.getBlockFloorHeight(below) > 0) return;
-        var trail = BuiltInRegistries.ITEM.get(FabricatedArmorContent.id("slick_trail"));
+        var trail = Registry.ITEM.get(FabricatedArmorContent.id("slick_trail"));
         if (trail == net.minecraft.world.item.Items.AIR ||
                 server.getInventory().clearOrCountMatchingItems(stack -> stack.is(trail), 1, server.inventoryMenu.getCraftSlots()) == 0) return;
-        var motion = server.getKnownMovement();
+        var motion = new Vec3(server.getX() - server.xo, server.getY() - server.yo, server.getZ() - server.zo);
         server.setDeltaMovement(motion.x, .5, motion.z);
         server.hurtMarked = true;
         server.connection.send(new ClientboundSetEntityMotionPacket(server));
-        level.playSound(null, server.blockPosition(), BuiltInRegistries.SOUND_EVENT.get(FabricatedArmorContent.id("splooge")), SoundSource.NEUTRAL, .2F, 1);
-        if (BuiltInRegistries.PARTICLE_TYPE.get(FabricatedArmorContent.id("goo_fart")) instanceof SimpleParticleType particle) {
+        level.playSound(null, server.blockPosition(), Registry.SOUND_EVENT.get(FabricatedArmorContent.id("splooge")), SoundSource.NEUTRAL, .2F, 1);
+        if (Registry.PARTICLE_TYPE.get(FabricatedArmorContent.id("goo_fart")) instanceof SimpleParticleType particle) {
             level.sendParticles(particle, server.getX(), server.getY() + 1.5, server.getZ(), 1, 0, 0, 0, 0);
         }
     }
 
-    private static int remaining(Player player) { return Math.clamp(player.getPersistentData().getInt(REMAINING), 0, 135); }
+    private static int remaining(Player player) { return net.minecraft.util.Mth.clamp(player.getPersistentData().getInt(REMAINING), 0, 135); }
 
     private static void visualMarker(Player player) {
-        if (!player.hasEffect(FabricatedArmorContent.COOLDOWN_VISUAL)) player.addEffect(new MobEffectInstance(FabricatedArmorContent.COOLDOWN_VISUAL, -1, 1, false, true));
+        if (!player.hasEffect(FabricatedArmorContent.COOLDOWN_VISUAL.get())) player.addEffect(new MobEffectInstance(FabricatedArmorContent.COOLDOWN_VISUAL.get(), -1, 1, false, true));
     }
 
-    static void tick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+    static void tick(PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        if (!(event.player instanceof ServerPlayer player)) return;
         if (!player.isAlive()) { clear(player); return; }
         int ticks = remaining(player);
         if (ticks > 0) {
             if (--ticks == 0) {
                 clear(player);
-                player.level().playSound(null, player.blockPosition(), BuiltInRegistries.SOUND_EVENT.get(FabricatedArmorContent.id("cooldownend")), SoundSource.PLAYERS, .2F, 1);
+                player.getLevel().playSound(null, player.blockPosition(), Registry.SOUND_EVENT.get(FabricatedArmorContent.id("cooldownend")), SoundSource.PLAYERS, .2F, 1);
             } else {
                 player.getPersistentData().putInt(REMAINING, ticks);
                 visualMarker(player);
                 syncVisual(player);
             }
-        } else if (player.hasEffect(FabricatedArmorContent.COOLDOWN_VISUAL) || player.getPersistentData().getBoolean(SENT)) clear(player);
+        } else if (player.hasEffect(FabricatedArmorContent.COOLDOWN_VISUAL.get()) || player.getPersistentData().getBoolean(SENT)) clear(player);
         if (eligible(player) && player.getItemBySlot(EquipmentSlot.HEAD).is(FabricatedArmorContent.SILENCED_HELMET.get())) {
             player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, true, false));
         }
@@ -114,8 +114,8 @@ public final class FabricatedArmorEvents {
         float red = 2 * (153 / 255F), green = red, blue = red;
         int weight = 2;
         for (var effect : player.getActiveEffects()) {
-            if (!effect.isVisible() || effect.is(FabricatedArmorContent.COOLDOWN_VISUAL)) continue;
-            int color = effect.getEffect().value().getColor();
+            if (!effect.isVisible() || effect.getEffect() == FabricatedArmorContent.COOLDOWN_VISUAL.get()) continue;
+            int color = effect.getEffect().getColor();
             int amount = effect.getAmplifier() + 1;
             red += amount * ((color >> 16) & 255) / 255F;
             green += amount * ((color >> 8) & 255) / 255F;
@@ -130,12 +130,9 @@ public final class FabricatedArmorEvents {
         if (player.getPersistentData().getBoolean(SENT) && player.getPersistentData().getInt(COLOR) == color) return;
         player.getPersistentData().putInt(COLOR, color);
         player.getPersistentData().putBoolean(SENT, true);
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new FabricatedArmorPayloads.Visual(player.getId(), player.getUUID(), color, true));
+        Packets.sendToPlayersTrackingEntityAndSelf(player, new FabricatedArmorPayloads.Visual(player.getId(), player.getUUID(), color, true));
     }
 
-    static void particles(EffectParticleModificationEvent event) {
-        if (event.getEntity() instanceof Player player && player.hasEffect(FabricatedArmorContent.COOLDOWN_VISUAL)) event.setVisible(false);
-    }
 
     static void login(PlayerEvent.PlayerLoggedInEvent event) { refreshSession(event.getEntity()); }
     static void dimension(PlayerEvent.PlayerChangedDimensionEvent event) { refreshSession(event.getEntity()); }
@@ -150,7 +147,7 @@ public final class FabricatedArmorEvents {
 
     static void tracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer observer && event.getTarget() instanceof Player target && remaining(target) > 0) {
-            PacketDistributor.sendToPlayer(observer, new FabricatedArmorPayloads.Visual(target.getId(), target.getUUID(), color(target), true));
+            Packets.sendToPlayer(observer, new FabricatedArmorPayloads.Visual(target.getId(), target.getUUID(), color(target), true));
         }
     }
 
@@ -159,8 +156,8 @@ public final class FabricatedArmorEvents {
         player.getPersistentData().remove(REMAINING);
         player.getPersistentData().remove(COLOR);
         player.getPersistentData().remove(SENT);
-        player.removeEffect(FabricatedArmorContent.COOLDOWN_VISUAL);
-        if (sent) PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new FabricatedArmorPayloads.Visual(player.getId(), player.getUUID(), 0, false));
+        player.removeEffect(FabricatedArmorContent.COOLDOWN_VISUAL.get());
+        if (sent) Packets.sendToPlayersTrackingEntityAndSelf(player, new FabricatedArmorPayloads.Visual(player.getId(), player.getUUID(), 0, false));
     }
 
     static void death(LivingDeathEvent event) { if (event.getEntity() instanceof ServerPlayer player) clear(player); }

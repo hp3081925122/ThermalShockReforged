@@ -7,7 +7,7 @@ import java.util.*;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
@@ -22,7 +22,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
 
 public final class HuntressTaskEntity extends Entity implements ServerEndTickTask {
-    private static final ResourceKey<DamageType> DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, HuntressContent.id("errant_damage"));
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    private static final String DAMAGE_TYPE = HuntressContent.id("errant_damage").getPath();
     private UUID caster;
     private UUID target;
     private int targetEntityId;
@@ -59,12 +63,12 @@ public final class HuntressTaskEntity extends Entity implements ServerEndTickTas
     private LivingEntity victim(ServerLevel server) { return target != null && server.getEntity(target) instanceof LivingEntity living && (!playerTarget || living.getId() == targetEntityId && originalPlayer != null && originalPlayer.get() == living) ? living : null; }
     void captureCaster(HuntressBossEntity owner) { casterOrigin = owner.position(); look = owner.getLookAngle(); eyeHeight = owner.getEyeHeight(); setPos(casterOrigin); }
     private void snapshot(ServerLevel server, HuntressBossEntity owner) { if (owner != null) captureCaster(owner); var victim = victim(server); if (victim != null) targetOrigin = victim.position(); setPos(casterOrigin); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             if (skill != 0) snapshot(server, owner(server));
             ServerEndTickTasks.schedule(server, getUUID());
@@ -99,7 +103,7 @@ public final class HuntressTaskEntity extends Entity implements ServerEndTickTas
                 teleportOwner(owner, targetOrigin);
             }
             if (current == 44) {
-                sound(server, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1);
+                sound(server, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1);
                 server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, soundOrigin.x, soundOrigin.y, soundOrigin.z, 1, .001, .001, .001, 0);
                 strike(server, false);
             }
@@ -116,7 +120,7 @@ public final class HuntressTaskEntity extends Entity implements ServerEndTickTas
         var entities = server.getEntitiesOfClass(Entity.class, new AABB(casterOrigin, casterOrigin).inflate(2.5),
                 entity -> entity != this && !(entity instanceof net.minecraft.world.entity.item.ItemEntity) && !(entity instanceof ExperienceOrb))
                 .stream().sorted(Comparator.comparingDouble(entity -> entity.distanceToSqr(casterOrigin))).toList();
-        var source = new DamageSource(server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE));
+        var source = com.hp.thermalshockreforged.content.ModDamageTypes.source(DAMAGE_TYPE);
         for (var entity : entities) {
             if (entity.getUUID().equals(caster) || entity instanceof LivingEntity living && living.isBlocking()) continue;
             double armor = entity instanceof LivingEntity living ? living.getArmorValue() : 0;
@@ -128,8 +132,8 @@ public final class HuntressTaskEntity extends Entity implements ServerEndTickTas
             if (strength > 0) { Vec3 vector = skill == 2 ? new Vec3(0, 1, 0) : second ? new Vec3(look.x, .4, look.z) : look; entity.setDeltaMovement(vector.scale(strength)); entity.hasImpulse = true; entity.hurtMarked = true; }
         }
     }
-    private void sound(ServerLevel server, SoundEvent sound, SoundSource source, float pitch) { server.playSound(null, BlockPos.containing(soundOrigin), sound, source, 1, pitch); }
-    private static double finite(double value) { return Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0; }
+    private void sound(ServerLevel server, SoundEvent sound, SoundSource source, float pitch) { server.playSound(null, new BlockPos(soundOrigin), sound, source, 1, pitch); }
+    private static double finite(double value) { return Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0; }
     private static boolean valid(Vec3 value) { return Double.isFinite(value.x) && Double.isFinite(value.y) && Double.isFinite(value.z); }
     private static void putVector(CompoundTag tag, String key, Vec3 value) { tag.putDouble(key + "X", value.x); tag.putDouble(key + "Y", value.y); tag.putDouble(key + "Z", value.z); }
     private static Vec3 getVector(CompoundTag tag, String key) { return new Vec3(tag.getDouble(key + "X"), tag.getDouble(key + "Y"), tag.getDouble(key + "Z")); }
@@ -140,7 +144,7 @@ public final class HuntressTaskEntity extends Entity implements ServerEndTickTas
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         caster = tag.hasUUID("HuntressCaster") ? tag.getUUID("HuntressCaster") : null; target = tag.hasUUID("HuntressTarget") ? tag.getUUID("HuntressTarget") : null; targetEntityId = tag.getInt("HuntressTargetEntityId"); playerTarget = !tag.contains("HuntressPlayerTarget") || tag.getBoolean("HuntressPlayerTarget"); originalPlayer = null;
-        dimension = tag.getString("HuntressDimension"); skill = Math.clamp(tag.getInt("HuntressSkill"), 0, 2); elapsed = Math.clamp(tag.getInt("HuntressElapsed"), 0, 44); damage = finite(tag.getDouble("HuntressDamage")); knockback = Math.clamp(finite(tag.getDouble("HuntressKnockback")), 0, 2); eyeHeight = Math.clamp(finite(tag.getDouble("HuntressEyeHeight")), 0, 16);
+        dimension = tag.getString("HuntressDimension"); skill = net.minecraft.util.Mth.clamp(tag.getInt("HuntressSkill"), 0, 2); elapsed = net.minecraft.util.Mth.clamp(tag.getInt("HuntressElapsed"), 0, 44); damage = finite(tag.getDouble("HuntressDamage")); knockback = net.minecraft.util.Mth.clamp(finite(tag.getDouble("HuntressKnockback")), 0, 2); eyeHeight = net.minecraft.util.Mth.clamp(finite(tag.getDouble("HuntressEyeHeight")), 0, 16);
         soundOrigin = getVector(tag, "HuntressSound"); casterOrigin = getVector(tag, "HuntressCasterPos"); targetOrigin = getVector(tag, "HuntressTargetPos"); look = getVector(tag, "HuntressLook");
         int end = skill == 0 ? 8 : skill == 1 ? 19 : 44;
         armed = tag.getBoolean("HuntressArmed") && caster != null && (skill == 0 || target != null && !target.equals(caster)) && elapsed < end && valid(soundOrigin) && valid(casterOrigin) && valid(targetOrigin) && valid(look) && look.lengthSqr() <= 1.01;

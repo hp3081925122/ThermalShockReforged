@@ -6,7 +6,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -17,7 +17,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -65,14 +65,14 @@ public final class SquallEntity extends Monster {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 554).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 10).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.FOLLOW_RANGE, 64).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.STEP_HEIGHT, 5);
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 554).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 10).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.FOLLOW_RANGE, 64).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (5) - 0.6F);
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(CAST, NONE);
-        builder.define(ENRAGED, false);
-        builder.define(LIT, false);
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(CAST, NONE);
+        entityData.define(ENRAGED, false);
+        entityData.define(LIT, false);
     }
 
     public int cast() { return entityData.get(CAST); }
@@ -84,18 +84,18 @@ public final class SquallEntity extends Monster {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, false, false));
     }
 
-    @Override public boolean ignoreExplosion(Explosion explosion) { return true; }
+    @Override public boolean ignoreExplosion() { return true; }
     @Override public boolean isPushedByFluid() { return false; }
     @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
 
     @Override public boolean hurt(DamageSource source, float amount) {
-        if (source.is(DamageTypes.IN_FIRE) || source.getDirectEntity() instanceof ThrownPotion || source.getDirectEntity() instanceof AreaEffectCloud || source.is(DamageTypes.FALL) || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.LIGHTNING_BOLT) || source.is(DamageTypes.EXPLOSION) || source.is(DamageTypes.PLAYER_EXPLOSION) || source.is(DamageTypes.FALLING_ANVIL) || source.is(DamageTypes.DRAGON_BREATH) || source.is(DamageTypes.WITHER) || source.is(DamageTypes.WITHER_SKULL)) return false;
+        if ("inFire".equals(source.getMsgId()) || source.getDirectEntity() instanceof ThrownPotion || source.getDirectEntity() instanceof AreaEffectCloud || "fall".equals(source.getMsgId()) || "cactus".equals(source.getMsgId()) || "drown".equals(source.getMsgId()) || "lightningBolt".equals(source.getMsgId()) || "explosion".equals(source.getMsgId()) || "explosion.player".equals(source.getMsgId()) || "anvil".equals(source.getMsgId()) || "dragonBreath".equals(source.getMsgId()) || "wither".equals(source.getMsgId()) || "witherSkull".equals(source.getMsgId())) return false;
         if (lit()) amount *= SquallConfig.LIGHT_DAMAGE_MULTIPLIER.get().floatValue();
         return super.hurt(source, amount);
     }
 
     private void applyConfiguredAttributes() {
-        if (level().isClientSide || attributesApplied || !SquallConfig.SPEC.isLoaded()) return;
+        if (getLevel().isClientSide || attributesApplied || !SquallConfig.SPEC.isLoaded()) return;
         float previous = getHealth();
         boolean wasFull = previous >= getMaxHealth() - 1.0E-3F;
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(SquallConfig.HEALTH.get());
@@ -107,13 +107,13 @@ public final class SquallEntity extends Monster {
         attributesApplied = true;
     }
 
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); applyConfiguredAttributes(); }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); applyConfiguredAttributes(); }
 
     @Override public void tick() {
         super.tick();
-        if (!level().isClientSide || !isAlive()) return;
+        if (!getLevel().isClientSide || !isAlive()) return;
         RandomSource random = getRandom();
-        if (tickCount % 3 == 0) level().addParticle(SquallContent.WISP.get(), getX() + (random.nextDouble() - .5) * .9, getY() + .9 + random.nextDouble() * .9, getZ() + (random.nextDouble() - .5) * .9, 0, .02, 0);
+        if (tickCount % 3 == 0) getLevel().addParticle(SquallContent.WISP.get(), getX() + (random.nextDouble() - .5) * .9, getY() + .9 + random.nextDouble() * .9, getZ() + (random.nextDouble() - .5) * .9, 0, .02, 0);
         if (cast() != GALE) return;
         for (int index = 0; index < 2; index++) {
             double angle = random.nextDouble() * Math.PI * 2;
@@ -121,16 +121,16 @@ public final class SquallEntity extends Monster {
             double x = getX() + Math.cos(angle) * distance;
             double y = getY() + .3 + random.nextDouble() * 1.5;
             double z = getZ() + Math.sin(angle) * distance;
-            level().addParticle(SquallContent.WISP.get(), x, y, z, (getX() - x) * .045, (getY() + 1.2 - y) * .045, (getZ() - z) * .045);
+            getLevel().addParticle(SquallContent.WISP.get(), x, y, z, (getX() - x) * .045, (getY() + 1.2 - y) * .045, (getZ() - z) * .045);
         }
     }
 
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         applyConfiguredAttributes();
-        if (!(level() instanceof ServerLevel server)) return;
+        if (!(getLevel() instanceof ServerLevel server)) return;
         boolean wasLit = lit();
-        boolean lit = server.getBrightness(LightLayer.BLOCK, BlockPos.containing(getEyePosition())) >= SquallConfig.LIGHT_LEVEL.get();
+        boolean lit = server.getBrightness(LightLayer.BLOCK, new BlockPos(getEyePosition())) >= SquallConfig.LIGHT_LEVEL.get();
         entityData.set(LIT, lit);
         if (lit && !wasLit) {
             sound(position(), "monolithhurt", 1, .5F);
@@ -278,7 +278,7 @@ public final class SquallEntity extends Monster {
             Vec3 toward = center.subtract(player.position());
             double distance = toward.length();
             if (distance < 1.5 || distance > radius) continue;
-            double resist = Math.clamp(1 - player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
+            double resist = net.minecraft.util.Mth.clamp(1 - player.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
             if (resist <= 0) continue;
             player.push(toward.x / distance * strength * resist, 0, toward.z / distance * strength * resist);
             player.hurtMarked = true;
@@ -291,12 +291,12 @@ public final class SquallEntity extends Monster {
         for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, area, entity -> entity != this && entity.isAlive() && !(entity instanceof Enemy))) {
             if (victim instanceof Player player && (player.isCreative() || player.isSpectator())) continue;
             if (victim.position().subtract(center).horizontalDistanceSqr() > reach) continue;
-            if (!victim.hurt(damageSources().mobAttack(this), (float) damage)) continue;
+            if (!victim.hurt(net.minecraft.world.damagesource.DamageSource.mobAttack(this), (float) damage)) continue;
             Vec3 away = victim.position().subtract(center);
             if (away.horizontalDistanceSqr() < 1.0E-4) away = victim.position().subtract(position());
             victim.knockback(SquallConfig.SKILL_KNOCKBACK.get(), -away.x, -away.z);
             if (lift) {
-                double resist = Math.clamp(1 - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
+                double resist = net.minecraft.util.Mth.clamp(1 - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
                 if (resist > 0) victim.push(0, .25 * resist, 0);
             }
             victim.hurtMarked = true;
@@ -309,7 +309,7 @@ public final class SquallEntity extends Monster {
     }
 
     private static Vec3 ground(ServerLevel server, Vec3 position) {
-        BlockPos.MutableBlockPos cursor = BlockPos.containing(position).mutable();
+        BlockPos.MutableBlockPos cursor = new BlockPos(position).mutable();
         for (int step = 0; step < 6; step++) {
             BlockPos below = cursor.below();
             if (!server.getBlockState(below).getCollisionShape(server, below).isEmpty()) break;
@@ -327,15 +327,15 @@ public final class SquallEntity extends Monster {
     }
 
     private void sound(Vec3 at, String id, float volume, float pitch) {
-        var event = BuiltInRegistries.SOUND_EVENT.get(SquallContent.id(id));
-        if (event != null) level().playSound(null, at.x, at.y, at.z, event, SoundSource.HOSTILE, volume, pitch);
+        var event = Registry.SOUND_EVENT.get(SquallContent.id(id));
+        if (event != null) getLevel().playSound(null, at.x, at.y, at.z, event, SoundSource.HOSTILE, volume, pitch);
     }
 
     @Override public void die(DamageSource source) {
         super.die(source);
         if (!dead || deathAwarded || !(source.getEntity() instanceof ServerPlayer player)) return;
         deathAwarded = true;
-        var advancement = player.server.getAdvancements().get(SquallContent.id("squall_kill_get"));
+        var advancement = player.server.getAdvancements().getAdvancement(SquallContent.id("squall_kill_get"));
         if (advancement == null) ThermalShockReforged.LOGGER.warn("Squall kill advancement is unavailable: squall_kill_get");
         else {
             var progress = player.getAdvancements().getOrStartProgress(advancement);

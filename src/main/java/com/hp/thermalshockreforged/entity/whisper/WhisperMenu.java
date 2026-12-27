@@ -19,7 +19,7 @@ public final class WhisperMenu extends AbstractContainerMenu {
     private boolean changedPage, closed;
     public WhisperMenu(WhisperPage page, int id, Inventory inventory, int npcId, UUID npcUuid, BlockPos anchor, int intro) {
         super(WhisperContent.menu(page), id);
-        this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.anchor = anchor.immutable(); this.intro = intro; owner = inventory.player; level = owner.level();
+        this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.anchor = anchor.immutable(); this.intro = intro; owner = inventory.player; level = owner.getLevel();
         if (page.inventory) {
             for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col + (row + 1) * 9, 23 + col * 18, 99 + row * 18));
             for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 23 + col * 18, 157));
@@ -28,7 +28,7 @@ public final class WhisperMenu extends AbstractContainerMenu {
     private WhisperEntity npc() { return level.getEntity(npcId) instanceof WhisperEntity npc && npc.getUUID().equals(npcUuid) ? npc : null; }
     @Override public boolean stillValid(Player player) {
         var npc = npc();
-        return !closed && player == owner && player.level() == level && player.isAlive() && npc != null && npc.isAlive() && !npc.isRemoved() && player.distanceToSqr(npc) <= 64;
+        return !closed && player == owner && player.getLevel() == level && player.isAlive() && npc != null && npc.isAlive() && !npc.isRemoved() && player.distanceToSqr(npc) <= 64;
     }
     @Override public boolean clickMenuButton(Player player, int action) {
         if (changedPage || !(player instanceof ServerPlayer server) || server.containerMenu != this || !stillValid(player)) return false;
@@ -41,7 +41,7 @@ public final class WhisperMenu extends AbstractContainerMenu {
         return false;
     }
     private boolean buy(ServerPlayer player) {
-        var recipe = NpcTradeRecipe.get(player.level(), page.id);
+        var recipe = NpcTradeRecipe.get(player.getLevel(), page.id);
         if (recipe == null || !recipe.allowed(player) || !recipe.trade(player)) return false;
         broadcastChanges();
         ThermalShockReforged.LOGGER.debug("Whisper trade committed: player={}, page={}", player.getUUID(), page.id);
@@ -53,7 +53,7 @@ public final class WhisperMenu extends AbstractContainerMenu {
         if (!slot.hasItem()) return ItemStack.EMPTY;
         var stack = slot.getItem(); var original = stack.copy();
         if (index < 27 ? !moveItemStackTo(stack, 27, 36, true) : !moveItemStackTo(stack, 0, 27, false)) return ItemStack.EMPTY;
-        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
         if (stack.getCount() == original.getCount()) return ItemStack.EMPTY;
         slot.onTake(player, stack);
         ThermalShockReforged.LOGGER.debug("Whisper quick move committed: player={}, page={}, sourceSlot={}, reverseDestination={}", player.getUUID(), page.id, index, index < 27);

@@ -1,10 +1,17 @@
 package com.hp.thermalshockreforged.entity;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.MaterialContent;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
 import net.minecraft.resources.ResourceLocation;
@@ -16,7 +23,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -31,19 +38,15 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.event.EventHooks;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import net.minecraftforge.event.ForgeEventFactory;
 
 public final class ProboskerEntity extends TamableAnimal implements GeoEntity {
     private static final EntityDataAccessor<Boolean> PURPLE = SynchedEntityData.defineId(ProboskerEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final ResourceLocation MOVEMENT_LOCK = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "probosker_movement_lock");
-    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
-    private static final RawAnimation SIT = RawAnimation.begin().thenLoop("sit");
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private static final java.util.UUID MOVEMENT_LOCK = java.util.UUID.nameUUIDFromBytes(new ResourceLocation(ThermalShockReforged.MOD_ID, "probosker_movement_lock").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final AnimationBuilder WALK = new AnimationBuilder().loop("walk");
+    private static final AnimationBuilder SIT = new AnimationBuilder().loop("sit");
+    private static final AnimationBuilder IDLE = new AnimationBuilder().loop("idle");
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
 
     public ProboskerEntity(EntityType<? extends ProboskerEntity> type, Level level) {
         super(type, level);
@@ -55,13 +58,13 @@ public final class ProboskerEntity extends TamableAnimal implements GeoEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.MAX_HEALTH, 32)
-                .add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 6).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6);
+                .add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 6).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(PURPLE, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(PURPLE, false);
     }
 
     public String texture() {
@@ -88,7 +91,7 @@ public final class ProboskerEntity extends TamableAnimal implements GeoEntity {
     }
 
     private static boolean hasType(LivingEntity entity, String path) {
-        var id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        var id = Registry.ENTITY_TYPE.getKey(entity.getType());
         return id.getNamespace().equals(ThermalShockReforged.MOD_ID) && id.getPath().equals(path);
     }
 
@@ -100,7 +103,7 @@ public final class ProboskerEntity extends TamableAnimal implements GeoEntity {
     @Override
     public boolean isFood(ItemStack stack) {
         if (stack.is(Items.COD) || stack.is(Items.SALMON)) return true;
-        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        var id = Registry.ITEM.getKey(stack.getItem());
         return id.getNamespace().equals(ThermalShockReforged.MOD_ID) && switch (id.getPath()) {
             case "raw_sentrapede", "raw_crystal_koi", "raw_chromefish", "raw_pondler" -> true;
             default -> false;
@@ -111,22 +114,22 @@ public final class ProboskerEntity extends TamableAnimal implements GeoEntity {
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (stack.getItem() instanceof SpawnEggItem) return super.mobInteract(player, hand);
-        if (level().isClientSide) return isOwnedBy(player) || isFood(stack) ? InteractionResult.CONSUME : InteractionResult.PASS;
+        if (getLevel().isClientSide) return isOwnedBy(player) || isFood(stack) ? InteractionResult.CONSUME : InteractionResult.PASS;
         if (!isTame() && isFood(stack)) {
             usePlayerItem(player, hand, stack);
-            if (random.nextInt(3) == 0 && !EventHooks.onAnimalTame(this, player)) {
+            if (random.nextInt(3) == 0 && !ForgeEventFactory.onAnimalTame(this, player)) {
                 tame(player);
-                level().broadcastEntityEvent(this, (byte) 7);
+                getLevel().broadcastEntityEvent(this, (byte) 7);
             } else {
-                level().broadcastEntityEvent(this, (byte) 6);
+                getLevel().broadcastEntityEvent(this, (byte) 6);
             }
             setPersistenceRequired();
             return InteractionResult.SUCCESS;
         }
         if (isTame() && !isOwnedBy(player)) return InteractionResult.PASS;
         if (isOwnedBy(player) && isFood(stack) && getHealth() < getMaxHealth()) {
-            var food = stack.get(DataComponents.FOOD);
-            float healing = food == null ? 4 : food.nutrition();
+            var food = stack.getFoodProperties(this);
+            float healing = food == null ? 4 : food.getNutrition();
             usePlayerItem(player, hand, stack);
             heal(healing);
             return InteractionResult.SUCCESS;
@@ -143,15 +146,15 @@ public final class ProboskerEntity extends TamableAnimal implements GeoEntity {
             setShiftKeyDown(sitting);
             navigation.stop();
             setTarget(null);
-            level().playSound(null, blockPosition(), sitting ? SoundEvents.PUFFER_FISH_BLOW_OUT : SoundEvents.PUFFER_FISH_BLOW_UP, SoundSource.NEUTRAL, 1, 1);
+            getLevel().playSound(null, blockPosition(), sitting ? SoundEvents.PUFFER_FISH_BLOW_OUT : SoundEvents.PUFFER_FISH_BLOW_UP, SoundSource.NEUTRAL, 1, 1);
             return InteractionResult.SUCCESS;
         }
         return result;
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
-        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, group);
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, group, spawnTag);
         setPurple(random.nextDouble() < 0.4);
         return result;
     }
@@ -159,13 +162,13 @@ public final class ProboskerEntity extends TamableAnimal implements GeoEntity {
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
         ProboskerEntity child = ModEntities.PROBOSKER.get().create(level);
-        if (child != null) child.finalizeSpawn(level, level.getCurrentDifficultyAt(child.blockPosition()), MobSpawnType.BREEDING, null);
+        if (child != null) child.finalizeSpawn(level, level.getCurrentDifficultyAt(child.blockPosition()), MobSpawnType.BREEDING, null, null);
         return child;
     }
 
     @Override
     public boolean hurt(DamageSource source, float damage) {
-        return !source.is(DamageTypes.DROWN) && super.hurt(source, damage);
+        return !"drown".equals(source.getMsgId()) && super.hurt(source, damage);
     }
 
     @Override
@@ -189,14 +192,14 @@ public final class ProboskerEntity extends TamableAnimal implements GeoEntity {
     @Override
     public void baseTick() {
         super.baseTick();
-        if (!level().isClientSide()) {
+        if (!getLevel().isClientSide()) {
             boolean locked = isOrderedToSit() || isInSittingPose();
             if (isShiftKeyDown() != locked) setShiftKeyDown(locked);
             var speed = getAttribute(Attributes.MOVEMENT_SPEED);
             if (speed != null) {
                 if (locked) {
-                    if (!speed.hasModifier(MOVEMENT_LOCK)) {
-                        speed.addTransientModifier(new AttributeModifier(MOVEMENT_LOCK, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                    if ((speed.getModifier(MOVEMENT_LOCK) == null)) {
+                        speed.addTransientModifier(new AttributeModifier(MOVEMENT_LOCK, "thermal_shock_reforged:movement_lock", -1, AttributeModifier.Operation.MULTIPLY_TOTAL));
                     }
                 } else {
                     speed.removeModifier(MOVEMENT_LOCK);
@@ -221,16 +224,16 @@ public final class ProboskerEntity extends TamableAnimal implements GeoEntity {
     public void setAnimation(String animation) { triggerAnim("procedure", animation); }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP);
+    public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP);
         for (String animation : new String[]{"sit", "idle", "walk", "swim", "swim2", "swim3"}) {
-            procedure.triggerableAnim(animation, RawAnimation.begin().thenPlay(animation));
+            procedure.triggerableAnim(animation, new AnimationBuilder().playOnce(animation));
         }
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
-                ? PlayState.STOP : state.setAndContinue(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? WALK : isInSittingPose() ? SIT : IDLE)));
-        controllers.add(procedure);
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
+                ? PlayState.STOP : ClipController.play(state, state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? WALK : isInSittingPose() ? SIT : IDLE)));
+        controllers.addAnimationController(procedure);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 }

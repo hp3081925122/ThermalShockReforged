@@ -8,19 +8,17 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
@@ -29,51 +27,64 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class LootContent {
     private static final String UNLIMITED_KEY = ThermalShockReforged.MOD_ID + ":unlimited_lifetime";
-    private static final DeferredRegister<LootItemConditionType> CONDITIONS = DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<LootItemFunctionType<?>> FUNCTIONS = DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, ThermalShockReforged.MOD_ID);
-    public static final DeferredHolder<LootItemConditionType, LootItemConditionType> WORLD_CRUX = CONDITIONS.register("world_crux", () -> new LootItemConditionType(WorldCrux.CODEC));
-    public static final DeferredHolder<LootItemConditionType, LootItemConditionType> GAME_RULE = CONDITIONS.register("game_rule", () -> new LootItemConditionType(GameRule.CODEC));
-    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<UnlimitedLifetime>> UNLIMITED_LIFETIME = FUNCTIONS.register("unlimited_lifetime", () -> new LootItemFunctionType<>(UnlimitedLifetime.CODEC));
+    private static final DeferredRegister<LootItemConditionType> CONDITIONS = DeferredRegister.create(Registry.LOOT_ITEM_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<LootItemFunctionType> FUNCTIONS = DeferredRegister.create(Registry.LOOT_FUNCTION_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<LootItemConditionType> WORLD_CRUX = CONDITIONS.register("world_crux", () -> new LootItemConditionType(serializer(WorldCrux.CODEC)));
+    public static final RegistryObject<LootItemConditionType> GAME_RULE = CONDITIONS.register("game_rule", () -> new LootItemConditionType(serializer(GameRule.CODEC)));
+    public static final RegistryObject<LootItemFunctionType> UNLIMITED_LIFETIME = FUNCTIONS.register("unlimited_lifetime", () -> new LootItemFunctionType(serializer(UnlimitedLifetime.CODEC)));
+
+    private static <T> net.minecraft.world.level.storage.loot.Serializer<T> serializer(MapCodec<T> fields) {
+        return new net.minecraft.world.level.storage.loot.Serializer<>() {
+            @Override public void serialize(com.google.gson.JsonObject json, T value, com.google.gson.JsonSerializationContext context) {
+                var data = fields.codec().encodeStart(com.mojang.serialization.JsonOps.INSTANCE, value).getOrThrow(false, ThermalShockReforged.LOGGER::error);
+                data.getAsJsonObject().entrySet().forEach(entry -> json.add(entry.getKey(), entry.getValue()));
+            }
+
+            @Override public T deserialize(com.google.gson.JsonObject json, com.google.gson.JsonDeserializationContext context) {
+                return fields.codec().parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow(false, ThermalShockReforged.LOGGER::error);
+            }
+        };
+    }
 
     private LootContent() { }
 
     public static void register(IEventBus bus) {
         CONDITIONS.register(bus);
         FUNCTIONS.register(bus);
-        NeoForge.EVENT_BUS.addListener(LootContent::itemJoined);
+        MinecraftForge.EVENT_BUS.addListener(LootContent::itemJoined);
     }
 
     private static void itemJoined(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ItemEntity item)) return;
         var stack = item.getItem();
-        var data = stack.get(DataComponents.CUSTOM_DATA);
+        var data = stack.getTag();
         if (data == null || !data.contains(UNLIMITED_KEY)) return;
         var copy = stack.copy();
-        CustomData.update(DataComponents.CUSTOM_DATA, copy, tag -> tag.remove(UNLIMITED_KEY));
+        copy.removeTagKey(UNLIMITED_KEY);
         item.setItem(copy);
         item.setUnlimitedLifetime();
     }
 
-    public static ResourceKey<LootTable> table(String path) {
-        return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path));
+    public static net.minecraft.resources.ResourceLocation table(String path) {
+        return new ResourceLocation(ThermalShockReforged.MOD_ID, path);
     }
 
     public static List<ItemStack> roll(ServerLevel level, String path, Entity entity) {
-        var params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, entity.position()).withParameter(LootContextParams.THIS_ENTITY, entity).create(LootContextParamSets.GIFT);
-        return level.getServer().reloadableRegistries().getLootTable(table(path)).getRandomItems(params);
+        var params = new LootContext.Builder(level).withParameter(LootContextParams.ORIGIN, entity.position()).withParameter(LootContextParams.THIS_ENTITY, entity).create(LootContextParamSets.GIFT);
+        return level.getServer().getLootTables().get(table(path)).getRandomItems(params);
     }
 
     public static void dropBlockTable(ServerLevel level, String path, BlockState state, BlockPos pos, Vec3 at) {
-        var params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).withParameter(LootContextParams.BLOCK_STATE, state).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).create(LootContextParamSets.BLOCK);
-        for (var stack : level.getServer().reloadableRegistries().getLootTable(table(path)).getRandomItems(params)) spawn(level, at, stack, 10);
+        var params = new LootContext.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).withParameter(LootContextParams.BLOCK_STATE, state).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).create(LootContextParamSets.BLOCK);
+        for (var stack : level.getServer().getLootTables().get(table(path)).getRandomItems(params)) spawn(level, at, stack, 10);
     }
 
     public static boolean spawn(ServerLevel level, Vec3 at, ItemStack stack, int pickUpDelay) {
@@ -110,9 +121,9 @@ public final class LootContent {
     public record UnlimitedLifetime() implements LootItemFunction {
         static final UnlimitedLifetime INSTANCE = new UnlimitedLifetime();
         static final MapCodec<UnlimitedLifetime> CODEC = MapCodec.unit(INSTANCE);
-        @Override public LootItemFunctionType<UnlimitedLifetime> getType() { return UNLIMITED_LIFETIME.get(); }
+        @Override public LootItemFunctionType getType() { return UNLIMITED_LIFETIME.get(); }
         @Override public ItemStack apply(ItemStack stack, LootContext context) {
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean(UNLIMITED_KEY, true));
+            stack.getOrCreateTag().putBoolean(UNLIMITED_KEY, true);
             return stack;
         }
     }

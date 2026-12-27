@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "aba",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:bismuth"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:carborundum_sword"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:liteprism_sword"
+  }
+}

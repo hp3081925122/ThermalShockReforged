@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aa",
+    "aa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:polished_frostrock"
+    }
+  },
+  "result": {
+    "count": 4,
+    "item": "thermal_shock_reforged:frostrock_bricks"
+  }
+}

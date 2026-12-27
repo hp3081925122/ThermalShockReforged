@@ -4,7 +4,7 @@ import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.MaterialContent;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -23,28 +23,29 @@ public final class LiteprismSwordItem extends SwordItem {
         @Override public int getUses() { return 500; }
         @Override public float getSpeed() { return 10; }
         @Override public float getAttackDamageBonus() { return -1.5F; }
-        @Override public TagKey<Block> getIncorrectBlocksForDrops() { return BlockTags.INCORRECT_FOR_IRON_TOOL; }
+        @Override public int getLevel() { return 2; }
         @Override public int getEnchantmentValue() { return 19; }
         @Override public Ingredient getRepairIngredient() { return Ingredient.of(MaterialContent.items().get("bismuth").get()); }
     };
-    public LiteprismSwordItem() { super(TIER, new Properties().attributes(SwordItem.createAttributes(TIER, 3, 2))); }
-    @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder, InteractionHand hand) {
-        if (!(wielder.level() instanceof ServerLevel level)) return super.onEntitySwing(stack, wielder, hand);
-        level.playSound(null, wielder.blockPosition(), BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "weapon_swing")), SoundSource.NEUTRAL, .7F, 1);
-        if (!wielder.isShiftKeyDown()) return super.onEntitySwing(stack, wielder, hand);
+    public LiteprismSwordItem() { super(TIER, 3, 2, new Properties()); }
+    @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder) {
+        InteractionHand hand = wielder.getMainHandItem() == stack ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        if (!(wielder.getLevel() instanceof ServerLevel level)) return super.onEntitySwing(stack, wielder);
+        level.playSound(null, wielder.blockPosition(), Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "weapon_swing")), SoundSource.NEUTRAL, .7F, 1);
+        if (!wielder.isShiftKeyDown()) return super.onEntitySwing(stack, wielder);
         if (wielder instanceof Player player) {
-            if (player.getCooldowns().isOnCooldown(this)) return super.onEntitySwing(stack, wielder, hand);
-        } else if (wielder.getPersistentData().getLong(NEXT_CAST) > level.getGameTime()) return super.onEntitySwing(stack, wielder, hand);
+            if (player.getCooldowns().isOnCooldown(this)) return super.onEntitySwing(stack, wielder);
+        } else if (wielder.getPersistentData().getLong(NEXT_CAST) > level.getGameTime()) return super.onEntitySwing(stack, wielder);
         var position = wielder.getEyePosition().add(wielder.getLookAngle().scale(10));
-        var supernova = WeaponContent.PRISMATIC_SUPERNOVA.get().spawn(level, BlockPos.containing(position), MobSpawnType.MOB_SUMMONED);
+        var supernova = WeaponContent.PRISMATIC_SUPERNOVA.get().spawn(level, null, null, null, new BlockPos(position), MobSpawnType.MOB_SUMMONED, false, false);
         if (supernova != null && !supernova.isRemoved() && level.getEntity(supernova.getUUID()) == supernova) {
             supernova.setDeltaMovement(0, 0, 0);
             if (wielder instanceof Player player) player.getCooldowns().addCooldown(this, 20);
             else wielder.getPersistentData().putLong(NEXT_CAST, level.getGameTime() + 20);
         }
-        return super.onEntitySwing(stack, wielder, hand);
+        return super.onEntitySwing(stack, wielder);
     }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         lines.add(Component.translatable("item.thermal_shock_reforged.liteprism_sword.description_0"));
         lines.add(Component.translatable("item.thermal_shock_reforged.liteprism_sword.description_1"));

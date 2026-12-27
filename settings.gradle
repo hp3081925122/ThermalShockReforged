@@ -1,24 +1,12 @@
 pluginManagement {
     repositories {
-        // 使用 NeoForge userdev 插件所需的官方仓库。
-        mavenLocal()
+        // 使用 ForgeGradle 所需的官方插件仓库。
         gradlePluginPortal()
-        maven { url = 'https://maven.neoforged.net/releases' }
-    }
-}
-
-plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.9.0'
-}
-
-rootProject.name = 'thermal_shock_reforged'
-
-// 开发环境通过 Composite Build 直接链接本地 HPSlib 工程。
-def hpslibDir = file(providers.gradleProperty('hpslibDir').orElse('E:/模组/HPSlib/1211-neoforge-HPSlib').get())
-if (hpslibDir.isDirectory()) {
-    includeBuild(hpslibDir) {
-        dependencySubstitution {
-            substitute(module('org.hp.hpslib:hpslib')).using(project(':'))
+        maven {
+            name = 'MinecraftForge'
+            url = 'https://maven.minecraftforge.net/'
         }
     }
 }
+
+rootProject.name = 'ThermalShockReforged-1192'

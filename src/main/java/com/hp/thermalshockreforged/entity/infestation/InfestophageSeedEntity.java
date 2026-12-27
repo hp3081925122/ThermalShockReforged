@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.infestation;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
@@ -13,14 +21,10 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class InfestophageSeedEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(InfestophageSeedEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
 
     private boolean experiencePending;
     private java.util.UUID experienceSource;
@@ -31,13 +35,13 @@ public final class InfestophageSeedEntity extends PathfinderMob implements GeoEn
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.MAX_HEALTH, 2).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6);
+        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.MAX_HEALTH, 2).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TEXTURE, "texturespringy");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(TEXTURE, "texturespringy");
     }
 
     public String texture() { return entityData.get(TEXTURE); }
@@ -68,10 +72,10 @@ public final class InfestophageSeedEntity extends PathfinderMob implements GeoEn
         var direct = source.getDirectEntity();
         if (direct instanceof net.minecraft.world.entity.projectile.AbstractArrow || direct instanceof Player
                 || direct instanceof net.minecraft.world.entity.projectile.ThrownPotion || direct instanceof AreaEffectCloud) return false;
-        if (source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.FALL) || source.is(DamageTypes.CACTUS)
-                || source.is(DamageTypes.DROWN) || source.is(DamageTypes.LIGHTNING_BOLT) || source.is(DamageTypes.EXPLOSION)
-                || source.is(DamageTypes.TRIDENT) || source.is(DamageTypes.FALLING_ANVIL) || source.is(DamageTypes.DRAGON_BREATH)
-                || source.is(DamageTypes.WITHER) || source.is(DamageTypes.WITHER_SKULL)) return false;
+        if ("inFire".equals(source.getMsgId()) || "fall".equals(source.getMsgId()) || "cactus".equals(source.getMsgId())
+                || "drown".equals(source.getMsgId()) || "lightningBolt".equals(source.getMsgId()) || "explosion".equals(source.getMsgId())
+                || "trident".equals(source.getMsgId()) || "anvil".equals(source.getMsgId()) || "dragonBreath".equals(source.getMsgId())
+                || "wither".equals(source.getMsgId()) || "witherSkull".equals(source.getMsgId())) return false;
         return super.hurt(source, amount);
     }
 
@@ -87,7 +91,7 @@ public final class InfestophageSeedEntity extends PathfinderMob implements GeoEn
     @Override
     public void baseTick() {
         super.baseTick();
-        if (!(level() instanceof net.minecraft.server.level.ServerLevel server) || isRemoved()) return;
+        if (!(getLevel() instanceof net.minecraft.server.level.ServerLevel server) || isRemoved()) return;
         var outer = net.minecraft.world.phys.AABB.ofSize(position(), 18, 18, 18);
         var inner = net.minecraft.world.phys.AABB.ofSize(position(), 10, 10, 10);
         var players = server.getEntitiesOfClass(Player.class, outer, entity -> true);
@@ -107,14 +111,14 @@ public final class InfestophageSeedEntity extends PathfinderMob implements GeoEn
         if (!(nearest instanceof net.minecraft.server.level.ServerPlayer player)
                 || player.gameMode.getGameModeForPlayer() != net.minecraft.world.level.GameType.SURVIVAL) return;
         discard();
-        var spawned = InfestationEntities.INFESTOPHAGE.get().spawn(server, blockPosition(), MobSpawnType.MOB_SUMMONED);
+        var spawned = InfestationEntities.INFESTOPHAGE.get().spawn(server, null, null, null, blockPosition(), MobSpawnType.MOB_SUMMONED, false, false);
         if (spawned != null) spawned.setDeltaMovement(0, 0.3, 0);
         server.playSound(null, blockPosition(), SoundEvents.WITHER_BREAK_BLOCK, SoundSource.NEUTRAL, 0.5F, 0);
         server.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY(), getZ(), 30, 0.8, 1, 0.8, 0.2);
     }
 
     @Override
-    protected void dropExperience(Entity source) {
+    protected void dropExperience() { var source = getKillCredit();
         experiencePending = true;
         experienceSource = source == null ? null : source.getUUID();
     }
@@ -122,10 +126,10 @@ public final class InfestophageSeedEntity extends PathfinderMob implements GeoEn
     @Override
     protected void tickDeath() {
         deathTime++;
-        if (deathTime >= 40 && level() instanceof net.minecraft.server.level.ServerLevel server && !isRemoved()) {
+        if (deathTime >= 40 && getLevel() instanceof net.minecraft.server.level.ServerLevel server && !isRemoved()) {
             if (experiencePending) {
                 experiencePending = false;
-                super.dropExperience(experienceSource == null ? null : server.getEntity(experienceSource));
+                super.dropExperience();
             }
             server.broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
@@ -157,15 +161,15 @@ public final class InfestophageSeedEntity extends PathfinderMob implements GeoEn
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP)
-                .triggerableAnim("idle", RawAnimation.begin().thenPlay("idle"))
-                .triggerableAnim("walk", RawAnimation.begin().thenPlay("walk"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
-                ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop("idle"))));
-        controllers.add(procedure);
+    public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP)
+                .triggerableAnim("idle", new AnimationBuilder().playOnce("idle"))
+                .triggerableAnim("walk", new AnimationBuilder().playOnce("walk"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
+                ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop("idle"))));
+        controllers.addAnimationController(procedure);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 }

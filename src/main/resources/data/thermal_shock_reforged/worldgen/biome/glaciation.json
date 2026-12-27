@@ -1,5 +1,4 @@
 {
-  "has_precipitation": true,
   "temperature": 0,
   "downfall": 0.2,
   "effects": {
@@ -40,5 +39,6 @@
     [],
     [],
     []
-  ]
+  ],
+  "precipitation": "snow"
 }

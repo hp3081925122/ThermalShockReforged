@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.kofoni;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTask;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
@@ -15,23 +23,19 @@ import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.*;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class KofoniEntity extends PathfinderMob implements GeoEntity, ServerEndTickTask {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(KofoniEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
     private int wakeSchedule;
     public KofoniEntity(EntityType<? extends KofoniEntity> type, Level level) { super(type, level); xpReward = 0; setCustomName(Component.translatable("entity.thermal_shock_reforged.kofoni.display_name")); setCustomNameVisible(true); setPersistenceRequired(); }
-    public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 75).add(Attributes.ARMOR, 64).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.STEP_HEIGHT, 0); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "kofoni"); }
+    public static AttributeSupplier.Builder createAttributes() { return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 75).add(Attributes.ARMOR, 64).add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0) - 0.6F); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(TEXTURE, "kofoni"); }
     public String texture() { return entityData.get(TEXTURE); }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
     @Override public boolean hurt(DamageSource source, float amount) {
         if (source.getDirectEntity() instanceof AbstractArrow || source.getDirectEntity() instanceof ThrownPotion || source.getDirectEntity() instanceof AreaEffectCloud) return false;
-        if (source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.FALL) || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.LIGHTNING_BOLT) || source.is(DamageTypes.EXPLOSION) || source.is(DamageTypes.TRIDENT) || source.is(DamageTypes.FALLING_ANVIL) || source.is(DamageTypes.DRAGON_BREATH) || source.is(DamageTypes.WITHER) || source.is(DamageTypes.WITHER_SKULL)) return false;
+        if ("inFire".equals(source.getMsgId()) || "fall".equals(source.getMsgId()) || "cactus".equals(source.getMsgId()) || "drown".equals(source.getMsgId()) || "lightningBolt".equals(source.getMsgId()) || "explosion".equals(source.getMsgId()) || "trident".equals(source.getMsgId()) || "anvil".equals(source.getMsgId()) || "dragonBreath".equals(source.getMsgId()) || "wither".equals(source.getMsgId()) || "witherSkull".equals(source.getMsgId())) return false;
         return super.hurt(source, amount);
     }
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
@@ -40,20 +44,20 @@ public final class KofoniEntity extends PathfinderMob implements GeoEntity, Serv
             if (isShiftKeyDown()) {
                 triggerAnim("procedure", "wake");
                 wakeSchedule |= 1 << 19;
-                ServerEndTickTasks.schedule(serverPlayer.serverLevel(), getUUID());
+                ServerEndTickTasks.schedule(serverPlayer.getLevel(), getUUID());
                 ThermalShockReforged.LOGGER.debug("Kofoni wake armed: entity={}, pendingEndTickSlots={}", getUUID(), Integer.bitCount(wakeSchedule));
             } else {
                 KofoniContent.open(serverPlayer, this, blockPosition(), KofoniPage.MAIN);
             }
         }
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.sidedSuccess(getLevel().isClientSide);
     }
-    @Override public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor world, net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) { var result = super.finalizeSpawn(world, difficulty, reason, group); setNoGravity(true); return result; }
+    @Override public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor world, net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) { var result = super.finalizeSpawn(world, difficulty, reason, group, spawnTag); setNoGravity(true); return result; }
     @Override public void tick() {
         super.tick();
-        if (wakeSchedule != 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+        if (wakeSchedule != 0 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (wakeSchedule != 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (wakeSchedule != 0 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void endTick(ServerLevel server) {
         if (isRemoved() || wakeSchedule == 0) return;
         boolean completed = (wakeSchedule & 1) != 0;
@@ -67,15 +71,15 @@ public final class KofoniEntity extends PathfinderMob implements GeoEntity, Serv
         super.readAdditionalSaveData(tag);
         if (!tag.contains("NeoForgeData", 10) && tag.contains("ForgeData", 10)) getPersistentData().merge(tag.getCompound("ForgeData"));
         if (tag.contains("Texture")) entityData.set(TEXTURE, tag.getString("Texture"));
-        int legacyTicks = Math.clamp(tag.getInt("KofoniWakeTicks"), 0, 20);
+        int legacyTicks = net.minecraft.util.Mth.clamp(tag.getInt("KofoniWakeTicks"), 0, 20);
         wakeSchedule = tag.contains("KofoniWakeSchedule") ? tag.getInt("KofoniWakeSchedule") & 0xfffff : legacyTicks > 0 ? 1 << (legacyTicks - 1) : 0;
         if (wakeSchedule != 0) setShiftKeyDown(!tag.contains("KofoniWakeShifted") || tag.getBoolean("KofoniWakeShifted"));
         setPersistenceRequired();
     }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP).triggerableAnim("wake", RawAnimation.begin().thenPlay("wake"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(isShiftKeyDown() ? "sneak" : "idle2"))));
-        controllers.add(procedure);
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP).triggerableAnim("wake", new AnimationBuilder().playOnce("wake"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop(isShiftKeyDown() ? "sneak" : "idle2"))));
+        controllers.addAnimationController(procedure);
     }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
 }

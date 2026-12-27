@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "abb",
+    "bbc"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:phobotite"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:cobalt"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:cryonic_energy"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:cryonic_alloy"
+  }
+}

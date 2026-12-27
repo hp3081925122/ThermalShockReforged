@@ -1,5 +1,12 @@
 package com.hp.thermalshockreforged.client.titans;
 
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.model.AnimatedGeoModel;
+import software.bernie.geckolib3.model.provider.data.EntityModelData;
+import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
+import software.bernie.geckolib3.renderers.geo.GeoLayerRenderer;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.entity.titans.SkeletalTitanEntity;
 import com.hp.thermalshockreforged.entity.titans.TitanContent;
@@ -11,13 +18,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 
 public final class TitanRenderers {
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
@@ -26,19 +27,19 @@ public final class TitanRenderers {
         event.registerEntityRenderer(TitanContent.MANTLETITAN.get(), Renderer::new);
     }
 
-    private static ResourceLocation resource(String path) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path); }
-    private static final class Model extends GeoModel<SkeletalTitanEntity> {
+    private static ResourceLocation resource(String path) { return new ResourceLocation(ThermalShockReforged.MOD_ID, path); }
+    private static final class Model extends AnimatedGeoModel<SkeletalTitanEntity> {
         private String modelName(SkeletalTitanEntity entity) { return entity.kind() == SkeletalTitanEntity.Kind.FROST ? "frosttitan" : "skeletitan"; }
         @Override public ResourceLocation getModelResource(SkeletalTitanEntity entity) { return resource("geo/" + modelName(entity) + ".geo.json"); }
         @Override public ResourceLocation getTextureResource(SkeletalTitanEntity entity) { return resource("textures/entities/" + entity.texture() + ".png"); }
         @Override public ResourceLocation getAnimationResource(SkeletalTitanEntity entity) { return resource("animations/" + modelName(entity) + ".animation.json"); }
-        @Override public void setCustomAnimations(SkeletalTitanEntity entity, long instanceId, AnimationState<SkeletalTitanEntity> state) {
+        @Override public void setCustomAnimations(SkeletalTitanEntity entity, int instanceId, AnimationEvent state) {
             super.setCustomAnimations(entity, instanceId, state);
             var head = getAnimationProcessor().getBone("head");
-            var data = state.getData(DataTickets.ENTITY_MODEL_DATA);
+            var data = ClipController.extra(state, EntityModelData.class);
             if (head != null && data != null) {
-                head.setRotX(data.headPitch() * Mth.DEG_TO_RAD);
-                head.setRotY(data.netHeadYaw() * Mth.DEG_TO_RAD);
+                head.setRotationX(data.headPitch * Mth.DEG_TO_RAD);
+                head.setRotationY(data.netHeadYaw * Mth.DEG_TO_RAD);
             }
         }
     }
@@ -47,22 +48,23 @@ public final class TitanRenderers {
         private Renderer(EntityRendererProvider.Context context) {
             super(context, new Model());
             shadowRadius = .8F;
-            addRenderLayer(new Glow(this));
+            addLayer(new Glow(this));
         }
-        @Override public RenderType getRenderType(SkeletalTitanEntity entity, ResourceLocation texture, MultiBufferSource buffers, float partialTick) { return RenderType.entityTranslucent(texture); }
-        @Override public void preRender(PoseStack pose, SkeletalTitanEntity entity, BakedGeoModel model, MultiBufferSource buffers, VertexConsumer buffer, boolean isReRender, float partialTick, int light, int overlay, int color) {
-            scaleWidth = 1.6F;
-            scaleHeight = 1.6F;
-            super.preRender(pose, entity, model, buffers, buffer, isReRender, partialTick, light, overlay, color);
+        @Override public RenderType getRenderType(SkeletalTitanEntity entity, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers, com.mojang.blaze3d.vertex.VertexConsumer vertices, int light, ResourceLocation texture) { return RenderType.entityTranslucent(texture); }
+        @Override public void renderEarly(SkeletalTitanEntity entity, PoseStack pose, float partialTick, MultiBufferSource buffers, VertexConsumer buffer, int light, int overlay, float red, float green, float blue, float alpha) {
+            widthScale = 1.6F;
+            heightScale = 1.6F;
+            super.renderEarly(entity, pose, partialTick, buffers, buffer, light, overlay, red, green, blue, alpha);
         }
     }
 
-    private static final class Glow extends GeoRenderLayer<SkeletalTitanEntity> {
+    private static final class Glow extends GeoLayerRenderer<SkeletalTitanEntity> {
         private Glow(Renderer renderer) { super(renderer); }
-        @Override public void render(PoseStack pose, SkeletalTitanEntity entity, BakedGeoModel model, RenderType type, MultiBufferSource buffers, VertexConsumer buffer, float partialTick, int light, int overlay) {
+        @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, SkeletalTitanEntity entity, float swing, float amount, float partialTick, float age, float yaw, float pitch) {
+            var model = getEntityModel().getModel(getEntityModel().getModelResource(entity));
             if (entity.kind() != SkeletalTitanEntity.Kind.MANTLE) return;
             var glow = RenderType.eyes(resource("textures/entities/mantletitanglow.png"));
-            getRenderer().reRender(model, pose, buffers, entity, glow, buffers.getBuffer(glow), partialTick, light, OverlayTexture.NO_OVERLAY, -1);
+            getRenderer().render(model, entity, partialTick, glow, pose, buffers, buffers.getBuffer(glow), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         }
     }
 

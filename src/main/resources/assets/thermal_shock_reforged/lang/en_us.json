@@ -3474,5 +3474,12 @@
   "entity.thermal_shock_reforged.portrait_abyssi": "Ferrum Abyssi",
   "entity.thermal_shock_reforged.portrait_fshct": "fshct",
   "entity.thermal_shock_reforged.portrait_wander": "Informaniac",
-  "message.thermal_shock_reforged.cavebloomer.cells": "The sky crackles with electricity..."
+  "message.thermal_shock_reforged.cavebloomer.cells": "The sky crackles with electricity...",
+  "block.thermal_shock_reforged.trial_spawner": "Trial Spawner",
+  "effect.thermal_shock_reforged.trial_omen": "Trial Omen",
+  "entity.thermal_shock_reforged.ominous_item_spawner": "Ominous Item Spawner",
+  "block.thermal_shock_reforged.trial_spawner.hint": "Use a spawn egg on the cage to set the trial mob.",
+  "subtitles.thermal_shock_reforged.block.sniffer_egg.hatch": "Sniffer Egg hatches",
+  "subtitles.thermal_shock_reforged.block.sniffer_egg.crack": "Sniffer Egg cracks",
+  "subtitles.thermal_shock_reforged.block.amethyst_block.resonate": "Amethyst resonates"
 }

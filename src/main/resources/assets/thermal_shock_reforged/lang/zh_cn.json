@@ -3474,5 +3474,12 @@
   "entity.thermal_shock_reforged.portrait_abyssi": "Ferrum Abyssi",
   "entity.thermal_shock_reforged.portrait_fshct": "fshct",
   "entity.thermal_shock_reforged.portrait_wander": "Informaniac",
-  "message.thermal_shock_reforged.cavebloomer.cells": "天空中噼啪作响，电流四窜……"
+  "message.thermal_shock_reforged.cavebloomer.cells": "天空中噼啪作响，电流四窜……",
+  "block.thermal_shock_reforged.trial_spawner": "试炼刷怪笼",
+  "effect.thermal_shock_reforged.trial_omen": "试炼之兆",
+  "entity.thermal_shock_reforged.ominous_item_spawner": "不祥物品生成器",
+  "block.thermal_shock_reforged.trial_spawner.hint": "对笼子使用刷怪蛋来设置试炼生物。",
+  "subtitles.thermal_shock_reforged.block.sniffer_egg.hatch": "嗅探兽蛋：孵化",
+  "subtitles.thermal_shock_reforged.block.sniffer_egg.crack": "嗅探兽蛋：裂开",
+  "subtitles.thermal_shock_reforged.block.amethyst_block.resonate": "紫水晶：共振"
 }

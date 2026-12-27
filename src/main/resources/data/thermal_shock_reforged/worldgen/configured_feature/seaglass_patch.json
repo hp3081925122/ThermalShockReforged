@@ -2,9 +2,11 @@
   "type": "minecraft:disk",
   "config": {
     "radius": {
-      "type": "uniform",
-      "min_inclusive": 2,
-      "max_inclusive": 4
+      "type": "minecraft:uniform",
+      "value": {
+        "min_inclusive": 2,
+        "max_inclusive": 4
+      }
     },
     "half_height": 1,
     "target": {

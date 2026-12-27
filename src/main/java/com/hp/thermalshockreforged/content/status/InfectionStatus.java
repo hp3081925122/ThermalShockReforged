@@ -2,8 +2,7 @@ package com.hp.thermalshockreforged.content.status;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import java.util.Comparator;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -14,28 +13,28 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.*;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import com.hp.thermalshockreforged.backport.EntityTickEvent;
 
 public final class InfectionStatus {
     private static final String KEY = "thermal_shock_reforged:infection_tasks";
-    private static final ResourceLocation LOCK = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "infection_movement_lock");
-    private static final TagKey<EntityType<?>> INFECTING_MOBS = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "infecting_mobs"));
-    private static final ResourceLocation GRAVER = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "graver");
+    private static final java.util.UUID LOCK = java.util.UUID.nameUUIDFromBytes(new ResourceLocation(ThermalShockReforged.MOD_ID, "infection_movement_lock").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final TagKey<EntityType<?>> INFECTING_MOBS = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, new ResourceLocation(ThermalShockReforged.MOD_ID, "infecting_mobs"));
+    private static final ResourceLocation GRAVER = new ResourceLocation(ThermalShockReforged.MOD_ID, "graver");
     private InfectionStatus() { }
 
     public static void onAttack(LivingEntity patient, DamageSource source) {
         Entity attacker = source.getEntity();
-        if (!patient.level().isClientSide && attacker != null && attacker.getType().is(INFECTING_MOBS)
-                && !BuiltInRegistries.ENTITY_TYPE.getKey(patient.getType()).equals(GRAVER)) {
-            patient.addEffect(new MobEffectInstance(StatusContent.INFECTED, 200, 1));
+        if (!patient.getLevel().isClientSide && attacker != null && attacker.getType().is(INFECTING_MOBS)
+                && !Registry.ENTITY_TYPE.getKey(patient.getType()).equals(GRAVER)) {
+            patient.addEffect(new MobEffectInstance(StatusContent.INFECTED.get(), 200, 1));
         }
     }
 
     public static void onRemoved(LivingEntity patient) {
-        if (!(patient.level() instanceof ServerLevel level) || !patient.isAlive() || patient.hasEffect(StatusContent.PURIFIED)) return;
+        if (!(patient.getLevel() instanceof ServerLevel level) || !patient.isAlive() || patient.hasEffect(StatusContent.PURIFIED.get())) return;
         CompoundTag state = state(patient);
         String dimension = level.dimension().location().toString();
         if (!state.getString("Dimension").equals(dimension)) {
@@ -73,7 +72,7 @@ public final class InfectionStatus {
 
     private static void applyLock(LivingEntity entity) {
         AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null && !speed.hasModifier(LOCK)) speed.addTransientModifier(new AttributeModifier(LOCK, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        if (speed != null && (speed.getModifier(LOCK) == null)) speed.addTransientModifier(new AttributeModifier(LOCK, "thermal_shock_reforged:lock", -1, AttributeModifier.Operation.MULTIPLY_TOTAL));
     }
 
     public static void cancel(LivingEntity entity) {
@@ -83,7 +82,7 @@ public final class InfectionStatus {
     }
 
     public static void tick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof LivingEntity patient) || !(patient.level() instanceof ServerLevel level)) return;
+        if (!(event.getEntity() instanceof LivingEntity patient) || !(patient.getLevel() instanceof ServerLevel level)) return;
         StatusEvents.finishTimedHeal(patient);
         if (!patient.getPersistentData().contains(KEY, Tag.TAG_COMPOUND)) return;
         CompoundTag state = state(patient);
@@ -115,7 +114,7 @@ public final class InfectionStatus {
         }
         state.put("Tasks", tasks);
         for (int i = 0; i < ready.size(); i++) {
-            if (!patient.isAlive() || patient.isRemoved() || !patient.level().dimension().equals(level.dimension())) {
+            if (!patient.isAlive() || patient.isRemoved() || !patient.getLevel().dimension().equals(level.dimension())) {
                 cancel(patient);
                 return;
             }
@@ -126,7 +125,7 @@ public final class InfectionStatus {
 
     private static void execute(LivingEntity patient, ServerLevel level, CompoundTag task) {
         if (!(patient instanceof Player) || patient.getRandom().nextDouble() < 0.5) {
-            patient.addEffect(new MobEffectInstance(StatusContent.INFECTED, (int) Math.round(120 + patient.getRandom().nextDouble() * 80), 1, false, true));
+            patient.addEffect(new MobEffectInstance(StatusContent.INFECTED.get(), (int) Math.round(120 + patient.getRandom().nextDouble() * 80), 1, false, true));
         }
         if (!task.getBoolean("Burst")) return;
         Vec3 origin = new Vec3(task.getDouble("X"), task.getDouble("Y"), task.getDouble("Z"));
@@ -134,12 +133,12 @@ public final class InfectionStatus {
         for (Entity target : level.getEntitiesOfClass(Entity.class, new AABB(origin, origin).inflate(2.25),
                 target -> target != patient && !(target instanceof net.minecraft.world.entity.item.ItemEntity) && !(target instanceof ExperienceOrb))
                 .stream().sorted(Comparator.comparingDouble(target -> target.distanceToSqr(origin))).toList()) {
-            if (!patient.isAlive() || patient.isRemoved() || !patient.level().dimension().equals(level.dimension())) {
+            if (!patient.isAlive() || patient.isRemoved() || !patient.getLevel().dimension().equals(level.dimension())) {
                 cancel(patient);
                 return;
             }
-            target.hurt(level.damageSources().magic(), 5.0F);
-            if (target instanceof LivingEntity living) living.addEffect(new MobEffectInstance(StatusContent.INFECTED, (int) Math.round(220 + patient.getRandom().nextDouble() * 80), 1, false, true));
+            target.hurt(net.minecraft.world.damagesource.DamageSource.MAGIC, 5.0F);
+            if (target instanceof LivingEntity living) living.addEffect(new MobEffectInstance(StatusContent.INFECTED.get(), (int) Math.round(220 + patient.getRandom().nextDouble() * 80), 1, false, true));
         }
     }
 
@@ -158,7 +157,7 @@ public final class InfectionStatus {
         ListTag tasks = state.getList("Tasks", Tag.TAG_COMPOUND);
         while (tasks.size() > 20) tasks.remove(tasks.size() - 1);
         state.put("Tasks", tasks);
-        if (!patient.isAlive() || !state.getString("Dimension").equals(patient.level().dimension().location().toString())) {
+        if (!patient.isAlive() || !state.getString("Dimension").equals(patient.getLevel().dimension().location().toString())) {
             cancel(patient);
         } else if (state.getInt("LockRemaining") > 0) {
             applyLock(patient);

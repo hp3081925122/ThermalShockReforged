@@ -27,7 +27,7 @@ public final class LabMenu extends AbstractContainerMenu {
     private final Container output;
     private boolean changedPage, closed;
     public LabMenu(LabPage page, int id, Inventory inventory, int npcId, UUID npcUuid, BlockPos anchor, String blockId, String openingSound, int intro) {
-        super(LabContent.menu(page), id); this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.anchor = anchor.immutable(); this.blockId = blockId; this.openingSound = openingSound; this.intro = intro; owner = inventory.player; level = owner.level();
+        super(LabContent.menu(page), id); this.page = page; this.npcId = npcId; this.npcUuid = npcUuid; this.anchor = anchor.immutable(); this.blockId = blockId; this.openingSound = openingSound; this.intro = intro; owner = inventory.player; level = owner.getLevel();
         output = page == LabPage.ASSEMBLY && level.getBlockEntity(anchor) instanceof LabMachineBlockEntity machine && !machine.wallbore ? machine : new SimpleContainer(1);
         if (page == LabPage.ASSEMBLY) addSlot(new Slot(output, 0, 186, 15) { @Override public boolean mayPlace(ItemStack stack) { return false; } });
         if (page.inventory) {
@@ -38,9 +38,9 @@ public final class LabMenu extends AbstractContainerMenu {
     }
     private LabMachinistEntity npc() { return level.getEntity(npcId) instanceof LabMachinistEntity npc && npc.getUUID().equals(npcUuid) ? npc : null; }
     @Override public boolean stillValid(Player player) {
-        if (closed || player != owner || player.level() != level || !player.isAlive()) return false;
+        if (closed || player != owner || player.getLevel() != level || !player.isAlive()) return false;
         if (npcId >= 0) { var npc = npc(); return npc != null && npc.isAlive() && !npc.isRemoved() && player.distanceToSqr(npc) <= 64; }
-        if (!level.hasChunkAt(anchor) || player.distanceToSqr(anchor.getX() + .5, anchor.getY() + .5, anchor.getZ() + .5) > 64 || !net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(anchor).getBlock()).toString().equals(blockId)) return false;
+        if (!level.hasChunkAt(anchor) || player.distanceToSqr(anchor.getX() + .5, anchor.getY() + .5, anchor.getZ() + .5) > 64 || !net.minecraft.core.Registry.BLOCK.getKey(level.getBlockState(anchor).getBlock()).toString().equals(blockId)) return false;
         if (page != LabPage.ASSEMBLY) return true;
         return level.isClientSide || output == level.getBlockEntity(anchor) && player instanceof ServerPlayer server && QoMenu.completed(server, "icebreaker_1");
     }
@@ -72,8 +72,8 @@ public final class LabMenu extends AbstractContainerMenu {
         recipe.consume(player.getInventory(), plan);
         player.getInventory().setChanged();
         output.setItem(0, recipe.result().copy()); output.setChanged();
-        player.level().playSound(null, anchor, SoundEvents.CONDUIT_ACTIVATE, SoundSource.NEUTRAL, 1, 2);
-        player.level().playSound(null, anchor, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, 1, 1);
+        player.getLevel().playSound(null, anchor, SoundEvents.CONDUIT_ACTIVATE, SoundSource.NEUTRAL, 1, 2);
+        player.getLevel().playSound(null, anchor, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, 1, 1);
         LabPlayerState.award(player, "icebreaker_2"); LabPlayerState.sound(player, LabContent.id("thermalshockjingle"), anchor, 1, 1);
         broadcastChanges(); ThermalShockReforged.LOGGER.debug("Lab assembly committed: player={}, position={}", player.getUUID(), anchor); return true;
     }
@@ -84,7 +84,7 @@ public final class LabMenu extends AbstractContainerMenu {
         if (offset == 1 && index == 0) { if (!moveItemStackTo(stack, 1, 37, true)) return ItemStack.EMPTY; }
         else if (index < offset + 27) { if (!moveItemStackTo(stack, offset + 27, offset + 36, true)) return ItemStack.EMPTY; }
         else if (!moveItemStackTo(stack, offset, offset + 27, false)) return ItemStack.EMPTY;
-        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
         if (stack.getCount() == original.getCount()) return ItemStack.EMPTY;
         slot.onTake(player, stack);
         ThermalShockReforged.LOGGER.debug("Lab quick move committed: player={}, page={}, sourceSlot={}, playerSlotOffset={}", player.getUUID(), page.id, index, offset);

@@ -1,13 +1,13 @@
 package com.hp.thermalshockreforged.entity.sopel;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class SopelConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue HEALTH, ARMOR, DAMAGE, SPEED, RESISTANCE, SERVITOR_HEALTH, SERVITOR_DAMAGE;
-    public static final ModConfigSpec.IntValue SERVITOR_COOLDOWN;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue HEALTH, ARMOR, DAMAGE, SPEED, RESISTANCE, SERVITOR_HEALTH, SERVITOR_DAMAGE;
+    public static final ForgeConfigSpec.IntValue SERVITOR_COOLDOWN;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         builder.push("highDirectorSopel");
         HEALTH = builder.comment("最大生命值 / Maximum health").defineInRange("maxHealth", 400D, 1D, 1024D);
         ARMOR = builder.comment("护甲 / Armor").defineInRange("armor", 12D, 0D, 30D);

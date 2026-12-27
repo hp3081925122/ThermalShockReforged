@@ -10,10 +10,10 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 
 public final class RawTorpedoItem extends Item {
-    public RawTorpedoItem() { super(new Properties().stacksTo(1).food(new FoodProperties.Builder().nutrition(12).saturationModifier(2).build())); }
+    public RawTorpedoItem() { super(new Properties().stacksTo(1).food(new FoodProperties.Builder().nutrition(12).saturationMod(2).build())); }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, java.util.List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         lines.add(net.minecraft.network.chat.Component.translatable("item.thermal_shock_reforged.raw_torpedo.description_0"));
     }
@@ -35,7 +35,7 @@ public final class RawTorpedoItem extends Item {
     @Override
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
         if (!(entity instanceof ServerPlayer player)) return;
-        float power = BowItem.getPowerForTime(getUseDuration(stack, entity) - timeLeft);
+        float power = BowItem.getPowerForTime(getUseDuration(stack) - timeLeft);
         if (power < 0.1F) return;
         var ammo = findAmmo(player);
         if (!player.getAbilities().instabuild && ammo.isEmpty()) return;
@@ -43,7 +43,7 @@ public final class RawTorpedoItem extends Item {
         if (player.getAbilities().instabuild) {
             orb.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
         } else if (ammo.isDamageableItem()) {
-            ammo.hurtAndBreak(1, player.serverLevel(), player, broken -> { });
+            ammo.hurtAndBreak(1, player, broken -> { });
             if (ammo.isEmpty()) player.getInventory().removeItem(ammo);
         } else {
             ammo.shrink(1);

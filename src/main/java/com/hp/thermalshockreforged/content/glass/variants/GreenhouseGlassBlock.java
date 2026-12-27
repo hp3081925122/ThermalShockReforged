@@ -12,8 +12,8 @@ final class GreenhouseGlassBlock extends VariantGlassBlock {
     GreenhouseGlassBlock(Properties properties) { super(properties, 0); }
 
     @Override
-    protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
 }

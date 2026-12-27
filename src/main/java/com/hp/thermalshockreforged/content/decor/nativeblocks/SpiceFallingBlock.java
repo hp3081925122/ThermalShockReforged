@@ -7,19 +7,15 @@ import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 final class SpiceFallingBlock extends FallingBlock {
-    private static final MapCodec<SpiceFallingBlock> CODEC = simpleCodec(SpiceFallingBlock::new);
 
     SpiceFallingBlock(Properties properties) {
         super(properties);
     }
 
-    @Override
-    protected MapCodec<? extends FallingBlock> codec() {
-        return CODEC;
-    }
+
 
     @Override
-    protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
+    public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
         return 15;
     }
 }

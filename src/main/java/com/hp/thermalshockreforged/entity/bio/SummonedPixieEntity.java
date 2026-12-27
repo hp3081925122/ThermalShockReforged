@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.bio;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import com.hp.thermalshockreforged.content.status.StatusContent;
 import net.minecraft.world.effect.MobEffectInstance;
 
@@ -15,36 +23,32 @@ import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class SummonedPixieEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(SummonedPixieEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
 
     public SummonedPixieEntity(EntityType<? extends SummonedPixieEntity> type, Level level) {
         super(type, level);
         xpReward = 0;
         moveControl = new net.minecraft.world.entity.ai.control.FlyingMoveControl(this, 10, true);
     }
-    @Override public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
-        var result = super.finalizeSpawn(level, difficulty, reason, group);
-        addEffect(new MobEffectInstance(StatusContent.COOLDOWN, 320, 0, false, false));
+    @Override public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level, net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, net.minecraft.nbt.CompoundTag spawnTag) {
+        var result = super.finalizeSpawn(level, difficulty, reason, group, spawnTag);
+        addEffect(new MobEffectInstance(StatusContent.COOLDOWN.get(), 320, 0, false, false));
         return result;
     }
 
     @Override public void tick() {
         super.tick();
-        if (level() instanceof net.minecraft.server.level.ServerLevel server && isAlive() && !hasEffect(StatusContent.COOLDOWN)) {
+        if (getLevel() instanceof net.minecraft.server.level.ServerLevel server && isAlive() && !hasEffect(StatusContent.COOLDOWN.get())) {
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY(), getZ(), 5, .001, .001, .001, 0);
             discard();
         }
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "zerkglow"); }
+    protected void defineSynchedData() { super.defineSynchedData(); entityData.define(TEXTURE, "zerkglow"); }
     public String texture() { return entityData.get(TEXTURE); }
     public void setTexture(String value) { entityData.set(TEXTURE, value); }
     public void setAnimation(String value) { triggerAnim("procedure", value); }
@@ -65,7 +69,7 @@ public final class SummonedPixieEntity extends PathfinderMob implements GeoEntit
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow || source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.ThrownPotion || source.getDirectEntity() instanceof AreaEffectCloud) return false;
-        if (source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.FALL) || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.LIGHTNING_BOLT) || source.is(DamageTypes.EXPLOSION) || source.is(DamageTypes.TRIDENT) || source.is(DamageTypes.FALLING_ANVIL) || source.is(DamageTypes.DRAGON_BREATH) || source.is(DamageTypes.WITHER) || source.is(DamageTypes.WITHER_SKULL)) return false;
+        if ("inFire".equals(source.getMsgId()) || "fall".equals(source.getMsgId()) || "cactus".equals(source.getMsgId()) || "drown".equals(source.getMsgId()) || "lightningBolt".equals(source.getMsgId()) || "explosion".equals(source.getMsgId()) || "trident".equals(source.getMsgId()) || "anvil".equals(source.getMsgId()) || "dragonBreath".equals(source.getMsgId()) || "wither".equals(source.getMsgId()) || "witherSkull".equals(source.getMsgId())) return false;
         return super.hurt(source, amount);
     }
     @Override
@@ -74,14 +78,14 @@ public final class SummonedPixieEntity extends PathfinderMob implements GeoEntit
         if (parent.consumesAction() || !isAlive() || isRemoved()) return parent;
         var stack = player.getItemInHand(hand);
         if (!stack.is(net.minecraft.world.item.Items.GLASS_BOTTLE)) return parent;
-        if (!level().isClientSide) {
+        if (!getLevel().isClientSide) {
             if (!player.getAbilities().instabuild) stack.shrink(1);
             var bottled = new net.minecraft.world.item.ItemStack(AmbientContent.BOTTLED_PIXIE.get());
             if (stack.isEmpty()) player.setItemInHand(hand, bottled);
             else if (!player.getInventory().add(bottled)) player.drop(bottled, false);
             discard();
         }
-        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        return net.minecraft.world.InteractionResult.sidedSuccess(getLevel().isClientSide);
     }
     @Override
     protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) { return net.minecraft.sounds.SoundEvents.ALLAY_HURT; }
@@ -93,11 +97,11 @@ public final class SummonedPixieEntity extends PathfinderMob implements GeoEntit
     @Override
     public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); if (tag.contains("Texture")) setTexture(tag.getString("Texture"));  }
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP) .triggerableAnim("idle", RawAnimation.begin().thenPlay("idle"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop("idle"))));
-        controllers.add(procedure);
+    public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP) .triggerableAnim("idle", new AnimationBuilder().playOnce("idle"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop("idle"))));
+        controllers.addAnimationController(procedure);
     }
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 }

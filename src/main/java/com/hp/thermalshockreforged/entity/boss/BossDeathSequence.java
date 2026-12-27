@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.entity.boss;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -11,7 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 public final class BossDeathSequence {
-    private static final ResourceLocation SOUND = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "mob_death_explode");
+    private static final ResourceLocation SOUND = new ResourceLocation(ThermalShockReforged.MOD_ID, "mob_death_explode");
     private Vec3 origin = Vec3.ZERO;
     private double eyeHeight;
     private String dimension = "";
@@ -33,7 +33,7 @@ public final class BossDeathSequence {
     private void burst(ServerLevel level) {
         emitted++;
         level.sendParticles(ParticleTypes.EXPLOSION, origin.x, origin.y + eyeHeight, origin.z, 1, 2, 3, 2, 0);
-        level.playSound(null, BlockPos.containing(origin), BuiltInRegistries.SOUND_EVENT.get(SOUND), SoundSource.HOSTILE, 2, 2);
+        level.playSound(null, new BlockPos(origin), Registry.SOUND_EVENT.get(SOUND), SoundSource.HOSTILE, 2, 2);
     }
     public void save(CompoundTag root) {
         var tag = new CompoundTag();
@@ -43,7 +43,7 @@ public final class BossDeathSequence {
     }
     public void load(CompoundTag root) {
         var tag = root.getCompound("BossDeathSequence");
-        emitted = Math.clamp(tag.getInt("Emitted"), 0, 15); remaining = Math.clamp(tag.getInt("Remaining"), 1, 4);
+        emitted = net.minecraft.util.Mth.clamp(tag.getInt("Emitted"), 0, 15); remaining = net.minecraft.util.Mth.clamp(tag.getInt("Remaining"), 1, 4);
         origin = new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z")); eyeHeight = tag.getDouble("EyeHeight");
         dimension = tag.getString("Dimension");
         if (!Double.isFinite(origin.x) || !Double.isFinite(origin.y) || !Double.isFinite(origin.z) || !Double.isFinite(eyeHeight)) emitted = 15;

@@ -30,8 +30,9 @@ public final class RemainingGunItem extends AnimatedCombatItem {
         super.inventoryTick(stack, level, entity, slot, selected);
         if (selected && entity instanceof LivingEntity living) HeldWeaponState.refreshNoMelee(living);
     }
-    @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder, InteractionHand hand) {
-        if (!(wielder instanceof Player player) || !(player.level() instanceof ServerLevel server) || player.getCooldowns().isOnCooldown(this)) return false;
+    @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder) {
+        InteractionHand hand = wielder.getMainHandItem() == stack ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        if (!(wielder instanceof Player player) || !(player.getLevel() instanceof ServerLevel server) || player.getCooldowns().isOnCooldown(this)) return false;
         Item ammo = judge ? MaterialContent.items().get("heavy_round").get() : Items.STRING;
         if (!com.hp.thermalshockreforged.content.weapons.WeaponAmmo.has(player, ammo)) {
             server.playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.STONE_BUTTON_CLICK_ON, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 5);
@@ -46,7 +47,7 @@ public final class RemainingGunItem extends AnimatedCombatItem {
             bullet.setSilent(true); bullet.setCritArrow(false);
             if (judge) {
                 ((ArrowPiercingAccess) (Object) bullet).thermalShockReforged$setPierceLevel((byte) 3);
-                bullet.igniteForSeconds(100);
+                bullet.setSecondsOnFire(100);
             }
             bullet.setPos(player.getX(), player.getY() + 1.5, player.getZ());
             bullet.shoot(look.x, look.y, look.z, 3, judge ? 4 : 1);
@@ -69,7 +70,7 @@ public final class RemainingGunItem extends AnimatedCombatItem {
         com.hp.thermalshockreforged.content.weapons.WeaponAmmo.consume(player, ammo);
         return false;
     }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         String prefix = "item.thermal_shock_reforged." + (judge ? "the_judge" : "net_launcher") + ".description_";
         for (int line = 0; line < (judge ? 3 : 2); line++) lines.add(Component.translatable(prefix + line));

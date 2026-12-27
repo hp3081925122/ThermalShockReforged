@@ -9,29 +9,31 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.AdvancementEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 
 public final class ShalespringGeneration {
-    private static final ResourceLocation ARRIVAL = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "loqendia_get");
-    private static final ResourceLocation TEMPLATE = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "shalespring_august");
+    private static final ResourceLocation ARRIVAL = new ResourceLocation(ThermalShockReforged.MOD_ID, "loqendia_get");
+    private static final ResourceLocation TEMPLATE = new ResourceLocation(ThermalShockReforged.MOD_ID, "shalespring_august");
     private static final BlockPos ORIGIN = new BlockPos(316, 53, 299);
 
     private ShalespringGeneration() { }
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(ShalespringGeneration::advancement);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> arrived(event));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> arrived(event));
+        MinecraftForge.EVENT_BUS.addListener(ShalespringGeneration::advancement);
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> arrived(event));
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> arrived(event));
         ThermalShockReforged.LOGGER.debug("Registered Shalespring generation listener for AdvancementEarnEvent: advancement={}", ARRIVAL);
     }
     private static void advancement(AdvancementEvent.AdvancementEarnEvent event) {
-        if (!ARRIVAL.equals(event.getAdvancement().id()) || !(event.getEntity().level() instanceof ServerLevel level)) return;
+        if (!ARRIVAL.equals(event.getAdvancement().getId()) || !(event.getEntity().getLevel() instanceof ServerLevel level)) return;
         ensureGenerated(level);
     }
     private static void arrived(PlayerEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level) || !level.dimension().equals(LoqendiaContent.DIMENSION)) return;
-        var advancement = player.server.getAdvancements().get(ARRIVAL);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        ServerLevel level = player.getLevel();
+        if (!level.dimension().equals(LoqendiaContent.DIMENSION)) return;
+        var advancement = player.server.getAdvancements().getAdvancement(ARRIVAL);
         if (advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone()) ensureGenerated(level);
     }
     public static boolean ensureGenerated(ServerLevel level) {

@@ -14,7 +14,7 @@ final class PanaceaItem extends Item {
     @Override
     public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.BOW; }
     @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) { return 60; }
+    public int getUseDuration(ItemStack stack) { return 60; }
     @Override
     public boolean isFoil(ItemStack stack) { return true; }
     @Override
@@ -32,7 +32,7 @@ final class PanaceaItem extends Item {
         if (!level.isClientSide) {
             level.playSound(null, entity.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.NEUTRAL, 1.0F, 1.0F);
             level.playSound(null, entity.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 1.0F, 5.0F);
-            entity.addEffect(new MobEffectInstance(StatusContent.PURIFIED, 200, 0));
+            entity.addEffect(new MobEffectInstance(StatusContent.PURIFIED.get(), 200, 0));
         }
         return result;
     }

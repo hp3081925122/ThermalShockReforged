@@ -3,7 +3,7 @@ package com.hp.thermalshockreforged.content.bio;
 import com.hp.thermalshockreforged.entity.bio.BioMobs;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
@@ -49,19 +49,19 @@ public record BioFusion(String input, String output, boolean tuned, int success,
     public ItemStack result() { return new ItemStack(BioContent.item(output)); }
 
     static boolean craft(ServerPlayer player, Container storage, BlockPos pos) {
-        var level = player.serverLevel();
+        var level = player.getLevel();
         for (BioFusion recipe : ALL) {
             if (!storage.getItem(0).is(BioContent.item(recipe.input)) || !recipe.second().test(storage.getItem(1))) continue;
             if (recipe.tuned && !level.getBlockState(pos.above()).is(BioContent.TUNER.get())) continue;
             if (recipe.result().isEmpty()) return false;
             storage.removeItem(0, 1);
             storage.removeItem(1, 1);
-            level.playSound(null, pos, BuiltInRegistries.SOUND_EVENT.get(BioContent.id("fusing")), SoundSource.NEUTRAL, 1, 1);
+            level.playSound(null, pos, Registry.SOUND_EVENT.get(BioContent.id("fusing")), SoundSource.NEUTRAL, 1, 1);
             var random = level.random;
             int roll = random.nextInt(recipe.rolls);
             if (roll < recipe.success) {
                 storage.setItem(2, recipe.result());
-                var advancement = level.getServer().getAdvancements().get(BioContent.id(recipe.advancement));
+                var advancement = level.getServer().getAdvancements().getAdvancement(BioContent.id(recipe.advancement));
                 if (advancement != null) {
                     var progress = player.getAdvancements().getOrStartProgress(advancement);
                     if (!progress.isDone()) for (String key : progress.getRemainingCriteria()) player.getAdvancements().award(advancement, key);
@@ -69,7 +69,7 @@ public record BioFusion(String input, String output, boolean tuned, int success,
             } else if (roll < recipe.success + recipe.mistakes) {
                 // 原版在每一步循环判定时重新抽取数量，真菌树苗分支固定生成一个。
                 for (int i = 0; i < (recipe.input.equals("roly_poly_cell") ? 1 : 1 + random.nextInt(3)); i++) {
-                    var mob = BioMobs.MISTAKE.get().spawn(level, pos.above(), MobSpawnType.MOB_SUMMONED);
+                    var mob = BioMobs.MISTAKE.get().spawn(level, null, null, null, pos.above(), MobSpawnType.MOB_SUMMONED, false, false);
                     if (mob != null) mob.setYRot(random.nextFloat() * 360);
                 }
             } else {

@@ -24,21 +24,20 @@ public abstract class LegacyArrowEntity extends AbstractArrow implements ItemSup
     protected LegacyArrowEntity(EntityType<? extends LegacyArrowEntity> type, LivingEntity owner, Level level, ItemStack item) {
         this(type, level);
         setPos(owner.getX(), owner.getEyeY() - .1F, owner.getZ());
-        setPickupItemStack(item);
+        pickup = Pickup.DISALLOWED;
         setOwner(owner);
     }
     protected abstract ItemStack projectileItem();
     protected boolean fliesWithoutGravity() { return false; }
     protected int lifetimeTicks() { return 0; }
     @Override public ItemStack getItem() { return projectileItem(); }
-    @Override protected ItemStack getDefaultPickupItem() { return projectileItem(); }
-    @Override protected ItemStack getPickupItem() { return ItemStack.EMPTY; }
+    @Override protected ItemStack getPickupItem() { return projectileItem(); }
     @Override public void setOwner(Entity owner) { super.setOwner(owner); pickup = Pickup.DISALLOWED; }
-    @Override protected void doPostHurtEffects(LivingEntity entity) { super.doPostHurtEffects(entity); entity.setArrowCount(Math.max(0, entity.getArrowCount() - 1)); }
-    public void setImpactKnockback(double value) { impactKnockback = Double.isFinite(value) ? Math.clamp(value, 0, 20) : 0; }
-    @Override protected void doKnockback(LivingEntity target, DamageSource source) {
+    @Override protected void doPostHurtEffects(LivingEntity entity) { impactKnockback(entity); super.doPostHurtEffects(entity); entity.setArrowCount(Math.max(0, entity.getArrowCount() - 1)); }
+    public void setImpactKnockback(double value) { impactKnockback = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, 20) : 0; }
+    private void impactKnockback(LivingEntity target) {
         Vec3 direction = getDeltaMovement().multiply(1, 0, 1).normalize();
-        double resistance = Math.clamp(1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
+        double resistance = net.minecraft.util.Mth.clamp(1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
         if (direction.lengthSqr() > 0 && resistance > 0 && impactKnockback > 0) {
             Vec3 impulse = direction.scale(impactKnockback * .6 * resistance);
             target.push(impulse.x, .1 * resistance, impulse.z);
@@ -49,7 +48,7 @@ public abstract class LegacyArrowEntity extends AbstractArrow implements ItemSup
         super.tick();
         if (fliesWithoutGravity()) setNoGravity(true);
         if (inGround) discard();
-        if (!isRemoved() && lifetimeTicks() > 0 && level() instanceof ServerLevel server) {
+        if (!isRemoved() && lifetimeTicks() > 0 && getLevel() instanceof ServerLevel server) {
             if (remainingLifetime < 0) remainingLifetime = lifetimeTicks();
             ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -63,7 +62,7 @@ public abstract class LegacyArrowEntity extends AbstractArrow implements ItemSup
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setImpactKnockback(tag.getDouble("ImpactKnockback"));
-        remainingLifetime = tag.contains("ProjectileRemainingLifetime") ? Math.clamp(tag.getInt("ProjectileRemainingLifetime"), -1, lifetimeTicks()) : -1;
+        remainingLifetime = tag.contains("ProjectileRemainingLifetime") ? net.minecraft.util.Mth.clamp(tag.getInt("ProjectileRemainingLifetime"), -1, lifetimeTicks()) : -1;
         if (remainingLifetime == 0 && lifetimeTicks() > 0) remainingLifetime = 1;
         pickup = Pickup.DISALLOWED;
         if (!Double.isFinite(getBaseDamage()) || getBaseDamage() < 0) {

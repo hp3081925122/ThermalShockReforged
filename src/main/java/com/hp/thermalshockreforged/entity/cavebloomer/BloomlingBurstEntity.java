@@ -9,13 +9,12 @@ import java.util.Comparator;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -26,13 +25,17 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 
 public final class BloomlingBurstEntity extends Entity implements ServerEndTickTask {
-    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    public static final DeferredHolder<EntityType<?>, EntityType<BloomlingBurstEntity>> TYPE = TYPES.register("bloomling_burst", () -> EntityType.Builder.<BloomlingBurstEntity>of(BloomlingBurstEntity::new, MobCategory.MISC)
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registry.ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<EntityType<BloomlingBurstEntity>> TYPE = TYPES.register("bloomling_burst", () -> EntityType.Builder.<BloomlingBurstEntity>of(BloomlingBurstEntity::new, MobCategory.MISC)
             .sized(0.1F, 0.1F).clientTrackingRange(4).updateInterval(20).build(ThermalShockReforged.MOD_ID + ":bloomling_burst"));
     private UUID caster;
     private UUID target;
@@ -65,23 +68,23 @@ public final class BloomlingBurstEntity extends Entity implements ServerEndTickT
     private BloomlingEntity owner(ServerLevel server) {
         if (caster != null && server.getEntity(caster) instanceof BloomlingEntity owner) { originalCaster = new WeakReference<>(owner); return owner; }
         var original = originalCaster == null ? null : originalCaster.get();
-        return original != null && original.level() == server ? original : null;
+        return original != null && original.getLevel() == server ? original : null;
     }
     void cancel() { kind = 0; remaining = 0; discard(); }
     @Override public void remove(RemovalReason reason) {
-        if (reason.shouldDestroy() && level() instanceof ServerLevel server) {
+        if (reason.shouldDestroy() && getLevel() instanceof ServerLevel server) {
             kind = 0; remaining = 0;
             var owner = owner(server);
             if (owner != null) owner.completeBurst(getUUID());
         }
         super.remove(reason);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (kind != 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (kind != 0 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel server)) return;
+        if (!(getLevel() instanceof ServerLevel server)) return;
         if (!validFor(server)) { cancel(); return; }
         var owner = owner(server); if (owner != null) captureCaster(owner);
         ServerEndTickTasks.schedule(server, getUUID());
@@ -101,7 +104,7 @@ public final class BloomlingBurstEntity extends Entity implements ServerEndTickT
         discard();
     }
     private void explodeDandy(ServerLevel server) {
-        server.playSound(null, BlockPos.containing(soundOrigin), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.HOSTILE, 1, 1);
+        server.playSound(null, new BlockPos(soundOrigin), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.HOSTILE, 1, 1);
         Entity victim = target == null ? null : server.getEntity(target);
         double eye = victim == null ? targetEyeHeight : victim.getEyeHeight();
         server.sendParticles(ParticleTypes.EXPLOSION, soundOrigin.x, soundOrigin.y + eye, soundOrigin.z, 4, 0.7, 0.7, 0.7, 0);
@@ -109,7 +112,7 @@ public final class BloomlingBurstEntity extends Entity implements ServerEndTickT
         var victims = server.getEntitiesOfClass(Entity.class, new AABB(center, center).inflate(3), entity -> entity != this && !(entity instanceof BloomlingBurstEntity) && !(entity instanceof ItemEntity) && !(entity instanceof net.minecraft.world.entity.ExperienceOrb)
                 && !(entity instanceof BloomlingEntity bloom && bloom.dandy()) && !CavebloomerContent.isBoss(entity));
         victims.sort(Comparator.comparingDouble(entity -> entity.distanceToSqr(center)));
-        var source = damageSources().source(DamageTypes.EXPLOSION);
+        var source = net.minecraft.world.damagesource.DamageSource.explosion((net.minecraft.world.entity.LivingEntity) null);
         for (var entity : victims) {
             if (entity instanceof LivingEntity living && living.isBlocking()) CavebloomerCombat.damageBlockingItem(living, 1);
             else {
@@ -119,14 +122,14 @@ public final class BloomlingBurstEntity extends Entity implements ServerEndTickT
         }
     }
     private void explodeBudding(ServerLevel server) {
-        server.playSound(null, BlockPos.containing(soundOrigin), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1, 1);
-        server.playSound(null, BlockPos.containing(soundOrigin), SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.HOSTILE, 1, 1);
+        server.playSound(null, new BlockPos(soundOrigin), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1, 1);
+        server.playSound(null, new BlockPos(soundOrigin), SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.HOSTILE, 1, 1);
         server.sendParticles(CavebloomerContent.RED_EXPLODE.get(), getX(), getY() + eyeHeight, getZ(), 3, 1, 1, 1, 0);
         server.sendParticles(CavebloomerContent.MAGNETIC_BOOM.get(), getX(), getY() + eyeHeight, getZ(), 3, 1, 1, 1, 0);
         var center = position();
         var victims = server.getEntitiesOfClass(Entity.class, new AABB(center, center).inflate(4), entity -> entity != this && !(entity instanceof BloomlingBurstEntity) && !(entity instanceof ItemEntity) && !(entity instanceof net.minecraft.world.entity.ExperienceOrb) && !(entity instanceof BloomlingEntity bloom && !bloom.dandy()));
         victims.sort(Comparator.comparingDouble(entity -> entity.distanceToSqr(center)));
-        var source = damageSources().source(DamageTypes.EXPLOSION);
+        var source = net.minecraft.world.damagesource.DamageSource.explosion((net.minecraft.world.entity.LivingEntity) null);
         for (var entity : victims) {
             if (entity instanceof LivingEntity living && living.isBlocking()) CavebloomerCombat.damageBlockingItem(living, 10);
             else {
@@ -144,12 +147,12 @@ public final class BloomlingBurstEntity extends Entity implements ServerEndTickT
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         caster = tag.hasUUID("Caster") ? tag.getUUID("Caster") : null; target = tag.hasUUID("Target") ? tag.getUUID("Target") : null;
-        kind = tag.getInt("Kind"); remaining = Math.clamp(tag.getInt("Remaining"), 0, kind == 1 ? 20 : 40); dimension = tag.getString("Dimension");
+        kind = tag.getInt("Kind"); remaining = net.minecraft.util.Mth.clamp(tag.getInt("Remaining"), 0, kind == 1 ? 20 : 40); dimension = tag.getString("Dimension");
         soundOrigin = new Vec3(tag.getDouble("SoundX"), tag.getDouble("SoundY"), tag.getDouble("SoundZ"));
         look = new Vec3(tag.getDouble("LookX"), tag.getDouble("LookY"), tag.getDouble("LookZ"));
         eyeHeight = tag.getDouble("EyeHeight"); targetEyeHeight = tag.getDouble("TargetEyeHeight"); damage = tag.getDouble("Damage"); summonExpiresAt = tag.getLong("SummonExpiresAt");
         if ((kind != 1 && kind != 2) || caster == null || !finite(soundOrigin) || !finite(look) || !Double.isFinite(eyeHeight) || !Double.isFinite(targetEyeHeight) || !Double.isFinite(damage)) { kind = 0; remaining = 0; }
-        else { eyeHeight = Math.clamp(eyeHeight, 0, 100); targetEyeHeight = Math.clamp(targetEyeHeight, 0, 100); damage = Math.clamp(damage, 0, Float.MAX_VALUE); }
+        else { eyeHeight = net.minecraft.util.Mth.clamp(eyeHeight, 0, 100); targetEyeHeight = net.minecraft.util.Mth.clamp(targetEyeHeight, 0, 100); damage = net.minecraft.util.Mth.clamp(damage, 0, Float.MAX_VALUE); }
         noPhysics = true; setNoGravity(true);
     }
     private static boolean finite(Vec3 value) { return Double.isFinite(value.x) && Double.isFinite(value.y) && Double.isFinite(value.z); }

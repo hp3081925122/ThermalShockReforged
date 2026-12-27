@@ -1,4 +1,5 @@
 package com.hp.thermalshockreforged.compat.jei;
+import com.hp.thermalshockreforged.client.LegacyGui;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -13,16 +14,15 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
+import com.mojang.math.Vector3f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -89,15 +89,15 @@ public final class NpcTradeCategory implements IRecipeCategory<NpcTradeEntry> {
     }
 
     @Override
-    public void draw(NpcTradeEntry entry, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(NpcTradeEntry entry, IRecipeSlotsView slots, PoseStack graphics, double mouseX, double mouseY) {
         var entity = entity(entry.npc());
         if (entity != null) {
             float centerX = MODEL_WIDTH / 2F;
             float centerY = MODEL_HEIGHT / 2F;
             float yaw = (float) Math.atan((centerX - mouseX) / 40F);
             float pitch = (float) Math.atan((centerY - mouseY) / 40F);
-            var pose = new Quaternionf().rotateZ((float) Math.PI);
-            var camera = new Quaternionf().rotateX(pitch * 20F * ((float) Math.PI / 180F));
+            var pose = Vector3f.ZP.rotationDegrees(180F);
+            var camera = Vector3f.XP.rotationDegrees(pitch * 20F);
             pose.mul(camera);
             float bodyRot = entity.yBodyRot;
             float yRot = entity.getYRot();
@@ -112,7 +112,26 @@ public final class NpcTradeCategory implements IRecipeCategory<NpcTradeEntry> {
             entity.tickCount = (int) (Util.getMillis() / 50L);
             float scale = MODEL_SIZE * MODEL_SCALES.getOrDefault(entry.npc(), 1F) / Math.max(entity.getBbHeight(), entity.getBbWidth()) / entity.getScale();
             try {
-                InventoryScreen.renderEntityInInventory(graphics, centerX, centerY, scale, new Vector3f(0F, entity.getBbHeight() / 2F, 0F), pose, camera, entity);
+                var dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+                var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+                graphics.pushPose();
+                try {
+                    graphics.translate(centerX, centerY, 50);
+                    graphics.scale(scale, scale, -scale);
+                    graphics.translate(0, entity.getBbHeight() / 2F, 0);
+                    graphics.mulPose(pose);
+                    com.mojang.blaze3d.platform.Lighting.setupForEntityInInventory();
+                    camera.conj();
+                    dispatcher.overrideCameraOrientation(camera);
+                    dispatcher.setRenderShadow(false);
+                    dispatcher.render(entity, 0, 0, 0, 0, 1, graphics, buffers, 15728880);
+                    buffers.endBatch();
+                } finally {
+                    dispatcher.setRenderShadow(true);
+                    dispatcher.overrideCameraOrientation(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
+                    graphics.popPose();
+                    com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
+                }
             } catch (Exception exception) {
                 FAILED.add(entry.npc());
                 ThermalShockReforged.LOGGER.warn("JEI npc trade entity render failed: {}", entry.npc(), exception);
@@ -135,25 +154,25 @@ public final class NpcTradeCategory implements IRecipeCategory<NpcTradeEntry> {
             if (parts.size() * LINE * scale <= MODEL_HEIGHT) break;
             scale = Math.max(0.5F, scale * MODEL_HEIGHT / (parts.size() * LINE * scale));
         }
-        graphics.pose().pushPose();
-        graphics.pose().translate(TEXT_X, (MODEL_HEIGHT - parts.size() * LINE * scale) / 2F, 0);
-        graphics.pose().scale(scale, scale, 1F);
+        graphics.pushPose();
+        graphics.translate(TEXT_X, (MODEL_HEIGHT - parts.size() * LINE * scale) / 2F, 0);
+        graphics.scale(scale, scale, 1F);
         int width = (int) (TEXT_WIDTH / scale);
         int y = 0;
         for (var part : parts) {
-            graphics.drawString(font, part, (width - font.width(part)) / 2, y, COLOR, false);
+            LegacyGui.drawString(graphics, font, part, (width - font.width(part)) / 2, y, COLOR, false);
             y += LINE;
         }
-        graphics.pose().popPose();
+        graphics.popPose();
     }
 
     private static LivingEntity entity(String npc) {
         var level = Minecraft.getInstance().level;
         if (level == null || FAILED.contains(npc)) return null;
         var cached = ENTITIES.get(npc);
-        if (cached != null && cached.level() == level) return cached;
+        if (cached != null && cached.getLevel() == level) return cached;
         try {
-            var created = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, npc)).create(level);
+            var created = Registry.ENTITY_TYPE.get(new ResourceLocation(ThermalShockReforged.MOD_ID, npc)).create(level);
             if (created instanceof LivingEntity living) {
                 ENTITIES.put(npc, living);
                 ThermalShockReforged.LOGGER.debug("JEI npc trade entity created: npc={}, type={}, height={}, width={}", npc, living.getType(), living.getBbHeight(), living.getBbWidth());

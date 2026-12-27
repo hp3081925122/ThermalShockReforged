@@ -7,7 +7,7 @@ import com.hp.thermalshockreforged.entity.cavebloomer.CavebloomerContent;
 import com.hp.thermalshockreforged.world.timing.*;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
@@ -21,7 +21,11 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.phys.*;
 
 public final class FireBombActivationEntity extends Entity implements ServerEndTickTask {
-    private static final TagKey<EntityType<?>> PYRO_WEAK = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "pyro_weak"));
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    private static final TagKey<EntityType<?>> PYRO_WEAK = TagKey.create(Registry.ENTITY_TYPE_REGISTRY, new ResourceLocation(ThermalShockReforged.MOD_ID, "pyro_weak"));
     private Vec3 anchor = Vec3.ZERO;
     private String dimension = "";
     private int remaining = 20;
@@ -34,12 +38,12 @@ public final class FireBombActivationEntity extends Entity implements ServerEndT
         task.anchor = position; task.setPos(position); task.dimension = level.dimension().location().toString(); task.armed = true;
         return level.addFreshEntity(task);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && !consumed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && !consumed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed || consumed || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             setPos(anchor); ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -48,17 +52,17 @@ public final class FireBombActivationEntity extends Entity implements ServerEndT
         if (isRemoved() || !armed || consumed || !dimension.equals(level.dimension().location().toString())) { discard(); return; }
         if (--remaining > 0) { ServerEndTickTasks.schedule(level, getUUID()); return; }
         consumed = true; discard();
-        level.playSound(null, BlockPos.containing(anchor), BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "flarecoreexplode")), SoundSource.NEUTRAL, 1, 1);
+        level.playSound(null, new BlockPos(anchor), Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "flarecoreexplode")), SoundSource.NEUTRAL, 1, 1);
         for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(anchor, anchor).inflate(3), target -> target.getType().is(PYRO_WEAK) || target.getType().is(CombatItemTaskEntity.PROJECTILES))) {
             if (entity.getType().is(CombatItemTaskEntity.PROJECTILES)) entity.discard();
-            else entity.igniteForSeconds(300);
+            else entity.setSecondsOnFire(300);
         }
         level.sendParticles(CavebloomerContent.RED_EXPLODE.get(), anchor.x, anchor.y, anchor.z, 1, .001, .001, .001, 0);
         int pylons = 0;
         for (int y = 0; y < 3; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
             double distance = (double)(x * x) / 4 + (double)(y * y) / 9 + (double)(z * z) / 4;
             if (distance > 1) continue;
-            BlockPos pos = BlockPos.containing(anchor.x + x, anchor.y + y, anchor.z + z);
+            BlockPos pos = new BlockPos(anchor.x + x, anchor.y + y, anchor.z + z);
             if (!level.getBlockState(pos).is(GeoDecorContent.block(GeoDecorKind.SURGE_PYLON)) || !level.destroyBlock(pos, false)) continue;
             pylons++;
             if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS)) continue;
@@ -73,7 +77,7 @@ public final class FireBombActivationEntity extends Entity implements ServerEndT
         tag.putDouble("FireBombX", anchor.x); tag.putDouble("FireBombY", anchor.y); tag.putDouble("FireBombZ", anchor.z); tag.putString("FireBombDimension", dimension); tag.putInt("FireBombRemaining", remaining); tag.putBoolean("FireBombArmed", armed); tag.putBoolean("FireBombConsumed", consumed);
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
-        anchor = new Vec3(tag.getDouble("FireBombX"), tag.getDouble("FireBombY"), tag.getDouble("FireBombZ")); dimension = tag.getString("FireBombDimension"); remaining = Math.clamp(tag.getInt("FireBombRemaining"), 1, 20); consumed = tag.getBoolean("FireBombConsumed");
+        anchor = new Vec3(tag.getDouble("FireBombX"), tag.getDouble("FireBombY"), tag.getDouble("FireBombZ")); dimension = tag.getString("FireBombDimension"); remaining = net.minecraft.util.Mth.clamp(tag.getInt("FireBombRemaining"), 1, 20); consumed = tag.getBoolean("FireBombConsumed");
         armed = tag.getBoolean("FireBombArmed") && Double.isFinite(anchor.x) && Double.isFinite(anchor.y) && Double.isFinite(anchor.z) && ResourceLocation.tryParse(dimension) != null;
     }
 }

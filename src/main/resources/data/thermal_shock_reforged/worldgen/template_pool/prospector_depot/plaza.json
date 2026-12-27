@@ -1,4 +1,5 @@
 {
+  "name": "thermal_shock_reforged:prospector_depot/plaza",
   "fallback": "minecraft:empty",
   "elements": [
     {

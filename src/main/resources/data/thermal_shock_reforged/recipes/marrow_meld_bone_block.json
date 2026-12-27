@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aa",
+    "ab"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:marrow_meld"
+    },
+    "b": {
+      "item": "minecraft:bone_block"
+    }
+  },
+  "result": {
+    "count": 28,
+    "item": "minecraft:bone_meal"
+  }
+}

@@ -1,5 +1,12 @@
 package com.hp.thermalshockreforged.client.protoi;
 
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.model.AnimatedGeoModel;
+import software.bernie.geckolib3.model.provider.data.EntityModelData;
+import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
+import software.bernie.geckolib3.renderers.geo.GeoLayerRenderer;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.entity.protoi.*;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -11,13 +18,7 @@ import net.minecraft.util.Mth;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import com.hp.thermalshockreforged.entity.magnetite.MagnetiteContent;
 import com.hp.thermalshockreforged.client.legacy.LegacyMonsterRenderers;
 
@@ -35,32 +36,33 @@ public final class ProtoiRenderers {
         event.registerEntityRenderer(MagnetiteContent.BULLET.get(), ThrownItemRenderer::new);
         LegacyMonsterRenderers.register(event);
     }
-    private static final class Model extends GeoModel<ProtoiEntityBase> {
+    private static final class Model extends AnimatedGeoModel<ProtoiEntityBase> {
         private final String id;
         private Model(String id) { this.id = id; }
-        @Override public ResourceLocation getModelResource(ProtoiEntityBase entity) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "geo/" + id + ".geo.json"); }
-        @Override public ResourceLocation getTextureResource(ProtoiEntityBase entity) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/entities/" + entity.texture() + ".png"); }
-        @Override public ResourceLocation getAnimationResource(ProtoiEntityBase entity) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "animations/" + id + ".animation.json"); }
-        @Override public void setCustomAnimations(ProtoiEntityBase entity, long instanceId, AnimationState<ProtoiEntityBase> state) {
+        @Override public ResourceLocation getModelResource(ProtoiEntityBase entity) { return new ResourceLocation(ThermalShockReforged.MOD_ID, "geo/" + id + ".geo.json"); }
+        @Override public ResourceLocation getTextureResource(ProtoiEntityBase entity) { return new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/entities/" + entity.texture() + ".png"); }
+        @Override public ResourceLocation getAnimationResource(ProtoiEntityBase entity) { return new ResourceLocation(ThermalShockReforged.MOD_ID, "animations/" + id + ".animation.json"); }
+        @Override public void setCustomAnimations(ProtoiEntityBase entity, int instanceId, AnimationEvent state) {
             super.setCustomAnimations(entity, instanceId, state);
             if (entity instanceof ProtoiDeltaEntity || entity instanceof ProtoiSunbeamEntity) {
                 var head = getAnimationProcessor().getBone("head");
-                var data = state.getData(DataTickets.ENTITY_MODEL_DATA);
-                if (head != null && data != null) { head.setRotX(data.headPitch() * Mth.DEG_TO_RAD); head.setRotY(data.netHeadYaw() * Mth.DEG_TO_RAD); }
+                var data = ClipController.extra(state, EntityModelData.class);
+                if (head != null && data != null) { head.setRotationX(data.headPitch * Mth.DEG_TO_RAD); head.setRotationY(data.netHeadYaw * Mth.DEG_TO_RAD); }
             }
         }
     }
     private static final class Renderer extends GeoEntityRenderer<ProtoiEntityBase> {
-        private Renderer(EntityRendererProvider.Context context, String id, float scale, float shadow) { super(context, new Model(id)); withScale(scale); shadowRadius = shadow; if (id.equals("protoi_sunbeam")) addRenderLayer(new SunbeamGlow(this)); }
-        @Override public RenderType getRenderType(ProtoiEntityBase entity, ResourceLocation texture, MultiBufferSource buffers, float partialTick) { return entity instanceof ProtoiGammaEntity || entity instanceof ProtoiDeltaEntity || entity instanceof ProtoiSunbeamEntity ? RenderType.entityTranslucent(texture) : super.getRenderType(entity, texture, buffers, partialTick); }
+        private Renderer(EntityRendererProvider.Context context, String id, float scale, float shadow) { super(context, new Model(id)); widthScale = heightScale = scale; shadowRadius = shadow; if (id.equals("protoi_sunbeam")) addLayer(new SunbeamGlow(this)); }
+        @Override public RenderType getRenderType(ProtoiEntityBase entity, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers, com.mojang.blaze3d.vertex.VertexConsumer vertices, int light, ResourceLocation texture) { return entity instanceof ProtoiGammaEntity || entity instanceof ProtoiDeltaEntity || entity instanceof ProtoiSunbeamEntity ? RenderType.entityTranslucent(texture) : super.getRenderType(entity, partialTick, pose, buffers, vertices, light, texture); }
         @Override protected float getDeathMaxRotation(ProtoiEntityBase entity) { return entity instanceof ProtoiSunbeamEntity ? 0 : super.getDeathMaxRotation(entity); }
     }
-    private static final class SunbeamGlow extends GeoRenderLayer<ProtoiEntityBase> {
-        private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "textures/entities/sunbeam_glow.png");
+    private static final class SunbeamGlow extends GeoLayerRenderer<ProtoiEntityBase> {
+        private static final ResourceLocation TEXTURE = new ResourceLocation(ThermalShockReforged.MOD_ID, "textures/entities/sunbeam_glow.png");
         private SunbeamGlow(Renderer renderer) { super(renderer); }
-        @Override public void render(PoseStack pose, ProtoiEntityBase entity, BakedGeoModel model, RenderType type, MultiBufferSource buffers, VertexConsumer buffer, float partialTick, int light, int overlay) {
+        @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, ProtoiEntityBase entity, float swing, float amount, float partialTick, float age, float yaw, float pitch) {
+            var model = getEntityModel().getModel(getEntityModel().getModelResource(entity));
             RenderType glow = RenderType.eyes(TEXTURE);
-            getRenderer().reRender(model, pose, buffers, entity, glow, buffers.getBuffer(glow), partialTick, light, OverlayTexture.NO_OVERLAY, -1);
+            getRenderer().render(model, entity, partialTick, glow, pose, buffers, buffers.getBuffer(glow), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         }
     }
 }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " aa",
+    " a ",
+    "aa "
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:ooey_gooey"
+    }
+  },
+  "result": {
+    "count": 3,
+    "item": "minecraft:string"
+  }
+}

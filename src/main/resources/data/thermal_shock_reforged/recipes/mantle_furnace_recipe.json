@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "a a",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:mantlestone"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "minecraft:furnace"
+  }
+}

@@ -2,9 +2,9 @@ package com.hp.thermalshockreforged.entity.fauna;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import com.hp.thermalshockreforged.backport.AttackGoal;
 
-final class FaunaMeleeGoal extends MeleeAttackGoal {
+final class FaunaMeleeGoal extends AttackGoal {
     private final double reachSquared;
 
     FaunaMeleeGoal(PathfinderMob mob, double reachSquared) {

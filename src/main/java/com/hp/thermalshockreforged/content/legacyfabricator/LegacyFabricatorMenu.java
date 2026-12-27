@@ -4,7 +4,7 @@ import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.fabrication.FabricationRecipe;
 import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,14 +21,13 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.SlotItemHandler;
 
 public final class LegacyFabricatorMenu extends AbstractContainerMenu {
-    private static final ResourceLocation RECIPE = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "fabrication/ender_tentacle");
+    private static final ResourceLocation RECIPE = new ResourceLocation(ThermalShockReforged.MOD_ID, "fabrication/ender_tentacle");
     public final LegacyFabricatorContent.Page page;
     private final Player owner;
     private final Inventory inventory;
@@ -45,7 +44,7 @@ public final class LegacyFabricatorMenu extends AbstractContainerMenu {
     private boolean closed;
 
     private record Context(BlockPos pos, InteractionHand hand, int entityId) {
-        static Context read(RegistryFriendlyByteBuf data) {
+        static Context read(FriendlyByteBuf data) {
             var pos = data.readBlockPos();
             if (data.readableBytes() == 1) return new Context(pos, data.readByte() == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, -1);
             if (data.readableBytes() > 1) {
@@ -56,7 +55,7 @@ public final class LegacyFabricatorMenu extends AbstractContainerMenu {
         }
     }
 
-    public LegacyFabricatorMenu(int id, Inventory inventory, RegistryFriendlyByteBuf data, LegacyFabricatorContent.Page page) {
+    public LegacyFabricatorMenu(int id, Inventory inventory, FriendlyByteBuf data, LegacyFabricatorContent.Page page) {
         this(id, inventory, Context.read(data), page);
     }
 
@@ -65,7 +64,7 @@ public final class LegacyFabricatorMenu extends AbstractContainerMenu {
         this.page = page;
         this.inventory = inventory;
         owner = inventory.player;
-        level = owner.level();
+        level = owner.getLevel();
         pos = context.pos().immutable();
         hand = context.hand();
         boundStack = hand == null ? ItemStack.EMPTY : owner.getItemInHand(hand);
@@ -73,9 +72,9 @@ public final class LegacyFabricatorMenu extends AbstractContainerMenu {
         boundBlock = hand == null && context.entityId() < 0 && level.hasChunkAt(pos) ? level.getBlockEntity(pos) : null;
         IItemHandler capability = null;
         if (!level.isClientSide) {
-            if (hand != null) capability = boundStack.getCapability(Capabilities.ItemHandler.ITEM);
-            else if (boundEntity != null) capability = boundEntity.getCapability(Capabilities.ItemHandler.ENTITY);
-            else if (boundBlock != null) capability = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
+            if (hand != null) capability = boundStack.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null);
+            else if (boundEntity != null) capability = boundEntity.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null);
+            else if (boundBlock != null) capability = boundBlock.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).orElse(null);
         }
         bound = capability instanceof IItemHandlerModifiable && capability.getSlots() >= 2;
         rejectedBinding = capability != null && !bound;
@@ -90,18 +89,18 @@ public final class LegacyFabricatorMenu extends AbstractContainerMenu {
     }
 
     public static boolean open(ServerPlayer player, BlockPos pos, LegacyFabricatorContent.Page page) {
-        if (!player.isAlive() || !player.serverLevel().hasChunkAt(pos)) return false;
+        if (!player.isAlive() || !player.getLevel().hasChunkAt(pos)) return false;
         var context = new Context(pos.immutable(), null, -1);
-        return player.openMenu(new SimpleMenuProvider((id, inventory, owner) -> new LegacyFabricatorMenu(id, inventory, context, page),
+        return com.hp.thermalshockreforged.backport.MenuOpener.open(player, new SimpleMenuProvider((id, inventory, owner) -> new LegacyFabricatorMenu(id, inventory, context, page),
                 Component.translatable("gui.thermal_shock_reforged." + page.id + ".label_fabricator_guide")), buffer -> buffer.writeBlockPos(context.pos())).isPresent();
     }
 
     @Override public boolean stillValid(Player player) {
-        if (closed || rejectedBinding || player != owner || !player.isAlive() || player.level() != level) return false;
+        if (closed || rejectedBinding || player != owner || !player.isAlive() || player.getLevel() != level) return false;
         if (level.isClientSide || !bound) return true;
         if (hand != null) return owner.getItemInHand(hand) == boundStack;
-        if (boundEntity != null) return boundEntity.isAlive() && boundEntity.level() == level;
-        return boundBlock != null && !boundBlock.isRemoved() && level.hasChunkAt(pos) && level.getBlockEntity(pos) == boundBlock && player.distanceToSqr(pos.getCenter()) <= 64;
+        if (boundEntity != null) return boundEntity.isAlive() && boundEntity.getLevel() == level;
+        return boundBlock != null && !boundBlock.isRemoved() && level.hasChunkAt(pos) && level.getBlockEntity(pos) == boundBlock && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) <= 64;
     }
 
     @Override public boolean clickMenuButton(Player player, int button) {
@@ -110,15 +109,15 @@ public final class LegacyFabricatorMenu extends AbstractContainerMenu {
         transacting = true;
         try {
             var holder = level.getRecipeManager().byKey(RECIPE).orElse(null);
-            if (holder == null || !(holder.value() instanceof FabricationRecipe recipe)) return false;
+            if (holder == null || !(holder instanceof FabricationRecipe recipe)) return false;
             var input = new FabricationRecipe.Input(inventory.items, storage.getStackInSlot(1));
             var plan = recipe.removalPlan(input);
             if (plan == null) return false;
-            var result = recipe.assemble(input, level.registryAccess());
+            var result = recipe.assemble(input);
             var previous = storage.getStackInSlot(0);
             int existing = previous.isEmpty() ? 0 : previous.getCount();
             int limit = Math.min(storage.getSlotLimit(0), result.getMaxStackSize());
-            if (result.isEmpty() || !previous.isEmpty() && !ItemStack.isSameItemSameComponents(previous, result) || result.getCount() > limit - existing
+            if (result.isEmpty() || !previous.isEmpty() && !ItemStack.isSameItemSameTags(previous, result) || result.getCount() > limit - existing
                     || storage.extractItem(1, recipe.energyCount(), true).getCount() != recipe.energyCount()) return false;
             var energy = storage.extractItem(1, recipe.energyCount(), false);
             if (energy.getCount() != recipe.energyCount()) return false;

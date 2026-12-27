@@ -6,7 +6,7 @@ import com.hp.thermalshockreforged.entity.labmachinist.LabMachinistEntity;
 import com.hp.thermalshockreforged.world.timing.*;
 import java.util.Comparator;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
@@ -18,6 +18,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.*;
 
 public final class DissolverCycleEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private BlockPos anchor = BlockPos.ZERO;
     private String dimension = "";
     private int elapsed;
@@ -26,12 +30,12 @@ public final class DissolverCycleEntity extends Entity implements ServerEndTickT
     private boolean armed;
     public DissolverCycleEntity(EntityType<? extends DissolverCycleEntity> type, Level level) { super(type, level); noPhysics = true; setNoGravity(true); }
     void prepare(ServerLevel level, BlockPos pos) { anchor = pos.immutable(); dimension = level.dimension().location().toString(); armed = true; setPos(pos.getX(), pos.getY(), pos.getZ()); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && phase < 5 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && phase < 5 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed || phase >= 5 || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             setPos(anchor.getX(), anchor.getY(), anchor.getZ());
             ServerEndTickTasks.schedule(server, getUUID());
@@ -73,9 +77,9 @@ public final class DissolverCycleEntity extends Entity implements ServerEndTickT
         var found = level.getEntitiesOfClass(Entity.class, new AABB(center, center).inflate(4.5), entity -> true).stream().sorted(Comparator.comparingDouble(entity -> entity.distanceToSqr(center))).toList();
         for (var entity : found) if (entity instanceof LabMachinistEntity npc) { npc.triggerAnim("procedure", "notice"); voices++; }
     }
-    private void sound(ServerLevel level, String name, SoundSource source, float pitch) { level.playSound(null, anchor, BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, name)), source, 1, pitch); }
+    private void sound(ServerLevel level, String name, SoundSource source, float pitch) { level.playSound(null, anchor, Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, name)), source, 1, pitch); }
     @Override protected void addAdditionalSaveData(CompoundTag tag) { tag.putLong("DissolverAnchor", anchor.asLong()); tag.putString("DissolverDimension", dimension); tag.putInt("DissolverElapsed", elapsed); tag.putInt("DissolverPhase", phase); tag.putInt("DissolverVoices", voices); tag.putBoolean("DissolverArmed", armed); }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
-        anchor = BlockPos.of(tag.getLong("DissolverAnchor")); dimension = tag.getString("DissolverDimension"); elapsed = Math.clamp(tag.getInt("DissolverElapsed"), 0, 50); phase = Math.clamp(tag.getInt("DissolverPhase"), 0, 5); voices = Math.max(0, tag.getInt("DissolverVoices")); armed = tag.getBoolean("DissolverArmed") && tag.contains("DissolverAnchor"); noPhysics = true; setNoGravity(true);
+        anchor = BlockPos.of(tag.getLong("DissolverAnchor")); dimension = tag.getString("DissolverDimension"); elapsed = net.minecraft.util.Mth.clamp(tag.getInt("DissolverElapsed"), 0, 50); phase = net.minecraft.util.Mth.clamp(tag.getInt("DissolverPhase"), 0, 5); voices = Math.max(0, tag.getInt("DissolverVoices")); armed = tag.getBoolean("DissolverArmed") && tag.contains("DissolverAnchor"); noPhysics = true; setNoGravity(true);
     }
 }

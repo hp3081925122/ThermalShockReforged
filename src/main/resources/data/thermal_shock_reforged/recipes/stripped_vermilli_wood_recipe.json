@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "count": 1,
+  "ingredient": {
+    "item": "thermal_shock_reforged:vermilli_wood"
+  },
+  "result": "thermal_shock_reforged:stripped_vermilli_wood"
+}

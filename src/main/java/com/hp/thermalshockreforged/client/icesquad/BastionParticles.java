@@ -15,7 +15,7 @@ final class BastionParticles {
 
     private BastionParticles() { }
 
-    private abstract static class Animated extends TextureSheetParticle {
+    private abstract static class Animated extends com.hp.thermalshockreforged.client.FacingParticle {
         protected final SpriteSet sprites;
         protected Animated(ClientLevel level, double x, double y, double z, SpriteSet sprites, int lifetime) {
             super(level, x, y, z);
@@ -58,12 +58,12 @@ final class BastionParticles {
 
     static final class Flat extends Animated {
         private final int frames;
-        private final SingleQuadParticle.FacingCameraMode facing;
+        private final com.hp.thermalshockreforged.client.FacingParticle.Facing facing;
         private Flat(ClientLevel level, double x, double y, double z, double radius, double ticks, double angle, SpriteSet sprites, int frames) {
             super(level, x, y, z, sprites, (int) Math.round(ticks));
             this.frames = frames;
             float turn = (float) angle;
-            facing = (rotation, camera, partialTick) -> rotation.rotationY(turn).rotateX(-Mth.HALF_PI);
+            facing = (camera, partialTick) -> { var q = com.mojang.math.Vector3f.YP.rotation(turn); q.mul(com.mojang.math.Vector3f.XP.rotation(-Mth.HALF_PI)); return q; };
             quadSize = (float) radius;
             alpha = .9F;
             if (frames > 0) setSprite(sprites.get(0, Math.max(1, frames - 1)));
@@ -84,7 +84,7 @@ final class BastionParticles {
             float progress = (float) age / lifetime;
             if (progress > .8F) alpha = .9F * (1 - (progress - .8F) / .2F);
         }
-        @Override public SingleQuadParticle.FacingCameraMode getFacingCameraMode() { return facing; }
+        @Override public com.hp.thermalshockreforged.client.FacingParticle.Facing getFacingCameraMode() { return facing; }
     }
 
     static final class Pillar extends Animated {
@@ -92,7 +92,7 @@ final class BastionParticles {
             super(level, x, y + height / 2, z, sprites, lifetime);
             quadSize = (float) height / 2;
         }
-        @Override public SingleQuadParticle.FacingCameraMode getFacingCameraMode() { return SingleQuadParticle.FacingCameraMode.LOOKAT_Y; }
+        @Override public com.hp.thermalshockreforged.client.FacingParticle.Facing getFacingCameraMode() { return com.hp.thermalshockreforged.client.FacingParticle.Facing.LOOKAT_Y; }
     }
 
     static final class Burst extends Animated {

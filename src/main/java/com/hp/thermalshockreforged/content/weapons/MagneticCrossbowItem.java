@@ -1,11 +1,19 @@
 package com.hp.thermalshockreforged.content.weapons;
 
+import com.hp.thermalshockreforged.animation.GeoItem;
+import com.hp.thermalshockreforged.animation.ClipController;
+import com.hp.thermalshockreforged.animation.AnimationSync;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.MaterialContent;
 import com.hp.thermalshockreforged.entity.projectile.ProjectileContent;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -23,12 +31,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
 
 public final class MagneticCrossbowItem extends Item implements GeoItem {
     private final BoundedItemAnimationCache animations = new BoundedItemAnimationCache(this);
@@ -37,21 +39,22 @@ public final class MagneticCrossbowItem extends Item implements GeoItem {
     public MagneticCrossbowItem(boolean zenith) {
         super(new Properties().durability(800).fireResistant().rarity(Rarity.UNCOMMON));
         this.zenith = zenith;
-        GeoItem.registerSyncedAnimatable(this);
+        AnimationSync.registerItem(this);
     }
     public String textureName() { return zenith ? "zenith_crossbow" : "magnetic_crossbow"; }
     public boolean isZenith() { return zenith; }
     @Override public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) { return false; }
     @Override public int getEnchantmentValue() { return 5; }
-    @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder, InteractionHand hand) {
-        boolean result = super.onEntitySwing(stack, wielder, hand);
-        if (!(wielder instanceof Player player) || !(player.level() instanceof ServerLevel server) || player.getCooldowns().isOnCooldown(this)) return result;
+    @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder) {
+        InteractionHand hand = wielder.getMainHandItem() == stack ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        boolean result = super.onEntitySwing(stack, wielder);
+        if (!(wielder instanceof Player player) || !(player.getLevel() instanceof ServerLevel server) || player.getCooldowns().isOnCooldown(this)) return result;
         Item ammo = MaterialContent.items().get("specialized_round").get();
         if (!WeaponAmmo.has(player, ammo)) {
             server.playSound(null, player.blockPosition(), SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.NEUTRAL, 1, 5);
             return result;
         }
-        var bomb = ProjectileContent.MAGNETIC_BOMB.get().spawn(server, BlockPos.containing(player.getX(), player.getY() + 1, player.getZ()), MobSpawnType.MOB_SUMMONED);
+        var bomb = ProjectileContent.MAGNETIC_BOMB.get().spawn(server, null, null, null, new BlockPos(player.getX(), player.getY() + 1, player.getZ()), MobSpawnType.MOB_SUMMONED, false, false);
         if (bomb == null || bomb.isRemoved() || server.getEntity(bomb.getUUID()) != bomb) {
             ThermalShockReforged.LOGGER.debug("Magnetic crossbow spawn was rejected for player {}", player.getUUID());
             return result;
@@ -59,7 +62,7 @@ public final class MagneticCrossbowItem extends Item implements GeoItem {
         bomb.setDeltaMovement(player.getLookAngle().scale(2));
         player.getCooldowns().addCooldown(this, 40);
         triggerAnim(player, GeoItem.getOrAssignId(stack, server), "procedure", "1");
-        server.playSound(null, player.blockPosition(), BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "magnet_bow_25")), SoundSource.NEUTRAL, .7F, 1);
+        server.playSound(null, player.blockPosition(), Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "magnet_bow_25")), SoundSource.NEUTRAL, .7F, 1);
         MagneticCycleSoundEntity.submit(server, player.getX(), player.getY(), player.getZ());
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 15, 2, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 2, 0, true, false));
@@ -74,16 +77,16 @@ public final class MagneticCrossbowItem extends Item implements GeoItem {
             if (living.isShiftKeyDown()) HeldWeaponState.refreshMagneticZoom(living);
         }
     }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         for (int line = 0; line < 3; line++) lines.add(Component.translatable(getDescriptionId() + ".description_" + line));
     }
     public void pruneAnimations() { animations.prune(); }
     public void clearAnimations() { animations.clear(); }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 0, state -> PlayState.STOP).triggerableAnim("1", RawAnimation.begin().thenPlay("1"));
-        controllers.add(procedure);
-        controllers.add(new AnimationController<>(this, "idle", 0, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop("0"))));
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 0, state -> PlayState.STOP).triggerableAnim("1", new AnimationBuilder().playOnce("1"));
+        controllers.addAnimationController(procedure);
+        controllers.addAnimationController(new ClipController<>(this, "idle", 0, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop("0"))));
     }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
 }

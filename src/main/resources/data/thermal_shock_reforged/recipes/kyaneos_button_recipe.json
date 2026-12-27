@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "wooden_button",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:kyaneos_planks"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:kyaneos_button"
+  }
+}

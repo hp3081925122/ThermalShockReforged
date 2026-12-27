@@ -13,6 +13,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
 
 public final class TeslaPulseEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private int remaining = 13;
     private int phase;
     private int soundCopies;
@@ -24,10 +28,10 @@ public final class TeslaPulseEntity extends Entity implements ServerEndTickTask 
         task.setPos(origin); task.armed = true;
         return level.addFreshEntity(task);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
-    @Override public void tick() { super.tick(); if (level() instanceof ServerLevel server) { if (armed) ServerEndTickTasks.schedule(server, getUUID()); else discard(); } }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public void tick() { super.tick(); if (getLevel() instanceof ServerLevel server) { if (armed) ServerEndTickTasks.schedule(server, getUUID()); else discard(); } }
     @Override public void endTick(ServerLevel level) {
         if (!armed || isRemoved()) return;
         if (--remaining > 0) { ServerEndTickTasks.schedule(level, getUUID()); return; }
@@ -36,7 +40,7 @@ public final class TeslaPulseEntity extends Entity implements ServerEndTickTask 
             var targets = level.getEntitiesOfClass(Monster.class, new AABB(position(), position()).inflate(4), entity -> true);
             soundCopies = targets.size();
             for (var target : targets) {
-                target.addEffect(new MobEffectInstance(StatusContent.ELECTRIFIED, 120, 0));
+                target.addEffect(new MobEffectInstance(StatusContent.ELECTRIFIED.get(), 120, 0));
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 90, 4));
                 target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 90, 1));
             }
@@ -46,5 +50,5 @@ public final class TeslaPulseEntity extends Entity implements ServerEndTickTask 
         else { remaining = 2; ServerEndTickTasks.schedule(level, getUUID()); }
     }
     @Override protected void addAdditionalSaveData(CompoundTag tag) { tag.putBoolean("Armed", armed); tag.putInt("Remaining", remaining); tag.putInt("Phase", phase); tag.putInt("SoundCopies", soundCopies); }
-    @Override protected void readAdditionalSaveData(CompoundTag tag) { remaining = Math.clamp(tag.getInt("Remaining"), 1, 13); phase = Math.clamp(tag.getInt("Phase"), 0, 4); soundCopies = Math.max(0, tag.getInt("SoundCopies")); armed = tag.getBoolean("Armed") && phase < 4; }
+    @Override protected void readAdditionalSaveData(CompoundTag tag) { remaining = net.minecraft.util.Mth.clamp(tag.getInt("Remaining"), 1, 13); phase = net.minecraft.util.Mth.clamp(tag.getInt("Phase"), 0, 4); soundCopies = Math.max(0, tag.getInt("SoundCopies")); armed = tag.getBoolean("Armed") && phase < 4; }
 }

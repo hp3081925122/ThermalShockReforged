@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "experience": 0,
+  "cookingtime": 50,
+  "ingredient": {
+    "item": "thermal_shock_reforged:raw_slickpede"
+  },
+  "result": {
+    "item": "thermal_shock_reforged:cokked_sentrapede"
+  }
+}

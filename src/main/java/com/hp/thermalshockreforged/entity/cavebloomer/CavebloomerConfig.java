@@ -1,14 +1,14 @@
 package com.hp.thermalshockreforged.entity.cavebloomer;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class CavebloomerConfig {
-    public static final ModConfigSpec SPEC;
-    public static final ModConfigSpec.DoubleValue HEALTH, ARMOR, DAMAGE, SPEED, RESISTANCE, KNOCKBACK, AURA_MULTIPLIER, AURA_HEALTH_FRACTION;
-    public static final ModConfigSpec.DoubleValue RAPID_DIRECT, RING_DIRECT, MORTAR_IMPACT, POISON_IMPACT, SLAM_BLOCKED, SLAM_DIRECT;
-    public static final ModConfigSpec.IntValue SUMMON_CAP, SUMMON_LIFETIME;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.DoubleValue HEALTH, ARMOR, DAMAGE, SPEED, RESISTANCE, KNOCKBACK, AURA_MULTIPLIER, AURA_HEALTH_FRACTION;
+    public static final ForgeConfigSpec.DoubleValue RAPID_DIRECT, RING_DIRECT, MORTAR_IMPACT, POISON_IMPACT, SLAM_BLOCKED, SLAM_DIRECT;
+    public static final ForgeConfigSpec.IntValue SUMMON_CAP, SUMMON_LIFETIME;
     static {
-        var builder = new ModConfigSpec.Builder();
+        var builder = new ForgeConfigSpec.Builder();
         HEALTH = builder.comment("狂怒洞穴绽花最大生命值 / Angry Cavebloomer maximum health").defineInRange("maxHealth", 325.0, 1, 1000000);
         ARMOR = builder.comment("狂怒洞穴绽花护甲值 / Angry Cavebloomer armor").defineInRange("armor", 10.0, 0, 1000);
         DAMAGE = builder.comment("狂怒洞穴绽花基础攻击力 / Angry Cavebloomer base attack damage").defineInRange("attackDamage", 7.0, 0, 2048);

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aba",
+    "aca",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:helion_slag"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:ruby_block"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:zenith_smithing_template"
+    }
+  },
+  "result": {
+    "count": 2,
+    "item": "thermal_shock_reforged:zenith_smithing_template"
+  }
+}

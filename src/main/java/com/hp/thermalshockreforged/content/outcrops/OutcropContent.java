@@ -3,21 +3,20 @@ package com.hp.thermalshockreforged.content.outcrops;
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import java.util.EnumMap;
 import java.util.Map;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.capabilities.*;
-import net.neoforged.neoforge.registries.*;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.*;
 
 public final class OutcropContent {
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, ThermalShockReforged.MOD_ID);
-    private static final Map<OutcropKind, DeferredBlock<OutcropBlock>> BLOCK_VALUES = new EnumMap<>(OutcropKind.class);
-    private static final Map<OutcropKind, DeferredItem<OutcropItem>> ITEM_VALUES = new EnumMap<>(OutcropKind.class);
-    private static final Map<OutcropKind, DeferredHolder<BlockEntityType<?>, BlockEntityType<OutcropBlockEntity>>> ENTITY_VALUES = new EnumMap<>(OutcropKind.class);
+    private static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.BLOCKS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registry.BLOCK_ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registry.FEATURE_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final Map<OutcropKind, RegistryObject<OutcropBlock>> BLOCK_VALUES = new EnumMap<>(OutcropKind.class);
+    private static final Map<OutcropKind, RegistryObject<OutcropItem>> ITEM_VALUES = new EnumMap<>(OutcropKind.class);
+    private static final Map<OutcropKind, RegistryObject<BlockEntityType<OutcropBlockEntity>>> ENTITY_VALUES = new EnumMap<>(OutcropKind.class);
     static {
         for (var kind : OutcropKind.values()) {
             var block = BLOCKS.register(kind.id, () -> new OutcropBlock(kind));
@@ -36,9 +35,7 @@ public final class OutcropContent {
         ITEMS.register(bus);
         ENTITIES.register(bus);
         FEATURES.register(bus);
-        bus.addListener(OutcropContent::capabilities);
+
     }
-    private static void capabilities(RegisterCapabilitiesEvent event) {
-        for (var type : ENTITY_VALUES.values()) event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type.get(), (entity, side) -> entity.itemHandler(side));
-    }
+
 }

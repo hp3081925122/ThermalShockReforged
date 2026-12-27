@@ -19,14 +19,14 @@ public final class NetBulletEntity extends LegacyArrowEntity {
     @Override protected ItemStack projectileItem() { return new ItemStack(com.hp.thermalshockreforged.content.decor.geo.GeoDecorContent.item(com.hp.thermalshockreforged.content.decor.geo.GeoDecorKind.YELLOW_ORB)); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             var center = position();
             var targets = server.getEntitiesOfClass(PondlerEntity.class, AABB.ofSize(center, 2, 2, 2));
             if (targets.isEmpty()) return;
             targets.sort(Comparator.comparingDouble(target -> target.distanceToSqr(center)));
-            for (var pondler : targets) pondler.hurt(server.damageSources().generic(), 10);
-            server.playSound(null, BlockPos.containing(position()), SoundEvents.AZALEA_BREAK, SoundSource.NEUTRAL, 1, 1);
-            server.playSound(null, BlockPos.containing(position()), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, 1, 1);
+            for (var pondler : targets) pondler.hurt(net.minecraft.world.damagesource.DamageSource.GENERIC, 10);
+            server.playSound(null, new BlockPos(position()), SoundEvents.AZALEA_BREAK, SoundSource.NEUTRAL, 1, 1);
+            server.playSound(null, new BlockPos(position()), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, 1, 1);
             discard();
         }
     }
@@ -36,6 +36,6 @@ public final class NetBulletEntity extends LegacyArrowEntity {
         var bullet = new NetBulletEntity(owner, level); var view = owner.getViewVector(1); bullet.shoot(view.x, view.y, view.z, power * 2, 0); bullet.setSilent(true); bullet.setCritArrow(false); bullet.setBaseDamage(damage); bullet.setImpactKnockback(knockback); level.addFreshEntity(bullet); return bullet;
     }
     public static NetBulletEntity shoot(LivingEntity owner, LivingEntity target) {
-        var bullet = new NetBulletEntity(owner, owner.level()); double dx = target.getX() - owner.getX(), dy = target.getY() + target.getEyeHeight() - 1.1, dz = target.getZ() - owner.getZ(); bullet.shoot(dx, dy - bullet.getY() + Math.hypot(dx, dz) * .2F, dz, 1.4F, 12); bullet.setSilent(true); bullet.setBaseDamage(1); bullet.setImpactKnockback(0); bullet.setCritArrow(false); owner.level().addFreshEntity(bullet); return bullet;
+        var bullet = new NetBulletEntity(owner, owner.getLevel()); double dx = target.getX() - owner.getX(), dy = target.getY() + target.getEyeHeight() - 1.1, dz = target.getZ() - owner.getZ(); bullet.shoot(dx, dy - bullet.getY() + Math.hypot(dx, dz) * .2F, dz, 1.4F, 12); bullet.setSilent(true); bullet.setBaseDamage(1); bullet.setImpactKnockback(0); bullet.setCritArrow(false); owner.getLevel().addFreshEntity(bullet); return bullet;
     }
 }

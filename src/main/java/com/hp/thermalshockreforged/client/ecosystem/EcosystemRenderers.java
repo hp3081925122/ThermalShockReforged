@@ -1,5 +1,12 @@
 package com.hp.thermalshockreforged.client.ecosystem;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.model.AnimatedGeoModel;
+import software.bernie.geckolib3.model.provider.data.EntityModelData;
+import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
+
 import com.hp.thermalshockreforged.entity.ecosystem.*;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.renderer.*;
@@ -7,15 +14,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.extensions.common.*;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.*;
-import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.extensions.common.*;
 import java.util.function.Function;
 
 public final class EcosystemRenderers {
@@ -31,9 +31,9 @@ public final class EcosystemRenderers {
         return context -> new Renderer<>(context, new Model<>(id, texture, head), shadow, scale, glow);
     }
 
-    private static ResourceLocation resource(String path) { return ResourceLocation.fromNamespaceAndPath("thermal_shock_reforged", path); }
+    private static ResourceLocation resource(String path) { return new ResourceLocation("thermal_shock_reforged", path); }
 
-    private static final class Model<T extends Mob & GeoEntity> extends GeoModel<T> {
+    private static final class Model<T extends Mob & GeoEntity> extends AnimatedGeoModel<T> {
         private final String id;
         private final Function<T, String> texture;
         private final boolean head;
@@ -54,27 +54,27 @@ public final class EcosystemRenderers {
         public ResourceLocation getAnimationResource(T entity) { return resource("animations/" + id + ".animation.json"); }
 
         @Override
-        public void setCustomAnimations(T entity, long id, AnimationState<T> state) {
+        public void setCustomAnimations(T entity, int id, AnimationEvent state) {
             super.setCustomAnimations(entity, id, state);
             if (!head) return;
             var bone = getAnimationProcessor().getBone("head");
-            var data = state.getData(DataTickets.ENTITY_MODEL_DATA);
+            var data = ClipController.extra(state, EntityModelData.class);
             if (bone != null && data != null) {
-                bone.setRotX(data.headPitch() * net.minecraft.util.Mth.DEG_TO_RAD);
-                bone.setRotY(data.netHeadYaw() * net.minecraft.util.Mth.DEG_TO_RAD);
+                bone.setRotationX(data.headPitch * net.minecraft.util.Mth.DEG_TO_RAD);
+                bone.setRotationY(data.netHeadYaw * net.minecraft.util.Mth.DEG_TO_RAD);
             }
         }
     }
 
     private static final class Renderer<T extends Mob & GeoEntity> extends GeoEntityRenderer<T> {
-        private Renderer(EntityRendererProvider.Context context, GeoModel<T> model, float shadow, float scale, boolean glow) {
+        private Renderer(EntityRendererProvider.Context context, AnimatedGeoModel<T> model, float shadow, float scale, boolean glow) {
             super(context, model);
             shadowRadius = shadow;
-            withScale(scale);
+            widthScale = heightScale = scale;
         }
 
         @Override
-        public RenderType getRenderType(T entity, ResourceLocation texture, MultiBufferSource buffers, float partialTick) { return RenderType.entityTranslucent(texture); }
+        public RenderType getRenderType(T entity, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers, com.mojang.blaze3d.vertex.VertexConsumer vertices, int light, ResourceLocation texture) { return RenderType.entityTranslucent(texture); }
     }
 
 }

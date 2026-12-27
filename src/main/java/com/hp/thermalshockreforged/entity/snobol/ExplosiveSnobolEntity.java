@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.snobol;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTask;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
@@ -18,14 +26,10 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class ExplosiveSnobolEntity extends Monster implements GeoEntity, ServerEndTickTask {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(ExplosiveSnobolEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
 
     private int fuseRemaining;
     private net.minecraft.world.phys.Vec3 fuseOrigin;
@@ -38,13 +42,13 @@ public final class ExplosiveSnobolEntity extends Monster implements GeoEntity, S
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.MAX_HEALTH, 4).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 1).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6);
+        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.MAX_HEALTH, 4).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 1).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TEXTURE, "boomsnobol");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(TEXTURE, "boomsnobol");
     }
 
     public String texture() { return entityData.get(TEXTURE); }
@@ -77,8 +81,8 @@ public final class ExplosiveSnobolEntity extends Monster implements GeoEntity, S
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (level() instanceof net.minecraft.server.level.ServerLevel server && isAlive() && fuseRemaining == 0
-                && amount > 0 && !source.is(DamageTypes.FALL) && !isInvulnerableTo(source)) {
+        if (getLevel() instanceof net.minecraft.server.level.ServerLevel server && isAlive() && fuseRemaining == 0
+                && amount > 0 && !"fall".equals(source.getMsgId()) && !isInvulnerableTo(source)) {
             fuseRemaining = 20;
             fuseDimension = server.dimension().location().toString();
             fuseOrigin = position();
@@ -88,19 +92,19 @@ public final class ExplosiveSnobolEntity extends Monster implements GeoEntity, S
             ServerEndTickTasks.schedule(server, getUUID());
             ThermalShockReforged.LOGGER.debug("Explosive Snobol fuse armed: entity={}, remainingEndTicks={}, origin={}", getUUID(), fuseRemaining, fuseOrigin);
         }
-        return !source.is(DamageTypes.FALL) && super.hurt(source, amount);
+        return !"fall".equals(source.getMsgId()) && super.hurt(source, amount);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (fuseRemaining > 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+        if (fuseRemaining > 0 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
 
     @Override
-    public void onAddedToLevel() {
-        super.onAddedToLevel();
-        if (fuseRemaining > 0 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
+    public void onAddedToWorld() {
+        super.onAddedToWorld();
+        if (fuseRemaining > 0 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID());
     }
 
     @Override
@@ -136,7 +140,7 @@ public final class ExplosiveSnobolEntity extends Monster implements GeoEntity, S
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Texture")) setTexture(tag.getString("Texture"));
-        fuseRemaining = tag.getString("FuseDimension").equals(level().dimension().location().toString())
+        fuseRemaining = tag.getString("FuseDimension").equals(getLevel().dimension().location().toString())
                 ? Math.max(0, Math.min(20, tag.getInt("FuseRemaining"))) : 0;
         fuseOrigin = tag.contains("FuseX") ? new net.minecraft.world.phys.Vec3(tag.getDouble("FuseX"), tag.getDouble("FuseY"), tag.getDouble("FuseZ")) : position();
         fuseDamage = Math.max(0, tag.getDouble("FuseDamage"));
@@ -145,16 +149,16 @@ public final class ExplosiveSnobolEntity extends Monster implements GeoEntity, S
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP)
-                .triggerableAnim("idle", RawAnimation.begin().thenPlay("idle"))
-                .triggerableAnim("walk", RawAnimation.begin().thenPlay("walk"))
-                .triggerableAnim("bounce", RawAnimation.begin().thenPlay("bounce"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
-                ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"))));
-        controllers.add(procedure);
+    public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP)
+                .triggerableAnim("idle", new AnimationBuilder().playOnce("idle"))
+                .triggerableAnim("walk", new AnimationBuilder().playOnce("walk"))
+                .triggerableAnim("bounce", new AnimationBuilder().playOnce("bounce"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
+                ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"))));
+        controllers.addAnimationController(procedure);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 }

@@ -5,7 +5,7 @@ import com.hp.thermalshockreforged.content.decor.nativeblocks.NativeDecorContent
 import com.hp.thermalshockreforged.content.fabrication.FabricationRecipe;
 import com.hp.thermalshockreforged.content.fabrication.FabricatorPage;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -33,14 +33,14 @@ public final class FabricatorMenu extends AbstractContainerMenu {
     private final GeoDecorBlockEntity attached;
     private final Container storage;
 
-    public FabricatorMenu(int id, Inventory inventory, RegistryFriendlyByteBuf data) {
+    public FabricatorMenu(int id, Inventory inventory, FriendlyByteBuf data) {
         this(id, inventory, data.readBlockPos(), FabricatorPage.byIndex(data.readVarInt()));
     }
 
     private FabricatorMenu(int id, Inventory inventory, BlockPos pos, FabricatorPage page) {
         super(NativeDecorContent.FABRICATOR_MENU.get(), id);
         this.inventory = inventory;
-        this.level = inventory.player.level();
+        this.level = inventory.player.getLevel();
         this.pos = pos.immutable();
         this.owner = inventory.player;
         selected.set(page.ordinal());
@@ -68,12 +68,12 @@ public final class FabricatorMenu extends AbstractContainerMenu {
     public Inventory inventory() { return inventory; }
 
     public static boolean open(ServerPlayer player, BlockPos pos, FabricatorPage page) {
-        var level = player.serverLevel();
-        if (!player.isAlive() || !level.hasChunkAt(pos) || player.distanceToSqr(pos.getCenter()) > 64
+        var level = player.getLevel();
+        if (!player.isAlive() || !level.hasChunkAt(pos) || player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) > 64
                 || !level.getBlockState(pos).is(GeoDecorContent.block(GeoDecorKind.FABRICATOR))
                 || !(level.getBlockEntity(pos) instanceof GeoDecorBlockEntity entity) || entity.kind != GeoDecorKind.FABRICATOR) return false;
         var fixed = pos.immutable();
-        return player.openMenu(new SimpleMenuProvider((id, inventory, owner) -> new FabricatorMenu(id, inventory, fixed, page),
+        return com.hp.thermalshockreforged.backport.MenuOpener.open(player, new SimpleMenuProvider((id, inventory, owner) -> new FabricatorMenu(id, inventory, fixed, page),
                 Component.translatable("block.thermal_shock_reforged.fabricator")), buffer -> {
             buffer.writeBlockPos(fixed);
             buffer.writeVarInt(page.ordinal());
@@ -81,8 +81,8 @@ public final class FabricatorMenu extends AbstractContainerMenu {
     }
 
     @Override public boolean stillValid(Player player) {
-        return player == owner && player.isAlive() && player.level() == level && level.hasChunkAt(pos)
-                && player.distanceToSqr(pos.getCenter()) <= 64 && level.getBlockState(pos).is(GeoDecorContent.block(GeoDecorKind.FABRICATOR))
+        return player == owner && player.isAlive() && player.getLevel() == level && level.hasChunkAt(pos)
+                && player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) <= 64 && level.getBlockState(pos).is(GeoDecorContent.block(GeoDecorKind.FABRICATOR))
                 && (level.isClientSide || attached != null && !attached.isRemoved() && level.getBlockEntity(pos) == attached);
     }
 
@@ -98,18 +98,18 @@ public final class FabricatorMenu extends AbstractContainerMenu {
     private boolean fabricate(ServerPlayer player) {
         var page = page();
         var holder = level.getRecipeManager().byKey(page.recipe).orElse(null);
-        if (holder == null || !(holder.value() instanceof FabricationRecipe recipe)) {
+        if (holder == null || !(holder instanceof FabricationRecipe recipe)) {
             ThermalShockReforged.LOGGER.debug("Fabrication recipe unavailable: recipe={}, player={}, position={}", page.recipe, player.getUUID(), pos);
             return false;
         }
         var input = new FabricationRecipe.Input(inventory.items, storage.getItem(1));
         var plan = recipe.removalPlan(input);
         if (plan == null) return false;
-        var result = recipe.assemble(input, level.registryAccess());
+        var result = recipe.assemble(input);
         var previous = storage.getItem(0);
         int existing = previous.isEmpty() ? 0 : previous.getCount();
-        if (result.isEmpty() || !previous.isEmpty() && !ItemStack.isSameItemSameComponents(previous, result)
-                || result.getCount() > storage.getMaxStackSize(result) - existing) return false;
+        if (result.isEmpty() || !previous.isEmpty() && !ItemStack.isSameItemSameTags(previous, result)
+                || result.getCount() > Math.min(storage.getMaxStackSize(), result.getMaxStackSize()) - existing) return false;
         result.grow(existing);
         for (int slot = 0; slot < plan.length; slot++) if (plan[slot] > 0) inventory.removeItem(slot, plan[slot]);
         storage.removeItem(1, recipe.energyCount());

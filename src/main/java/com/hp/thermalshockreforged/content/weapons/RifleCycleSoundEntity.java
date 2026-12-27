@@ -9,6 +9,10 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 
 public final class RifleCycleSoundEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private int remaining = 5;
     private boolean armed;
     public RifleCycleSoundEntity(EntityType<? extends RifleCycleSoundEntity> type, Level level) { super(type, level); noPhysics = true; setNoGravity(true); }
@@ -17,15 +21,15 @@ public final class RifleCycleSoundEntity extends Entity implements ServerEndTick
         if (task == null) return;
         task.setPos(x, y, z); task.armed = true; level.addFreshEntity(task);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
-    @Override public void tick() { super.tick(); if (level() instanceof ServerLevel server) { if (!armed) discard(); else ServerEndTickTasks.schedule(server, getUUID()); } }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override public void tick() { super.tick(); if (getLevel() instanceof ServerLevel server) { if (!armed) discard(); else ServerEndTickTasks.schedule(server, getUUID()); } }
     @Override public void endTick(ServerLevel level) {
         if (!armed || isRemoved()) return;
         if (--remaining > 0) { ServerEndTickTasks.schedule(level, getUUID()); return; }
         armed = false; discard(); level.playSound(null, blockPosition(), SoundEvents.STONE_BUTTON_CLICK_OFF, SoundSource.NEUTRAL, 1.5F, -2);
     }
     @Override protected void addAdditionalSaveData(CompoundTag tag) { tag.putInt("RifleCycleRemaining", remaining); tag.putBoolean("RifleCycleArmed", armed); }
-    @Override protected void readAdditionalSaveData(CompoundTag tag) { remaining = Math.clamp(tag.getInt("RifleCycleRemaining"), 1, 5); armed = tag.getBoolean("RifleCycleArmed"); }
+    @Override protected void readAdditionalSaveData(CompoundTag tag) { remaining = net.minecraft.util.Mth.clamp(tag.getInt("RifleCycleRemaining"), 1, 5); armed = tag.getBoolean("RifleCycleArmed"); }
 }

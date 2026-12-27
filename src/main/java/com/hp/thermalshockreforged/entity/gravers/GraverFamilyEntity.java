@@ -1,4 +1,10 @@
 package com.hp.thermalshockreforged.entity.gravers;
+import com.hp.thermalshockreforged.backport.AttackGoal;
+
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
 
 import com.hp.thermalshockreforged.entity.base.AnimatedMonsterEntity;
 import com.hp.thermalshockreforged.entity.monolith.MonolithEntity;
@@ -14,7 +20,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.BlockPos;
-import software.bernie.geckolib.animation.*;
 
 public abstract class GraverFamilyEntity extends AnimatedMonsterEntity {
     private boolean attributesApplied;
@@ -24,7 +29,7 @@ public abstract class GraverFamilyEntity extends AnimatedMonsterEntity {
     @Override protected void registerGoals() {
         super.registerGoals();
         int kind = variant();
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, kind == 0 ? 1.7 : kind == 4 ? 1.2 : 2, false) {
+        goalSelector.addGoal(1, new AttackGoal(this, kind == 0 ? 1.7 : kind == 4 ? 1.2 : 2, false) {
             @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); }
         });
         var hurt = new HurtByTargetGoal(this);
@@ -46,28 +51,28 @@ public abstract class GraverFamilyEntity extends AnimatedMonsterEntity {
             default -> List.of("idle", "walk", "walk2", "hurt", "death");
         };
     }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP);
-        for (var clip : procedureAnimations()) procedure.triggerableAnim(clip, RawAnimation.begin().thenPlay(clip));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> {
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP);
+        for (var clip : procedureAnimations()) procedure.triggerableAnim(clip, new AnimationBuilder().playOnce(clip));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> {
             if (procedure.isPlayingTriggeredAnimation()) return PlayState.STOP;
             boolean moving = state.isMoving() || state.getLimbSwingAmount() <= -.15F || state.getLimbSwingAmount() >= .15F;
             int kind = variant();
-            if (kind == 1) return state.setAndContinue(RawAnimation.begin().thenLoop(moving ? "walk" : "idle"));
-            if (!isAggressive() && moving) return state.setAndContinue(RawAnimation.begin().thenLoop("walk"));
-            if (kind == 0 && isDeadOrDying()) return state.setAndContinue(RawAnimation.begin().thenPlay("death"));
-            if (kind == 2 && isDeadOrDying()) return state.setAndContinue(RawAnimation.begin().thenLoop("idle"));
+            if (kind == 1) return ClipController.play(state, new AnimationBuilder().loop(moving ? "walk" : "idle"));
+            if (!isAggressive() && moving) return ClipController.play(state, new AnimationBuilder().loop("walk"));
+            if (kind == 0 && isDeadOrDying()) return ClipController.play(state, new AnimationBuilder().playOnce("death"));
+            if (kind == 2 && isDeadOrDying()) return ClipController.play(state, new AnimationBuilder().loop("idle"));
             String clip = isAggressive() && state.isMoving() ? kind == 0 ? "walk2" : kind == 2 ? "walk" : "run" : "idle";
-            return state.setAndContinue(RawAnimation.begin().thenLoop(clip));
+            return ClipController.play(state, new AnimationBuilder().loop(clip));
         }));
-        controllers.add(procedure);
+        controllers.addAnimationController(procedure);
     }
     @Override protected SoundEvent getAmbientSound() { return variant() == 2 || variant() == 4 ? null : SoundEvents.SKELETON_AMBIENT; }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return variant() == 2 || variant() == 4 ? super.getHurtSound(source) : variant() == 3 ? SoundEvents.SKELETON_HURT : net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(GraverContent.id("bone_hit")); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return variant() == 2 || variant() == 4 ? super.getHurtSound(source) : variant() == 3 ? SoundEvents.SKELETON_HURT : net.minecraft.core.Registry.SOUND_EVENT.get(GraverContent.id("bone_hit")); }
     @Override protected SoundEvent getDeathSound() { return variant() == 2 || variant() == 4 ? super.getDeathSound() : SoundEvents.SKELETON_DEATH; }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { if (variant() == 2 || variant() == 4) super.playStepSound(pos, state); else playSound(SoundEvents.SKELETON_STEP, .15F, 1); }
     private void applyConfiguration() {
-        if (level().isClientSide || attributesApplied || !GraverConfig.SPEC.isLoaded()) return;
+        if (getLevel().isClientSide || attributesApplied || !GraverConfig.SPEC.isLoaded()) return;
         int kind = variant();
         float health = getHealth();
         boolean wasFull = health >= getMaxHealth() - 1.0E-3F;
@@ -79,12 +84,12 @@ public abstract class GraverFamilyEntity extends AnimatedMonsterEntity {
         if (kind == 1) xpReward = GraverConfig.RARE_EXPERIENCE.get();
         attributesApplied = true;
     }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); applyConfiguration(); }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); applyConfiguration(); }
     @Override public void tick() { applyConfiguration(); super.tick(); }
     @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("AttributesConfigured", attributesApplied); }
     @Override public void readAdditionalSaveData(CompoundTag tag) { loaded = true; super.readAdditionalSaveData(tag); attributesApplied = tag.getBoolean("AttributesConfigured"); applyConfiguration(); }
     public static AttributeSupplier.Builder createAttributes(int kind) {
-        var builder = createMobAttributes().add(Attributes.MAX_HEALTH, GraverConfig.DEFAULT_HEALTH[kind]).add(Attributes.ARMOR, GraverConfig.DEFAULT_ARMOR[kind]).add(Attributes.ATTACK_DAMAGE, GraverConfig.DEFAULT_DAMAGE[kind]).add(Attributes.MOVEMENT_SPEED, GraverConfig.DEFAULT_SPEED[kind]).add(Attributes.FOLLOW_RANGE, 32).add(Attributes.STEP_HEIGHT, kind == 4 ? 1 : .6);
+        var builder = createMobAttributes().add(Attributes.MAX_HEALTH, GraverConfig.DEFAULT_HEALTH[kind]).add(Attributes.ARMOR, GraverConfig.DEFAULT_ARMOR[kind]).add(Attributes.ATTACK_DAMAGE, GraverConfig.DEFAULT_DAMAGE[kind]).add(Attributes.MOVEMENT_SPEED, GraverConfig.DEFAULT_SPEED[kind]).add(Attributes.FOLLOW_RANGE, 32).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (kind == 4 ? 1 : .6) - 0.6F);
         if (kind >= 3) builder.add(Attributes.KNOCKBACK_RESISTANCE, .2).add(Attributes.ATTACK_KNOCKBACK, kind == 3 ? .2 : .5);
         return builder;
     }

@@ -1,17 +1,17 @@
 package com.hp.thermalshockreforged.client.legacyfabricator;
+import com.hp.thermalshockreforged.client.LegacyGui;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.legacyfabricator.LegacyFabricatorContent;
 import com.hp.thermalshockreforged.content.legacyfabricator.LegacyFabricatorMenu;
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 public final class LegacyFabricatorScreen extends AbstractContainerScreen<LegacyFabricatorMenu> {
     private static final ResourceLocation BACKGROUND = resource("textures/screens/fabricator_panel.png");
@@ -23,36 +23,36 @@ public final class LegacyFabricatorScreen extends AbstractContainerScreen<Legacy
         imageHeight = 163;
     }
 
-    public static void register(RegisterMenuScreensEvent event) {
+    public static void register(com.hp.thermalshockreforged.client.ClientBindings event) {
         event.register(LegacyFabricatorContent.ENDER_TENTACLE.get(), LegacyFabricatorScreen::new);
         event.register(LegacyFabricatorContent.GHOSTGLASS_SWORD.get(), LegacyFabricatorScreen::new);
     }
 
-    private static ResourceLocation resource(String path) { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, path); }
+    private static ResourceLocation resource(String path) { return new ResourceLocation(ThermalShockReforged.MOD_ID, path); }
 
     @Override protected void init() {
         super.init();
         if (menu.page == LegacyFabricatorContent.Page.ENDER_TENTACLE) addRenderableWidget(new CraftButton());
     }
 
-    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    @Override public void render(PoseStack graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }
 
-    @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    @Override protected void renderBg(PoseStack graphics, float partialTick, int mouseX, int mouseY) {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, 246, 163, 246, 163);
+        LegacyGui.blit(graphics, BACKGROUND, leftPos, topPos, 0, 0, 246, 163, 246, 163);
         RenderSystem.disableBlend();
     }
 
-    private void label(GuiGraphics graphics, String suffix, int x, int y) {
-        graphics.drawString(font, Component.translatable("gui.thermal_shock_reforged." + menu.page.id + "." + suffix), x, y, -1, false);
+    private void label(PoseStack graphics, String suffix, int x, int y) {
+        LegacyGui.drawString(graphics, font, Component.translatable("gui.thermal_shock_reforged." + menu.page.id + "." + suffix), x, y, -1, false);
     }
 
-    @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    @Override protected void renderLabels(PoseStack graphics, int mouseX, int mouseY) {
         label(graphics, "label_fabricator_guide", 5, -13);
         label(graphics, "label_slot_1_cryonic_alloy_x5", 14, 14);
         if (menu.page == LegacyFabricatorContent.Page.ENDER_TENTACLE) {
@@ -74,12 +74,12 @@ public final class LegacyFabricatorScreen extends AbstractContainerScreen<Legacy
         @Override public void onPress() {
             if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 0);
         }
-        @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        @Override public void renderButton(PoseStack graphics, int mouseX, int mouseY, float partialTick) {
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
-            graphics.blit(CRAFT, getX(), getY(), 0, isHoveredOrFocused() ? 18 : 0, 40, 18, 40, 36); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, CRAFT, getX(), getY(), 40, 18, isHoveredOrFocused());
+            LegacyGui.blit(graphics, CRAFT, x, y, 0, isHoveredOrFocused() ? 18 : 0, 40, 18, 40, 36); com.hp.thermalshockreforged.client.ButtonLabels.draw(graphics, CRAFT, x, y, 40, 18, isHoveredOrFocused());
             RenderSystem.disableBlend();
         }
-        @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
+        @Override public void updateNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
     }
 }

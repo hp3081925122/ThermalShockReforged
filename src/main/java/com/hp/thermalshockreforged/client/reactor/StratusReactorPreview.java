@@ -5,7 +5,7 @@ import com.hp.thermalshockreforged.content.MaterialContent;
 import com.hp.thermalshockreforged.content.reactor.ReactorCoreBlockEntity;
 import com.hp.thermalshockreforged.content.reactor.ReactorContent;
 import com.hp.thermalshockreforged.content.reactor.StratusReactorCoreBlock;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
@@ -23,16 +23,16 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 @EventBusSubscriber(modid = ThermalShockReforged.MOD_ID, value = Dist.CLIENT)
 public final class StratusReactorPreview {
     private static final int MAX_DISTANCE = 32;
     private static final int MAX_CORES = 8;
-    private static final ByteBufferBuilder BUFFER = new ByteBufferBuilder(8192);
+    private static final BufferBuilder BUFFER = new BufferBuilder(8192);
     private static final List<BlockPos> CORES = new ArrayList<>();
     private static net.minecraft.client.multiplayer.ClientLevel cachedLevel;
     private static long lastScan = Long.MIN_VALUE;

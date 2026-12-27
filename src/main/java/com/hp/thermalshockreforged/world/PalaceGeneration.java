@@ -8,32 +8,32 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.AdvancementEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import com.hp.thermalshockreforged.content.atlas.AtlasContent;
 
 public final class PalaceGeneration {
-    private static final ResourceLocation ARRIVAL = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "palace_get");
-    private static final ResourceLocation TEMPLATE = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "lavender_palace");
+    private static final ResourceLocation ARRIVAL = new ResourceLocation(ThermalShockReforged.MOD_ID, "palace_get");
+    private static final ResourceLocation TEMPLATE = new ResourceLocation(ThermalShockReforged.MOD_ID, "lavender_palace");
     private static final BlockPos ORIGIN = new BlockPos(-74, 178, -132);
     public static final BlockPos RETURN_ATLAS = ORIGIN.offset(73, 7, 131);
 
     private PalaceGeneration() { }
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(PalaceGeneration::advancement);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> arrived(event));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> arrived(event));
+        MinecraftForge.EVENT_BUS.addListener(PalaceGeneration::advancement);
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> arrived(event));
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> arrived(event));
         ThermalShockReforged.LOGGER.debug("Registered Palace generation and arrival recovery listeners: advancement={}", ARRIVAL);
     }
     private static void advancement(AdvancementEvent.AdvancementProgressEvent event) {
         if (event.getProgressType() != AdvancementEvent.AdvancementProgressEvent.ProgressType.GRANT
-                || !event.getAdvancementProgress().isDone() || !ARRIVAL.equals(event.getAdvancement().id())
-                || !(event.getEntity().level() instanceof ServerLevel level)) return;
+                || !event.getAdvancementProgress().isDone() || !ARRIVAL.equals(event.getAdvancement().getId())
+                || !(event.getEntity().getLevel() instanceof ServerLevel level)) return;
         ensureGenerated(level);
     }
     private static void arrived(PlayerEvent event) {
-        if (event.getEntity().level() instanceof ServerLevel level && level.dimension().equals(AtlasContent.PALACE)) ensureGenerated(level);
+        if (event.getEntity().getLevel() instanceof ServerLevel level && level.dimension().equals(AtlasContent.PALACE)) ensureGenerated(level);
     }
     public static boolean ensureGenerated(ServerLevel level) {
         if (!level.dimension().equals(AtlasContent.PALACE)) return false;

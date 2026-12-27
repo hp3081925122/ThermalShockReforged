@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:combinite_block"
+    }
+  },
+  "result": {
+    "count": 3,
+    "item": "thermal_shock_reforged:combinite_wall"
+  }
+}

@@ -19,11 +19,11 @@ public final class SummonedManglerEntity extends ManglerEntity {
         return true;
     }
     @Override
-    public void tick() { if (level() instanceof ServerLevel server && expireIfDue(server)) return; super.tick(); }
+    public void tick() { if (getLevel() instanceof ServerLevel server && expireIfDue(server)) return; super.tick(); }
     @Override
-    public void boost(LivingEntity target) { if (level() instanceof ServerLevel server && expireIfDue(server)) return; super.boost(target); }
+    public void boost(LivingEntity target) { if (getLevel() instanceof ServerLevel server && expireIfDue(server)) return; super.boost(target); }
     @Override
-    public void remove(RemovalReason reason) { if (reason.shouldDestroy() && summonOwner != null && level() instanceof ServerLevel server) SummonLedger.get(server).release(summonOwner, getUUID()); super.remove(reason); }
+    public void remove(RemovalReason reason) { if (reason.shouldDestroy() && summonOwner != null && getLevel() instanceof ServerLevel server) SummonLedger.get(server).release(summonOwner, getUUID()); super.remove(reason); }
     @Override
     public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putLong("SummonExpiresAt", expiresAt); if (summonOwner != null) tag.putUUID("SummonOwner", summonOwner); }
     @Override

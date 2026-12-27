@@ -2,7 +2,7 @@ package com.hp.thermalshockreforged.combat;
 
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
 public final class PreArmorDamageEvent extends LivingEvent {
     private final DamageSource source;

@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class ChillooEggBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer {
+public final class ChillooEggBlockEntity extends com.hp.thermalshockreforged.backport.SidedContainer implements WorldlyContainer {
     private static final int[] SLOTS = {0, 1, 2, 3, 4, 5, 6, 7, 8};
     private NonNullList<ItemStack> items = NonNullList.withSize(9, ItemStack.EMPTY);
     private int incubationAge;
@@ -33,25 +33,25 @@ public final class ChillooEggBlockEntity extends RandomizableContainerBlockEntit
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         incubationAge = Math.max(0, Math.min(600, tag.contains("IncubationAge") ? tag.getInt("IncubationAge") : (int) getPersistentData().getDouble("age")));
         items = NonNullList.withSize(9, ItemStack.EMPTY);
-        if (!tryLoadLootTable(tag)) ContainerHelper.loadAllItems(tag, items, registries);
+        if (!tryLoadLootTable(tag)) ContainerHelper.loadAllItems(tag, items);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putInt("IncubationAge", incubationAge);
-        if (!trySaveLootTable(tag)) ContainerHelper.saveAllItems(tag, items, registries);
+        if (!trySaveLootTable(tag)) ContainerHelper.saveAllItems(tag, items);
     }
 
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) { return saveWithoutMetadata(registries); }
+    public CompoundTag getUpdateTag() { return saveWithoutMetadata(); }
 
     @Override
     public int getContainerSize() { return 9; }

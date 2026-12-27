@@ -1,36 +1,27 @@
 package com.hp.thermalshockreforged.content.atlas;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.registries.*;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.registries.*;
 
 public final class AtlasContent {
-    public static final ResourceKey<Level> PALACE = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "aqeron"));
-    public static final ResourceLocation BASE_TEMPLATE = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "atlasbase");
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    public static final DeferredItem<Item> VIRUSTONE = ITEMS.register("virustone", VirustoneItem::new);
-    public static final DeferredItem<Item> SHATTERSTONE = ITEMS.register("shatterstone", KeystoneItem::new);
-    public static final DeferredItem<Item> KEYSTONE = ITEMS.register("keystone", KeystoneItem::new);
-    public static final DeferredHolder<MenuType<?>, MenuType<AtlasMenu>> MENU = MENUS.register("atlas_menu", () -> IMenuTypeExtension.create(AtlasMenu::new));
-    public static final DeferredHolder<EntityType<?>, EntityType<AtlasActivationEntity>> ACTIVATION = ENTITIES.register("atlas_activation", () -> EntityType.Builder.of(AtlasActivationEntity::new, MobCategory.MISC).noSummon().fireImmune().sized(0.01F, 0.01F).clientTrackingRange(0).updateInterval(20).build(ThermalShockReforged.MOD_ID + ":atlas_activation"));
-    private static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ThermalShockReforged.MOD_ID);
-    public static final DeferredHolder<net.neoforged.neoforge.attachment.AttachmentType<?>, net.neoforged.neoforge.attachment.AttachmentType<Integer>> ARRIVAL_VISUAL = ATTACHMENTS.register("arrival_protection_visual", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> 0).sync(new net.neoforged.neoforge.attachment.AttachmentSyncHandler<Integer>() {
-        @Override public void write(net.minecraft.network.RegistryFriendlyByteBuf buf, Integer ticks, boolean initialSync) { buf.writeVarInt(ticks); }
-        @Override public Integer read(net.neoforged.neoforge.attachment.IAttachmentHolder holder, net.minecraft.network.RegistryFriendlyByteBuf buf, Integer previous) {
-            int ticks = buf.readVarInt();
-            if (holder instanceof AtlasArrivalState arrival) arrival.receiveArrivalProtectionData(ticks);
-            return ticks;
-        }
-    }).build());
+    public static final ResourceKey<Level> PALACE = ResourceKey.create(Registry.DIMENSION_REGISTRY, new ResourceLocation(ThermalShockReforged.MOD_ID, "aqeron"));
+    public static final ResourceLocation BASE_TEMPLATE = new ResourceLocation(ThermalShockReforged.MOD_ID, "atlasbase");
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registry.MENU_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registry.ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<Item> VIRUSTONE = ITEMS.register("virustone", VirustoneItem::new);
+    public static final RegistryObject<Item> SHATTERSTONE = ITEMS.register("shatterstone", KeystoneItem::new);
+    public static final RegistryObject<Item> KEYSTONE = ITEMS.register("keystone", KeystoneItem::new);
+    public static final RegistryObject<MenuType<AtlasMenu>> MENU = MENUS.register("atlas_menu", () -> IForgeMenuType.create(AtlasMenu::new));
+    public static final RegistryObject<EntityType<AtlasActivationEntity>> ACTIVATION = ENTITIES.register("atlas_activation", () -> EntityType.Builder.of(AtlasActivationEntity::new, MobCategory.MISC).noSummon().fireImmune().sized(0.01F, 0.01F).clientTrackingRange(0).updateInterval(20).build(ThermalShockReforged.MOD_ID + ":atlas_activation"));
     private AtlasContent() { }
-    public static void register(IEventBus bus) { ITEMS.register(bus); MENUS.register(bus); ENTITIES.register(bus); ATTACHMENTS.register(bus); }
+    public static void register(IEventBus bus) { ITEMS.register(bus); MENUS.register(bus); ENTITIES.register(bus); }
 }

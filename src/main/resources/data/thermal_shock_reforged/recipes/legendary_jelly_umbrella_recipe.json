@@ -1,0 +1,17 @@
+{
+  "type": "thermal_shock_reforged:zenith_upgrade",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:jelly_umbrella"
+    },
+    {
+      "item": "thermal_shock_reforged:stratus_alloy"
+    },
+    {
+      "item": "thermal_shock_reforged:zenith_smithing_template"
+    }
+  ],
+  "result": {
+    "item": "thermal_shock_reforged:legendary_jelly_umbrella"
+  }
+}

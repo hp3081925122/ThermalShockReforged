@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "wooden_pressure_plate",
+  "pattern": [
+    "aa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:kyaneos_planks"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:kyaneos_pressure_plate"
+  }
+}

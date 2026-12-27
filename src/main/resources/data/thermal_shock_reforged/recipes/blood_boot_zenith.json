@@ -1,0 +1,17 @@
+{
+  "type": "thermal_shock_reforged:zenith_upgrade",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:blood_armor_boots"
+    },
+    {
+      "item": "thermal_shock_reforged:bloodstone"
+    },
+    {
+      "item": "thermal_shock_reforged:zenith_smithing_template"
+    }
+  ],
+  "result": {
+    "item": "thermal_shock_reforged:blood_zenith_armor_boots"
+  }
+}

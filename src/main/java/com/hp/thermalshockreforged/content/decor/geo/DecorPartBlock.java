@@ -1,4 +1,7 @@
 package com.hp.thermalshockreforged.content.decor.geo;
+import com.hp.thermalshockreforged.backport.LegacyMaterial;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import net.minecraft.core.BlockPos;
@@ -7,7 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -29,7 +31,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -44,7 +45,7 @@ public final class DecorPartBlock extends Block implements SimpleWaterloggedBloc
     private static boolean cleaning;
 
     public DecorPartBlock() {
-        super(BlockBehaviour.Properties.of().strength(-1, 3600000).noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
+        super(BlockBehaviour.Properties.of(LegacyMaterial.of(NoteBlockInstrument.HARP, PushReaction.BLOCK, false, false, false, false, false)).strength(-1, 3600000).noOcclusion().noLootTable().isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
         registerDefaultState(defaultBlockState().setValue(X, 1).setValue(Y, 0).setValue(Z, 1).setValue(WATERLOGGED, false));
     }
 
@@ -80,71 +81,69 @@ public final class DecorPartBlock extends Block implements SimpleWaterloggedBloc
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(X, Y, Z, WATERLOGGED); }
-    @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
-    @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
-    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return state.getFluidState().isEmpty(); }
-    @Override protected FluidState getFluidState(BlockState state) {
+    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+    @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
+    @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return state.getFluidState().isEmpty(); }
+    @Override public FluidState getFluidState(BlockState state) {
         if (state.getValue(WATERLOGGED)) return Fluids.WATER.getSource(false);
         return super.getFluidState(state);
     }
-    @Override protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return Shapes.empty(); }
+    @Override public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return Shapes.empty(); }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         var main = main(level, pos, state);
         if (main == null) return Shapes.empty();
         return level.getBlockState(main).getShape(level, main, context).move(main.getX() - pos.getX(), main.getY() - pos.getY(), main.getZ() - pos.getZ());
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         var main = main(level, pos, state);
         if (main == null) return Shapes.empty();
         return level.getBlockState(main).getCollisionShape(level, main, context).move(main.getX() - pos.getX(), main.getY() - pos.getY(), main.getZ() - pos.getZ());
     }
 
     @Override
-    protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         return super.updateShape(state, side, neighbor, level, pos, neighborPos);
     }
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
         super.onPlace(state, level, pos, previous, moving);
         if (!level.isClientSide) level.scheduleTick(pos, this, 2);
     }
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         var main = pos.subtract(offset(state));
         if (!level.hasChunkAt(main) || main(level, pos, state) != null) return;
         ThermalShockReforged.LOGGER.debug("Removing orphan decor part: position={}, expectedMain={}", pos, main);
         level.setBlock(pos, state.getFluidState().createLegacyBlock(), 3);
     }
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        var main = main(level, pos, state);
-        if (main == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        return level.getBlockState(main).useItemOn(stack, level, player, hand, hit.withPosition(main));
-    }
-
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    private InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         var main = main(level, pos, state);
         if (main == null) return InteractionResult.PASS;
-        return level.getBlockState(main).useWithoutItem(level, player, hit.withPosition(main));
+        return level.getBlockState(main).use(level, player, hand, hit.withPosition(main));
+    }
+
+    private InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        var main = main(level, pos, state);
+        if (main == null) return InteractionResult.PASS;
+        return level.getBlockState(main).use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND, hit.withPosition(main));
     }
 
     @Override
-    protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+    public void attack(BlockState state, Level level, BlockPos pos, Player player) {
         var main = main(level, pos, state);
         if (main != null) level.getBlockState(main).attack(level, main, player);
     }
 
     @Override
-    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+    public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         var main = main(level, pos, state);
         if (main == null) return 1;
         return level.getBlockState(main).getDestroyProgress(player, level, main);
@@ -173,7 +172,7 @@ public final class DecorPartBlock extends Block implements SimpleWaterloggedBloc
     protected void spawnDestroyParticles(Level level, Player player, BlockPos pos, BlockState state) { }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
         if (!level.isClientSide && !cleaning && !state.is(replacement.getBlock())) {
             var main = main(level, pos, state);
             if (main != null) {
@@ -199,7 +198,7 @@ public final class DecorPartBlock extends Block implements SimpleWaterloggedBloc
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    public ItemStack getCloneItemStack(BlockState state, HitResult target, net.minecraft.world.level.BlockGetter level, BlockPos pos, Player player) {
         var main = main(level, pos, state);
         if (main == null) return ItemStack.EMPTY;
         return level.getBlockState(main).getCloneItemStack(target, level, main, player);
@@ -210,4 +209,9 @@ public final class DecorPartBlock extends Block implements SimpleWaterloggedBloc
 
     @Override
     public boolean addRunningEffects(BlockState state, Level level, BlockPos pos, Entity entity) { return true; }
+
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        InteractionResult result = useItemOn(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+        return result;
+    }
 }

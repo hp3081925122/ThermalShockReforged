@@ -1,4 +1,7 @@
 package com.hp.thermalshockreforged.content.doors;
+import com.hp.thermalshockreforged.backport.LegacyMaterial;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import net.minecraft.core.BlockPos;
@@ -6,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -38,15 +40,15 @@ public final class MawDoorPartBlock extends Block {
     private static boolean cleaning;
 
     public MawDoorPartBlock() {
-        super(BlockBehaviour.Properties.of().strength(-1, 3600000).noOcclusion().noLootTable().isRedstoneConductor((state, level, pos) -> false));
+        super(BlockBehaviour.Properties.of(LegacyMaterial.of(NoteBlockInstrument.HARP, PushReaction.NORMAL, false, false, false, false, false)).strength(-1, 3600000).noOcclusion().noLootTable().isRedstoneConductor((state, level, pos) -> false));
         registerDefaultState(defaultBlockState().setValue(X, 1).setValue(Y, 0).setValue(Z, 1));
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(X, Y, Z); }
-    @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
-    @Override protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
-    @Override protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
-    @Override protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return Shapes.empty(); }
+    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+    @Override public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 0; }
+    @Override public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    @Override public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return Shapes.empty(); }
 
     public BlockState state(BlockPos offset) {
         return defaultBlockState().setValue(X, offset.getX() + 1).setValue(Y, offset.getY()).setValue(Z, offset.getZ() + 1);
@@ -78,38 +80,38 @@ public final class MawDoorPartBlock extends Block {
         return main == null ? null : level.getBlockState(main);
     }
 
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         BlockState main = mainState(level, pos, state);
         return main == null ? Shapes.empty() : DoorKind.MAW.cellShape(main.getValue(SpecialDoorBlock.FACING), main.getValue(SpecialDoorBlock.BLOCKSTATE) == 1, offset(state));
     }
 
-    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return getShape(state, level, pos, context); }
+    @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return getShape(state, level, pos, context); }
 
-    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
+    @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
         super.onPlace(state, level, pos, previous, moving);
         if (!level.isClientSide) level.scheduleTick(pos, this, 2);
     }
 
-    @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+    @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
         if (main(level, pos, state) == null) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
     }
 
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    private InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockPos main = main(level, pos, state);
-        return main == null ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : level.getBlockState(main).useItemOn(stack, level, player, hand, hit.withPosition(main));
+        return main == null ? InteractionResult.PASS : level.getBlockState(main).use(level, player, hand, hit.withPosition(main));
     }
 
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    private InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         BlockPos main = main(level, pos, state);
-        return main == null ? InteractionResult.PASS : level.getBlockState(main).useWithoutItem(level, player, hit.withPosition(main));
+        return main == null ? InteractionResult.PASS : level.getBlockState(main).use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND, hit.withPosition(main));
     }
 
-    @Override protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+    @Override public void attack(BlockState state, Level level, BlockPos pos, Player player) {
         BlockPos main = main(level, pos, state);
         if (main != null) level.getBlockState(main).attack(level, main, player);
     }
 
-    @Override protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+    @Override public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         BlockPos main = main(level, pos, state);
         return main == null ? 1 : level.getBlockState(main).getDestroyProgress(player, level, main);
     }
@@ -124,7 +126,7 @@ public final class MawDoorPartBlock extends Block {
         return destroyed;
     }
 
-    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
+    @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
         if (!level.isClientSide && !cleaning && !state.is(replacement.getBlock())) {
             BlockPos main = main(level, pos, state);
             if (main != null) level.destroyBlock(main, true);
@@ -148,8 +150,13 @@ public final class MawDoorPartBlock extends Block {
         return main == null ? super.getSoundType(state, level, pos, entity) : level.getBlockState(main).getSoundType(level, main, entity);
     }
 
-    @Override public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
+    @Override public ItemStack getCloneItemStack(BlockState state, HitResult target, net.minecraft.world.level.BlockGetter level, BlockPos pos, Player player) {
         BlockPos main = main(level, pos, state);
         return main == null ? ItemStack.EMPTY : level.getBlockState(main).getCloneItemStack(target, level, main, player);
+    }
+
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        InteractionResult result = useItemOn(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+        return result;
     }
 }

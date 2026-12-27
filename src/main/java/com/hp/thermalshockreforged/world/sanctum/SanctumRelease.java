@@ -70,8 +70,8 @@ public final class SanctumRelease {
                             default -> null;
                         };
                         if (type != null) {
-                            var spawnPos = BlockPos.containing(anchor.x + row.x + .5, anchor.y + row.y, anchor.z + z + .5);
-                            var entity = type.spawn(level, spawnPos, MobSpawnType.MOB_SUMMONED);
+                            var spawnPos = new BlockPos(anchor.x + row.x + .5, anchor.y + row.y, anchor.z + z + .5);
+                            var entity = type.spawn(level, null, null, null, spawnPos, MobSpawnType.MOB_SUMMONED, false, false);
                             if (entity != null) { entity.setYRot(level.random.nextFloat() * 360); spawned++; }
                         }
                         level.destroyBlock(position, false);

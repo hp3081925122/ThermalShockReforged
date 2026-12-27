@@ -1,4 +1,5 @@
 package com.hp.thermalshockreforged.compat.jei;
+import com.hp.thermalshockreforged.client.LegacyGui;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -10,9 +11,8 @@ import mezz.jei.api.gui.inputs.IJeiUserInput;
 import mezz.jei.api.gui.inputs.RecipeSlotUnderMouse;
 import mezz.jei.api.gui.widgets.ISlottedRecipeWidget;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.ScreenPosition;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -29,9 +29,9 @@ public final class NpcTradeListWidget implements ISlottedRecipeWidget, IJeiInput
     private static final int RESULT_X = ARROW_X + 28;
     private static final int LOCK_X = RESULT_X + 22;
     private static final int SCROLLBAR_WIDTH = 6;
-    private static final ResourceLocation ORB = ResourceLocation.withDefaultNamespace("textures/entity/experience_orb.png");
-    private static final ResourceLocation LOCK = ResourceLocation.withDefaultNamespace("widget/locked_button");
-    private final ScreenPosition position;
+    private static final ResourceLocation ORB = new ResourceLocation("textures/entity/experience_orb.png");
+    private static final ResourceLocation LOCK = new ResourceLocation("textures/gui/widgets.png");
+    private final int offsetX, offsetY;
     private final int width;
     private final NpcTradeEntry entry;
     private final List<List<IRecipeSlotDrawable>> costSlots;
@@ -42,7 +42,7 @@ public final class NpcTradeListWidget implements ISlottedRecipeWidget, IJeiInput
     private boolean dragging;
 
     public NpcTradeListWidget(int x, int y, int width, NpcTradeEntry entry, List<List<IRecipeSlotDrawable>> costSlots, List<IRecipeSlotDrawable> resultSlots, IDrawable slotBackground, IDrawable arrow) {
-        position = new ScreenPosition(x, y);
+        offsetX = x; offsetY = y;
         this.width = width;
         this.entry = entry;
         this.costSlots = costSlots;
@@ -55,11 +55,10 @@ public final class NpcTradeListWidget implements ISlottedRecipeWidget, IJeiInput
     private int height() { return VISIBLE_ROWS * ROW; }
     private int scrollbarX() { return width - SCROLLBAR_WIDTH; }
 
-    @Override public ScreenPosition getPosition() { return position; }
-    @Override public ScreenRectangle getArea() { return new ScreenRectangle(position.x(), position.y(), width, height()); }
+    @Override public Rect2i getArea() { return new Rect2i(offsetX, offsetY, width, height()); }
 
     @Override
-    public void drawWidget(GuiGraphics graphics, double mouseX, double mouseY) {
+    public void drawWidget(PoseStack graphics, double mouseX, double mouseY) {
         for (int visible = 0; visible < VISIBLE_ROWS; visible++) {
             int index = firstRow + visible;
             if (index >= entry.rows().size()) break;
@@ -81,24 +80,24 @@ public final class NpcTradeListWidget implements ISlottedRecipeWidget, IJeiInput
             result.setPosition(RESULT_X + 1, y + 1);
             result.draw(graphics);
             if (result.isMouseOver(mouseX, mouseY)) result.drawHoverOverlays(graphics);
-            if (row.condition() != null) graphics.blitSprite(LOCK, LOCK_X, y + 3, 12, 12);
+            if (row.condition() != null) LegacyGui.blit(graphics, LOCK, LOCK_X, y + 3, 12, 12, 0, 146, 20, 20, 256, 256);
         }
         hideRows();
         if (hiddenRows() > 0) {
             int track = height();
             int thumb = Math.max(10, track * VISIBLE_ROWS / entry.rows().size());
             int thumbY = (track - thumb) * firstRow / hiddenRows();
-            graphics.fill(scrollbarX(), 0, width, track, 0xFF373737);
-            graphics.fill(scrollbarX(), thumbY, width, thumbY + thumb, 0xFFC6C6C6);
-            graphics.fill(scrollbarX() + 1, thumbY + 1, width - 1, thumbY + thumb - 1, 0xFF8B8B8B);
+            net.minecraft.client.gui.GuiComponent.fill(graphics, scrollbarX(), 0, width, track, 0xFF373737);
+            net.minecraft.client.gui.GuiComponent.fill(graphics, scrollbarX(), thumbY, width, thumbY + thumb, 0xFFC6C6C6);
+            net.minecraft.client.gui.GuiComponent.fill(graphics, scrollbarX() + 1, thumbY + 1, width - 1, thumbY + thumb - 1, 0xFF8B8B8B);
         }
     }
 
-    public static void drawXp(GuiGraphics graphics, int x, int y, Component text) {
-        graphics.setColor(0.6F, 1F, 0.3F, 1F);
-        graphics.blit(ORB, x, y, 10, 10, 0, 0, 16, 16, 64, 64);
-        graphics.setColor(1F, 1F, 1F, 1F);
-        graphics.drawString(Minecraft.getInstance().font, text, x + 11, y + 1, 0xFF80FF20, true);
+    public static void drawXp(PoseStack graphics, int x, int y, Component text) {
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(0.6F, 1F, 0.3F, 1F);
+        LegacyGui.blit(graphics, ORB, x, y, 10, 10, 0, 0, 16, 16, 64, 64);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        LegacyGui.drawString(graphics, Minecraft.getInstance().font, text, x + 11, y + 1, 0xFF80FF20, true);
     }
 
     private void hideRows() {
@@ -122,14 +121,14 @@ public final class NpcTradeListWidget implements ISlottedRecipeWidget, IJeiInput
     @Override
     public Optional<RecipeSlotUnderMouse> getSlotUnderMouse(double mouseX, double mouseY) {
         for (int index = firstRow; index < Math.min(entry.rows().size(), firstRow + VISIBLE_ROWS); index++) {
-            for (var slot : costSlots.get(index)) if (slot.isMouseOver(mouseX, mouseY)) return Optional.of(new RecipeSlotUnderMouse(slot, position));
-            if (resultSlots.get(index).isMouseOver(mouseX, mouseY)) return Optional.of(new RecipeSlotUnderMouse(resultSlots.get(index), position));
+            for (var slot : costSlots.get(index)) if (slot.isMouseOver(mouseX, mouseY)) return Optional.of(new RecipeSlotUnderMouse(slot, offsetX, offsetY));
+            if (resultSlots.get(index).isMouseOver(mouseX, mouseY)) return Optional.of(new RecipeSlotUnderMouse(resultSlots.get(index), offsetX, offsetY));
         }
         return Optional.empty();
     }
 
     @Override
-    public boolean handleMouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean handleMouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (hiddenRows() == 0) return false;
         if (scrollY > 0) firstRow = Math.max(0, firstRow - 1);
         if (scrollY < 0) firstRow = Math.min(hiddenRows(), firstRow + 1);
@@ -139,8 +138,8 @@ public final class NpcTradeListWidget implements ISlottedRecipeWidget, IJeiInput
     @Override
     public boolean handleInput(double mouseX, double mouseY, IJeiUserInput input) {
         if (hiddenRows() == 0 || input.getKey().getType() != InputConstants.Type.MOUSE || input.getKey().getValue() != InputConstants.MOUSE_BUTTON_LEFT) return false;
-        double localX = mouseX - position.x();
-        double localY = mouseY - position.y();
+        double localX = mouseX - offsetX;
+        double localY = mouseY - offsetY;
         if (localX < scrollbarX() || localX >= width || localY < 0 || localY >= height()) {
             if (!input.isSimulate()) dragging = false;
             return false;
@@ -155,7 +154,7 @@ public final class NpcTradeListWidget implements ISlottedRecipeWidget, IJeiInput
     @Override
     public boolean handleMouseDragged(double mouseX, double mouseY, InputConstants.Key key, double dragX, double dragY) {
         if (!dragging || key.getValue() != InputConstants.MOUSE_BUTTON_LEFT) return false;
-        scrollTo(mouseY - position.y());
+        scrollTo(mouseY - offsetY);
         return true;
     }
 

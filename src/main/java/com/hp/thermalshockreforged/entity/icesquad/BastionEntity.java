@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.icesquad;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.remainingcombat.RemainingCombatState;
 import java.util.ArrayList;
@@ -11,7 +19,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -26,7 +34,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -45,13 +53,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class BastionEntity extends Monster implements GeoEntity {
     public static final int NONE = 0;
@@ -119,7 +120,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
             this.expires = expires;
         }
     }
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
     private final ServerBossEvent bossInfo;
     private final List<Strike> strikes = new ArrayList<>();
     private final List<Pool> pools = new ArrayList<>();
@@ -166,7 +167,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
         applyConfiguredAttributes();
     }
 
-    public boolean burner() { return BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath().equals("icidroburner"); }
+    public boolean burner() { return Registry.ENTITY_TYPE.getKey(getType()).getPath().equals("icidroburner"); }
 
     private int kind() {
         if (burner()) return 1;
@@ -176,11 +177,11 @@ public final class BastionEntity extends Monster implements GeoEntity {
     public static AttributeSupplier.Builder createAttributes(int k) {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, BastionCombatConfig.SPEED[k].getDefault()).add(Attributes.MAX_HEALTH, BastionCombatConfig.HEALTH[k].getDefault())
                 .add(Attributes.ARMOR, BastionCombatConfig.ARMOR[k].getDefault()).add(Attributes.ATTACK_DAMAGE, BastionCombatConfig.DAMAGE[k].getDefault()).add(Attributes.FOLLOW_RANGE, 48)
-                .add(Attributes.KNOCKBACK_RESISTANCE, BastionCombatConfig.RESISTANCE[k].getDefault()).add(Attributes.STEP_HEIGHT, 1);
+                .add(Attributes.KNOCKBACK_RESISTANCE, BastionCombatConfig.RESISTANCE[k].getDefault()).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (1) - 0.6F);
     }
 
     void applyConfiguredAttributes() {
-        if (level().isClientSide || attributesApplied || !BastionCombatConfig.SPEC.isLoaded()) return;
+        if (getLevel().isClientSide || attributesApplied || !BastionCombatConfig.SPEC.isLoaded()) return;
         int k = kind();
         float health = getHealth();
         boolean wasFull = health >= getMaxHealth() - 1.0E-3F;
@@ -194,14 +195,14 @@ public final class BastionEntity extends Monster implements GeoEntity {
         ThermalShockReforged.LOGGER.debug("Bastion attributes applied: uuid={}, burner={}, loadedFromSave={}, health={}, maxHealth={}", getUUID(), burner(), loadedFromSave, getHealth(), getMaxHealth());
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TEXTURE, "icidrobastionblu");
-        builder.define(CAST, NONE);
-        builder.define(ENRAGED, false);
-        builder.define(AIM_YAW, 0F);
-        builder.define(AIM_PITCH, 0F);
-        builder.define(AIM_DISTANCE, 8F);
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(TEXTURE, "icidrobastionblu");
+        entityData.define(CAST, NONE);
+        entityData.define(ENRAGED, false);
+        entityData.define(AIM_YAW, 0F);
+        entityData.define(AIM_PITCH, 0F);
+        entityData.define(AIM_DISTANCE, 8F);
     }
 
     public String texture() { return entityData.get(TEXTURE); }
@@ -220,14 +221,14 @@ public final class BastionEntity extends Monster implements GeoEntity {
     }
 
     @Override public void tick() {
-        if (!level().isClientSide) applyConfiguredAttributes();
+        if (!getLevel().isClientSide) applyConfiguredAttributes();
         super.tick();
     }
 
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         bossInfo.setProgress(getHealth() / getMaxHealth());
-        if (!(level() instanceof ServerLevel server) || !isAlive()) return;
+        if (!(getLevel() instanceof ServerLevel server) || !isAlive()) return;
         if (!enraged() && getHealth() <= getMaxHealth() * BastionCombatConfig.PHASE_RATIO[kind()].get()) enrage(server);
         tickHazards(server);
         if (salvoCooldown > 0) salvoCooldown--;
@@ -410,7 +411,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
             double damage = getAttributeValue(Attributes.ATTACK_DAMAGE) * strike.multiplier();
             for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(1, 1.8, 1), this::validVictim)) {
                 if (victim.position().subtract(at).horizontalDistanceSqr() > 1.2) continue;
-                if (!victim.hurt(damageSources().mobAttack(this), (float) damage)) continue;
+                if (!victim.hurt(net.minecraft.world.damagesource.DamageSource.mobAttack(this), (float) damage)) continue;
                 thermalShock(server, victim, this, true);
                 victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0));
                 lift(victim, .3);
@@ -422,7 +423,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
             int duration = BastionCombatConfig.NAPALM_DURATION.get();
             server.sendParticles(IceSquadContent.POZAR_BURST.get(), at.x, at.y + .5, at.z, 0, radius * .7, 0, 0, 1);
             server.sendParticles(IceSquadContent.POZAR_PILLAR.get(), at.x, at.y, at.z, 0, 1.6, 0, 0, 1);
-            playAt(at, SoundEvents.GENERIC_EXPLODE.value(), .7F, 1.5F);
+            playAt(at, SoundEvents.GENERIC_EXPLODE, .7F, 1.5F);
             Pool pool = new Pool(at, radius, server.getGameTime() + duration);
             pools.add(pool);
             burnPool(server, pool);
@@ -437,9 +438,9 @@ public final class BastionEntity extends Monster implements GeoEntity {
             double damage = getAttributeValue(Attributes.ATTACK_DAMAGE) * strike.multiplier();
             for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius, 3, radius), this::validVictim)) {
                 if (victim.position().subtract(at).horizontalDistanceSqr() > radius * radius) continue;
-                if (!victim.hurt(damageSources().mobAttack(this), (float) damage)) continue;
+                if (!victim.hurt(net.minecraft.world.damagesource.DamageSource.mobAttack(this), (float) damage)) continue;
                 thermalShock(server, victim, this, false);
-                victim.igniteForSeconds(4);
+                victim.setSecondsOnFire(4);
                 lift(victim, .45);
             }
         }
@@ -599,9 +600,9 @@ public final class BastionEntity extends Monster implements GeoEntity {
                     double distance = to.length();
                     if (distance > range || distance < 1.0E-4) continue;
                     if (to.scale(1 / distance).dot(facing) < .85) continue;
-                    if (!victim.hurt(damageSources().mobAttack(this), (float) damage)) continue;
+                    if (!victim.hurt(net.minecraft.world.damagesource.DamageSource.mobAttack(this), (float) damage)) continue;
                     thermalShock(server, victim, this, false);
-                    victim.igniteForSeconds(3);
+                    victim.setSecondsOnFire(3);
                 }
             }
             if (castTicks >= SWEEP_WIND + SWEEP_SPIN) {
@@ -649,15 +650,15 @@ public final class BastionEntity extends Monster implements GeoEntity {
                     double angle = Mth.TWO_PI * i / 20;
                     server.sendParticles(IceSquadContent.POZAR_FLAME.get(), getX() + Math.cos(angle) * 1.2, getY() + .6, getZ() + Math.sin(angle) * 1.2, 0, Math.cos(angle) * radius / 13, .03, Math.sin(angle) * radius / 13, 1);
                 }
-                play(SoundEvents.GENERIC_EXPLODE.value(), 1.2F, .7F);
+                play(SoundEvents.GENERIC_EXPLODE, 1.2F, .7F);
                 play(SoundEvents.FIRE_EXTINGUISH, 1.5F, .6F);
                 double damage = getAttributeValue(Attributes.ATTACK_DAMAGE) * BastionCombatConfig.VENT_MULTIPLIER.get();
                 for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius, 2, radius), this::validVictim)) {
                     Vec3 away = victim.position().subtract(position());
                     if (away.horizontalDistanceSqr() > radius * radius) continue;
-                    if (!victim.hurt(damageSources().mobAttack(this), (float) damage)) continue;
+                    if (!victim.hurt(net.minecraft.world.damagesource.DamageSource.mobAttack(this), (float) damage)) continue;
                     thermalShock(server, victim, this, false);
-                    victim.igniteForSeconds(5);
+                    victim.setSecondsOnFire(5);
                     victim.knockback(BastionCombatConfig.VENT_KNOCKBACK.get(), -away.x, -away.z);
                     victim.hurtMarked = true;
                 }
@@ -702,10 +703,10 @@ public final class BastionEntity extends Monster implements GeoEntity {
             double damage = getAttributeValue(Attributes.ATTACK_DAMAGE) * BastionCombatConfig.CHARGE_MULTIPLIER.get();
             for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(.6), this::validVictim)) {
                 if (!chargeHits.add(victim.getUUID())) continue;
-                if (!victim.hurt(damageSources().mobAttack(this), (float) damage)) continue;
+                if (!victim.hurt(net.minecraft.world.damagesource.DamageSource.mobAttack(this), (float) damage)) continue;
                 thermalShock(server, victim, this, false);
                 victim.knockback(BastionCombatConfig.SKILL_KNOCKBACK[1].get(), -chargeDirection.x, -chargeDirection.z);
-                victim.igniteForSeconds(4);
+                victim.setSecondsOnFire(4);
                 victim.hurtMarked = true;
             }
             if (enraged() && (castTicks - CHARGE_WIND) % 3 == 0) {
@@ -814,7 +815,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
         for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius + .5, radius + 1, radius + .5), this::validVictim)) {
             Vec3 away = victim.position().subtract(at);
             if (away.horizontalDistanceSqr() > reach) continue;
-            if (!victim.hurt(damageSources().mobAttack(this), (float) damage)) continue;
+            if (!victim.hurt(net.minecraft.world.damagesource.DamageSource.mobAttack(this), (float) damage)) continue;
             thermalShock(server, victim, this, true);
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
             if (away.horizontalDistanceSqr() < 1.0E-4) away = victim.position().subtract(position());
@@ -907,9 +908,9 @@ public final class BastionEntity extends Monster implements GeoEntity {
             if (distance > range || distance < 1.0E-4) continue;
             if (to.scale(1 / distance).dot(direction) < cone) continue;
             if (!hasLineOfSight(victim)) continue;
-            if (!victim.hurt(damageSources().mobAttack(this), (float) damage)) continue;
+            if (!victim.hurt(net.minecraft.world.damagesource.DamageSource.mobAttack(this), (float) damage)) continue;
             thermalShock(server, victim, this, false);
-            victim.igniteForSeconds(4);
+            victim.setSecondsOnFire(4);
         }
     }
 
@@ -929,9 +930,9 @@ public final class BastionEntity extends Monster implements GeoEntity {
         for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius, 1.5, radius), this::validVictim)) {
             if (victim.position().subtract(at).horizontalDistanceSqr() > radius * radius) continue;
             if (Math.abs(victim.getY() - at.y) > 1.2) continue;
-            if (!victim.hurt(damageSources().mobAttack(this), (float) damage)) continue;
+            if (!victim.hurt(net.minecraft.world.damagesource.DamageSource.mobAttack(this), (float) damage)) continue;
             thermalShock(server, victim, this, false);
-            victim.igniteForSeconds(2);
+            victim.setSecondsOnFire(2);
         }
     }
 
@@ -965,7 +966,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
         server.playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.4F, 1.4F);
         server.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.2F, .6F);
         victim.invulnerableTime = 0;
-        victim.hurt(source.damageSources().mobAttack(source), (float) (source.getAttributeValue(Attributes.ATTACK_DAMAGE) * BastionCombatConfig.THERMAL_MULTIPLIER.get()));
+        victim.hurt(net.minecraft.world.damagesource.DamageSource.mobAttack(source), (float) (source.getAttributeValue(Attributes.ATTACK_DAMAGE) * BastionCombatConfig.THERMAL_MULTIPLIER.get()));
         ThermalShockReforged.LOGGER.debug("Bastion thermal shock: victim={}, source={}, frost={}", victim.getUUID(), source.getUUID(), frost);
     }
 
@@ -1008,7 +1009,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
     }
 
     private static Vec3 ground(ServerLevel server, Vec3 position) {
-        BlockPos.MutableBlockPos cursor = BlockPos.containing(position).mutable();
+        BlockPos.MutableBlockPos cursor = new BlockPos(position).mutable();
         for (int step = 0; step < 6; step++) {
             BlockPos below = cursor.below();
             if (!server.getBlockState(below).getCollisionShape(server, below).isEmpty()) break;
@@ -1017,18 +1018,18 @@ public final class BastionEntity extends Monster implements GeoEntity {
         return new Vec3(position.x, cursor.getY(), position.z);
     }
 
-    private static SoundEvent customSound(String name) { return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, name)); }
+    private static SoundEvent customSound(String name) { return Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, name)); }
 
     private void play(SoundEvent sound, float volume, float pitch) { playAt(position(), sound, volume, pitch); }
 
     private void playAt(Vec3 at, SoundEvent sound, float volume, float pitch) {
         if (sound == null) return;
-        level().playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, pitch);
+        getLevel().playSound(null, at.x, at.y, at.z, sound, SoundSource.HOSTILE, volume, pitch);
     }
 
     @Override public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide || !isAlive()) return;
+        if (!getLevel().isClientSide || !isAlive()) return;
         int skill = cast();
         if (skill != clientCast) {
             clientCast = skill;
@@ -1039,7 +1040,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
         float pitch = entityData.get(AIM_PITCH);
         if (skill == SALVO && clientTicks < SALVO_AIM) {
             Vec3 muzzle = weapon(position(), yaw, false);
-            level().addParticle(IceSquadContent.LOD_TRAIL.get(), muzzle.x + (random.nextDouble() - .5) * .4, muzzle.y + (random.nextDouble() - .5) * .4, muzzle.z + (random.nextDouble() - .5) * .4, 0, 0, 0);
+            getLevel().addParticle(IceSquadContent.LOD_TRAIL.get(), muzzle.x + (random.nextDouble() - .5) * .4, muzzle.y + (random.nextDouble() - .5) * .4, muzzle.z + (random.nextDouble() - .5) * .4, 0, 0, 0);
             return;
         }
         if (skill == JET || skill == SWEEP) {
@@ -1055,7 +1056,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
                 angle = 18;
             }
             if (clientTicks < wind) {
-                level().addParticle(IceSquadContent.POZAR_EMBER.get(), muzzle.x, muzzle.y, muzzle.z, (random.nextDouble() - .5) * .05, -.02, (random.nextDouble() - .5) * .05);
+                getLevel().addParticle(IceSquadContent.POZAR_EMBER.get(), muzzle.x, muzzle.y, muzzle.z, (random.nextDouble() - .5) * .05, -.02, (random.nextDouble() - .5) * .05);
                 return;
             }
             if (clientTicks >= end) return;
@@ -1064,32 +1065,32 @@ public final class BastionEntity extends Monster implements GeoEntity {
             double spread = Math.tan(Math.toRadians(angle)) * .75;
             for (int i = 0; i < 4; i++) {
                 Vec3 velocity = direction.add((random.nextDouble() - .5) * 2 * spread, (random.nextDouble() - .5) * 2 * spread, (random.nextDouble() - .5) * 2 * spread).normalize().scale(speed * (.8 + random.nextDouble() * .4));
-                level().addParticle(IceSquadContent.POZAR_FLAME.get(), muzzle.x, muzzle.y, muzzle.z, velocity.x, velocity.y, velocity.z);
+                getLevel().addParticle(IceSquadContent.POZAR_FLAME.get(), muzzle.x, muzzle.y, muzzle.z, velocity.x, velocity.y, velocity.z);
             }
-            if (random.nextInt(2) == 0) level().addParticle(IceSquadContent.POZAR_EMBER.get(), muzzle.x, muzzle.y, muzzle.z, direction.x * speed * .6, direction.y * speed * .6 + .05, direction.z * speed * .6);
+            if (random.nextInt(2) == 0) getLevel().addParticle(IceSquadContent.POZAR_EMBER.get(), muzzle.x, muzzle.y, muzzle.z, direction.x * speed * .6, direction.y * speed * .6 + .05, direction.z * speed * .6);
             return;
         }
         if (skill == VENT && clientTicks < VENT_WIND) {
             double radius = getBbWidth() * .6;
             for (int i = 0; i < 2; i++) {
                 double angle = random.nextDouble() * Mth.TWO_PI;
-                level().addParticle(IceSquadContent.POZAR_EMBER.get(), getX() + Math.cos(angle) * radius, getY() + .4 + random.nextDouble() * 2, getZ() + Math.sin(angle) * radius, 0, .1, 0);
+                getLevel().addParticle(IceSquadContent.POZAR_EMBER.get(), getX() + Math.cos(angle) * radius, getY() + .4 + random.nextDouble() * 2, getZ() + Math.sin(angle) * radius, 0, .1, 0);
             }
             return;
         }
         if (skill == CHARGE) {
             double width = getBbWidth() * .5;
             if (clientTicks < CHARGE_WIND) {
-                for (int i = 0; i < 2; i++) level().addParticle(IceSquadContent.POZAR_EMBER.get(), getX() + (random.nextDouble() - .5) * 2 * width, getY() + .2, getZ() + (random.nextDouble() - .5) * 2 * width, 0, .08 + random.nextDouble() * .06, 0);
+                for (int i = 0; i < 2; i++) getLevel().addParticle(IceSquadContent.POZAR_EMBER.get(), getX() + (random.nextDouble() - .5) * 2 * width, getY() + .2, getZ() + (random.nextDouble() - .5) * 2 * width, 0, .08 + random.nextDouble() * .06, 0);
                 return;
             }
-            for (int i = 0; i < 3; i++) level().addParticle(IceSquadContent.POZAR_FLAME.get(), getX() + (random.nextDouble() - .5) * 2 * width, getY() + .3 + random.nextDouble(), getZ() + (random.nextDouble() - .5) * 2 * width, 0, .04, 0);
+            for (int i = 0; i < 3; i++) getLevel().addParticle(IceSquadContent.POZAR_FLAME.get(), getX() + (random.nextDouble() - .5) * 2 * width, getY() + .3 + random.nextDouble(), getZ() + (random.nextDouble() - .5) * 2 * width, 0, .04, 0);
         }
     }
 
-    @Override public boolean hurt(DamageSource source, float amount) { return !source.is(DamageTypes.DROWN) && !source.is(DamageTypes.LIGHTNING_BOLT) && super.hurt(source, amount); }
+    @Override public boolean hurt(DamageSource source, float amount) { return !"drown".equals(source.getMsgId()) && !"lightningBolt".equals(source.getMsgId()) && super.hurt(source, amount); }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
+    @Override public boolean canChangeDimensions() { return false; }
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.IRON_GOLEM_HURT; }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.IRON_GOLEM_DEATH; }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(SoundEvents.IRON_GOLEM_STEP, 0.15F, 1); }
@@ -1098,7 +1099,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
 
     @Override public void die(DamageSource source) {
         super.die(source);
-        if (!dead || deathCommitted || !(level() instanceof ServerLevel server)) return;
+        if (!dead || deathCommitted || !(getLevel() instanceof ServerLevel server)) return;
         deathCommitted = true;
         entityData.set(CAST, NONE);
         strikes.clear();
@@ -1110,7 +1111,7 @@ public final class BastionEntity extends Monster implements GeoEntity {
         }
     }
 
-    @Override protected void dropExperience(Entity attacker) {
+    @Override protected void dropExperience() { var attacker = getKillCredit();
         experiencePending = true;
         experienceAttacker = null;
         if (attacker != null) experienceAttacker = attacker.getUUID();
@@ -1119,11 +1120,11 @@ public final class BastionEntity extends Monster implements GeoEntity {
     @Override protected void tickDeath() {
         if (++deathTime >= 20 && !isRemoved()) {
             remove(RemovalReason.KILLED);
-            if (experiencePending && level() instanceof ServerLevel server) {
+            if (experiencePending && getLevel() instanceof ServerLevel server) {
                 experiencePending = false;
                 Entity attacker = null;
                 if (experienceAttacker != null) attacker = server.getEntity(experienceAttacker);
-                super.dropExperience(attacker);
+                super.dropExperience();
             }
         }
     }
@@ -1153,17 +1154,17 @@ public final class BastionEntity extends Monster implements GeoEntity {
         bossInfo.setName(getDisplayName());
     }
 
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP);
-        for (String name : new String[]{"idle", "walk", "aimchaingun", "firechaingun", "firechaingun2", "aimflamethrower", "fireflamethrower", "fireflamethrower2", "aimmortar", "firemortar", "rift", "boost", "enrage", "aimlob", "firelob", "sweep", "vent", "erupt", "chargewind", "chargerun"}) procedure.triggerableAnim(name, RawAnimation.begin().thenPlay(name));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> {
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP);
+        for (String name : new String[]{"idle", "walk", "aimchaingun", "firechaingun", "firechaingun2", "aimflamethrower", "fireflamethrower", "fireflamethrower2", "aimmortar", "firemortar", "rift", "boost", "enrage", "aimlob", "firelob", "sweep", "vent", "erupt", "chargewind", "chargerun"}) procedure.triggerableAnim(name, new AnimationBuilder().playOnce(name));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> {
             if (procedure.isPlayingTriggeredAnimation()) return PlayState.STOP;
             String loop = "idle";
             if (state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F) loop = "walk";
-            return state.setAndContinue(RawAnimation.begin().thenLoop(loop));
+            return ClipController.play(state, new AnimationBuilder().loop(loop));
         }));
-        controllers.add(procedure);
+        controllers.addAnimationController(procedure);
     }
 
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
 }

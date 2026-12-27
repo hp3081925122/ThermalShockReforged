@@ -4,41 +4,39 @@ import com.hp.thermalshockreforged.ThermalShockReforged;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.registries.*;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.*;
 
 public final class FarmingContent {
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, ThermalShockReforged.MOD_ID);
-    private static final Map<CropKind, DeferredBlock<Block>> CROPS = new EnumMap<>(CropKind.class);
-    private static final Map<CropKind, DeferredBlock<FarmSeedBlock>> SEEDS = new EnumMap<>(CropKind.class);
-    private static final Map<CropKind, DeferredItem<GeoCropItem>> GEO_ITEMS = new EnumMap<>(CropKind.class);
-    private static final Map<CropKind, DeferredHolder<BlockEntityType<?>, BlockEntityType<SeedBlockEntity>>> SEED_ENTITIES = new EnumMap<>(CropKind.class);
-    private static final Map<CropKind, DeferredHolder<BlockEntityType<?>, BlockEntityType<GeoCropBlockEntity>>> CROP_ENTITIES = new EnumMap<>(CropKind.class);
-    public static final DeferredBlock<PlanterBlock> PLANTER_POT = BLOCKS.register("planter_pot", () -> new PlanterBlock(true));
-    public static final DeferredBlock<PlanterBlock> PLANTER_BOX = BLOCKS.register("planter_box", () -> new PlanterBlock(false));
-    public static final DeferredItem<BarbubbleMelonItem> BARBUBBLE_MELON = ITEMS.register("barbubble_melon", BarbubbleMelonItem::new);
-    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, SimpleParticleType> HEARTHFLY = PARTICLES.register("hearthfly", () -> new SimpleParticleType(false));
+    private static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.BLOCKS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registry.BLOCK_ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(Registry.PARTICLE_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final Map<CropKind, RegistryObject<Block>> CROPS = new EnumMap<>(CropKind.class);
+    private static final Map<CropKind, RegistryObject<FarmSeedBlock>> SEEDS = new EnumMap<>(CropKind.class);
+    private static final Map<CropKind, RegistryObject<GeoCropItem>> GEO_ITEMS = new EnumMap<>(CropKind.class);
+    private static final Map<CropKind, RegistryObject<BlockEntityType<SeedBlockEntity>>> SEED_ENTITIES = new EnumMap<>(CropKind.class);
+    private static final Map<CropKind, RegistryObject<BlockEntityType<GeoCropBlockEntity>>> CROP_ENTITIES = new EnumMap<>(CropKind.class);
+    public static final RegistryObject<PlanterBlock> PLANTER_POT = BLOCKS.register("planter_pot", () -> new PlanterBlock(true));
+    public static final RegistryObject<PlanterBlock> PLANTER_BOX = BLOCKS.register("planter_box", () -> new PlanterBlock(false));
+    public static final RegistryObject<BarbubbleMelonItem> BARBUBBLE_MELON = ITEMS.register("barbubble_melon", BarbubbleMelonItem::new);
+    public static final RegistryObject<SimpleParticleType> HEARTHFLY = PARTICLES.register("hearthfly", () -> new SimpleParticleType(false));
 
     static {
-        ITEMS.registerSimpleBlockItem(PLANTER_POT);
-        ITEMS.registerSimpleBlockItem(PLANTER_BOX);
+        ITEMS.register(PLANTER_POT.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(PLANTER_POT.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(PLANTER_BOX.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(PLANTER_BOX.get(), new net.minecraft.world.item.Item.Properties()));
         for (CropKind kind : CropKind.values()) {
-            DeferredBlock<Block> crop = BLOCKS.register(kind.id, () -> kind == CropKind.SKORIO ? new SkorioBlock() : kind == CropKind.BARBUBBLE ? new BarbubbleBlock() : kind == CropKind.FROST_LOTUS ? new GeoCropBlock(kind) : new GeoCropBlock.Directional(kind));
+            RegistryObject<Block> crop = BLOCKS.register(kind.id, () -> kind == CropKind.SKORIO ? new SkorioBlock() : kind == CropKind.BARBUBBLE ? new BarbubbleBlock() : kind == CropKind.FROST_LOTUS ? new GeoCropBlock(kind) : new GeoCropBlock.Directional(kind));
             CROPS.put(kind, crop);
             if (kind.geo) GEO_ITEMS.put(kind, ITEMS.register(kind.id, () -> new GeoCropItem(crop.get(), kind)));
-            else ITEMS.registerSimpleBlockItem(crop);
+            else ITEMS.register(crop.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(crop.get(), new net.minecraft.world.item.Item.Properties()));
             var seed = BLOCKS.register(kind.id + "_seed", () -> new FarmSeedBlock(kind));
             SEEDS.put(kind, seed);
-            ITEMS.registerSimpleBlockItem(seed);
+            ITEMS.register(seed.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(seed.get(), new net.minecraft.world.item.Item.Properties()));
             SEED_ENTITIES.put(kind, ENTITIES.register(kind.id + "_seed", () -> BlockEntityType.Builder.of((pos, state) -> new SeedBlockEntity(kind, pos, state), seed.get()).build(null)));
             if (kind.geo) CROP_ENTITIES.put(kind, ENTITIES.register(kind.id, () -> BlockEntityType.Builder.of((pos, state) -> new GeoCropBlockEntity(kind, pos, state), crop.get()).build(null)));
         }
@@ -55,10 +53,7 @@ public final class FarmingContent {
         ITEMS.register(bus);
         ENTITIES.register(bus);
         PARTICLES.register(bus);
-        bus.addListener(FarmingContent::capabilities);
+
     }
-    private static void capabilities(RegisterCapabilitiesEvent event) {
-        for (var type : SEED_ENTITIES.values()) event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type.get(), (entity, side) -> entity.itemHandler(side));
-        for (var type : CROP_ENTITIES.values()) event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type.get(), (entity, side) -> entity.itemHandler(side));
-    }
+
 }

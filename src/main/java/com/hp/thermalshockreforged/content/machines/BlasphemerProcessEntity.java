@@ -6,7 +6,7 @@ import com.hp.thermalshockreforged.world.timing.ServerEndTickTask;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
@@ -17,6 +17,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 public final class BlasphemerProcessEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private BlockPos anchor = BlockPos.ZERO;
     private UUID token;
     private int elapsed;
@@ -31,12 +35,12 @@ public final class BlasphemerProcessEntity extends Entity implements ServerEndTi
         ThermalShockReforged.LOGGER.warn("Unable to submit blasphemer process at {}", pos);
         return false;
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed) discard();
             else ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -46,7 +50,7 @@ public final class BlasphemerProcessEntity extends Entity implements ServerEndTi
         elapsed++;
         switch (elapsed) {
             case 40 -> {
-                level.playSound(null, anchor, BuiltInRegistries.SOUND_EVENT.get(MachineContent.id("buzzsaw")), SoundSource.NEUTRAL, 1, -3);
+                level.playSound(null, anchor, Registry.SOUND_EVENT.get(MachineContent.id("buzzsaw")), SoundSource.NEUTRAL, 1, -3);
                 level.playSound(null, anchor, SoundEvents.WARDEN_DIG, SoundSource.NEUTRAL, 1, 2);
             }
             case 104 -> level.playSound(null, anchor, SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 1, 1);
@@ -68,7 +72,7 @@ public final class BlasphemerProcessEntity extends Entity implements ServerEndTi
         if (token != null) tag.putUUID("ProcessToken", token);
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
-        anchor = BlockPos.of(tag.getLong("MachineAnchor")); elapsed = Math.clamp(tag.getInt("Elapsed"), 0, 180);
+        anchor = BlockPos.of(tag.getLong("MachineAnchor")); elapsed = net.minecraft.util.Mth.clamp(tag.getInt("Elapsed"), 0, 180);
         token = tag.hasUUID("ProcessToken") ? tag.getUUID("ProcessToken") : null;
         armed = tag.getBoolean("Armed") && tag.contains("MachineAnchor") && token != null && elapsed < 180;
         noPhysics = true; setNoGravity(true);

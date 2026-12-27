@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.snobol;
 
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
@@ -13,14 +21,10 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class SnobolEntity extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(SnobolEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
 
     public SnobolEntity(EntityType<? extends SnobolEntity> type, Level level) {
         super(type, level);
@@ -28,13 +32,13 @@ public final class SnobolEntity extends PathfinderMob implements GeoEntity {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.MAX_HEALTH, 4).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.STEP_HEIGHT, 0.6);
+        return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.MAX_HEALTH, 4).add(Attributes.ARMOR, 0).add(Attributes.ATTACK_DAMAGE, 0).add(Attributes.FOLLOW_RANGE, 16).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F);
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(TEXTURE, "texturesnobol");
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(TEXTURE, "texturesnobol");
     }
 
     public String texture() { return entityData.get(TEXTURE); }
@@ -66,7 +70,7 @@ public final class SnobolEntity extends PathfinderMob implements GeoEntity {
     protected SoundEvent getDeathSound() { return SoundEvents.RABBIT_DEATH; }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) { return !source.is(DamageTypes.FALL) && super.hurt(source, amount); }
+    public boolean hurt(DamageSource source, float amount) { return !"fall".equals(source.getMsgId()) && super.hurt(source, amount); }
 
     @Override
     public net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
@@ -76,7 +80,7 @@ public final class SnobolEntity extends PathfinderMob implements GeoEntity {
         boolean explosive = held.is(net.minecraft.world.item.Items.TNT);
         boolean toxic = held.is(SnobolContent.ANTITOXIN.get());
         if (!explosive && !toxic) return parent;
-        if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+        if (getLevel() instanceof net.minecraft.server.level.ServerLevel server) {
             if (!player.getAbilities().instabuild) held.shrink(1);
             if (toxic) {
                 var flask = new net.minecraft.world.item.ItemStack(com.hp.thermalshockreforged.content.MaterialContent.items().get("corrial_flask").get());
@@ -86,11 +90,11 @@ public final class SnobolEntity extends PathfinderMob implements GeoEntity {
             server.playSound(null, blockPosition(), SoundEvents.RABBIT_AMBIENT, SoundSource.NEUTRAL, 1, 1);
             discard();
             var type = explosive ? SnobolContent.EXPLOSIVE_SNOBOL.get() : SnobolContent.SIIBOL.get();
-            var spawned = type.spawn(server, blockPosition(), MobSpawnType.MOB_SUMMONED);
+            var spawned = type.spawn(server, null, null, null, blockPosition(), MobSpawnType.MOB_SUMMONED, false, false);
             if (spawned != null) spawned.setDeltaMovement(0, 0, 0);
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY(), getZ(), 3, 0.6, 0.6, 0.6, 0.2);
         }
-        return net.minecraft.world.InteractionResult.sidedSuccess(level().isClientSide);
+        return net.minecraft.world.InteractionResult.sidedSuccess(getLevel().isClientSide);
     }
 
     @Override
@@ -106,16 +110,16 @@ public final class SnobolEntity extends PathfinderMob implements GeoEntity {
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP)
-                .triggerableAnim("idle", RawAnimation.begin().thenPlay("idle"))
-                .triggerableAnim("walk", RawAnimation.begin().thenPlay("walk"))
-                .triggerableAnim("bounce", RawAnimation.begin().thenPlay("bounce"));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
-                ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"))));
-        controllers.add(procedure);
+    public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP)
+                .triggerableAnim("idle", new AnimationBuilder().playOnce("idle"))
+                .triggerableAnim("walk", new AnimationBuilder().playOnce("walk"))
+                .triggerableAnim("bounce", new AnimationBuilder().playOnce("bounce"));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> procedure.isPlayingTriggeredAnimation()
+                ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"))));
+        controllers.addAnimationController(procedure);
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    public AnimationFactory getFactory() { return animations; }
 }

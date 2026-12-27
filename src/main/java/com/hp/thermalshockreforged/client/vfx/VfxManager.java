@@ -20,12 +20,12 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 
 @EventBusSubscriber(modid = ThermalShockReforged.MOD_ID, value = Dist.CLIENT)
 public final class VfxManager {
@@ -115,7 +115,7 @@ public final class VfxManager {
             String path = file.getPath().substring("vfx/".length(), file.getPath().length() - ".json".length());
             try (Reader reader = entry.getValue().openAsReader()) {
                 JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
-                DEFINITIONS.put(ResourceLocation.fromNamespaceAndPath(file.getNamespace(), path), VfxDefinition.parse(json));
+                DEFINITIONS.put(new ResourceLocation(file.getNamespace(), path), VfxDefinition.parse(json));
             } catch (Exception exception) {
                 ThermalShockReforged.LOGGER.error("Failed to load visual effect {}", file, exception);
             }

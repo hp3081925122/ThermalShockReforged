@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "aba",
+    "aca"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:vermilli_planks"
+    },
+    "b": {
+      "item": "minecraft:stonecutter"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:ferrum_plating"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:lapidarian_workbench"
+  }
+}

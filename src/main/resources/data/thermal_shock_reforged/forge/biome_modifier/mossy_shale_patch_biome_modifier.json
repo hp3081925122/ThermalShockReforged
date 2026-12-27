@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "thermal_shock_reforged:vermillion_woods",
+  "features": "thermal_shock_reforged:mossy_shale_patch",
+  "step": "underground_decoration"
+}

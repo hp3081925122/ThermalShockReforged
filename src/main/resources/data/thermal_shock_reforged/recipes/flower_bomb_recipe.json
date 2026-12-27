@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:volatine"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:cobalt_block"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:cavebloomer_core"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:flower_bomb"
+  }
+}

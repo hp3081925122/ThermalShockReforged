@@ -15,7 +15,7 @@ import java.util.List;
 
 public final class ThingamabobItem extends Item {
     public ThingamabobItem() { super(new Properties().stacksTo(1).rarity(Rarity.UNCOMMON)); }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag); lines.add(Component.translatable("item.thermal_shock_reforged.thingamabob.description_0"));
     }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {

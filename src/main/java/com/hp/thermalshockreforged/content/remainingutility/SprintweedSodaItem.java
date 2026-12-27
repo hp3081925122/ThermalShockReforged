@@ -17,7 +17,7 @@ public final class SprintweedSodaItem extends Item {
     SprintweedSodaItem() { super(new Properties().stacksTo(1)); }
 
     @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.DRINK; }
-    @Override public int getUseDuration(ItemStack stack, LivingEntity consumer) { return 20; }
+    @Override public int getUseDuration(ItemStack stack) { return 20; }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {

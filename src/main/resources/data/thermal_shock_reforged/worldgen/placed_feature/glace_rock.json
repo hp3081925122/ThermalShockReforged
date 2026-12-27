@@ -50,8 +50,10 @@
       "xz_spread": 0,
       "y_spread": {
         "type": "minecraft:uniform",
-        "min_inclusive": -6,
-        "max_inclusive": -2
+        "value": {
+          "min_inclusive": -6,
+          "max_inclusive": -2
+        }
       }
     },
     {

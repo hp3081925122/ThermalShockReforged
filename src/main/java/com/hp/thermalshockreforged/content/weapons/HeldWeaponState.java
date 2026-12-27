@@ -6,41 +6,41 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.*;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import com.hp.thermalshockreforged.backport.EntityTickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 
 public final class HeldWeaponState {
     private static final String REMAINING = "thermal_shock_reforged:no_melee_remaining";
     private static final String CREATED = "thermal_shock_reforged:no_melee_created";
     private static final String SPEAR_REMAINING = "thermal_shock_reforged:spear_no_melee_remaining";
     private static final String SPEAR_CREATED = "thermal_shock_reforged:spear_no_melee_created";
-    private static final ResourceLocation MODIFIER = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "held_no_melee");
+    private static final java.util.UUID MODIFIER = java.util.UUID.nameUUIDFromBytes(new ResourceLocation(ThermalShockReforged.MOD_ID, "held_no_melee").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final String REACH_REMAINING = "thermal_shock_reforged:held_reach_remaining";
     private static final String REACH_CREATED = "thermal_shock_reforged:held_reach_created";
     private static final String REACH_CURRENT = "thermal_shock_reforged:held_reach_current";
     private static final String REACH_HIDDEN = "thermal_shock_reforged:held_reach_hidden";
     private static final String REACH_HIDDEN_REMAINING = "thermal_shock_reforged:held_reach_hidden_remaining";
-    private static final ResourceLocation REACH_MODIFIER = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "held_reach");
+    private static final java.util.UUID REACH_MODIFIER = java.util.UUID.nameUUIDFromBytes(new ResourceLocation(ThermalShockReforged.MOD_ID, "held_reach").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private static final String ZOOM_REMAINING = "thermal_shock_reforged:magnetic_zoom_remaining";
     private static final String ZOOM_CREATED = "thermal_shock_reforged:magnetic_zoom_created";
-    private static final ResourceLocation ZOOM_MODIFIER = ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "magnetic_zoom");
+    private static final java.util.UUID ZOOM_MODIFIER = java.util.UUID.nameUUIDFromBytes(new ResourceLocation(ThermalShockReforged.MOD_ID, "magnetic_zoom").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
     private HeldWeaponState() { }
 
     public static void refreshMagneticZoom(LivingEntity entity) {
-        if (entity.level().isClientSide) return;
+        if (entity.getLevel().isClientSide) return;
         var speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
-        if (!speed.hasModifier(ZOOM_MODIFIER)) speed.addTransientModifier(new AttributeModifier(ZOOM_MODIFIER, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        if ((speed.getModifier(ZOOM_MODIFIER) == null)) speed.addTransientModifier(new AttributeModifier(ZOOM_MODIFIER, "thermal_shock_reforged:zoom_modifier", -1, AttributeModifier.Operation.MULTIPLY_TOTAL));
         entity.getPersistentData().putInt(ZOOM_REMAINING, 1);
-        entity.getPersistentData().putLong(ZOOM_CREATED, entity.level().getGameTime());
+        entity.getPersistentData().putLong(ZOOM_CREATED, entity.getLevel().getGameTime());
     }
 
     public static void refreshReach(LivingEntity entity, int amount) {
-        if (entity.level().isClientSide) return;
-        var range = entity.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
+        if (entity.getLevel().isClientSide) return;
+        var range = entity.getAttribute(net.minecraftforge.common.ForgeMod.ATTACK_RANGE.get());
         if (range == null) return;
         var data = entity.getPersistentData();
         int current = data.getInt(REACH_CURRENT);
@@ -60,13 +60,13 @@ public final class HeldWeaponState {
             data.putInt(REACH_HIDDEN_REMAINING, 3);
         }
         var modifier = range.getModifier(REACH_MODIFIER);
-        if (modifier == null || modifier.amount() != current) {
+        if (modifier == null || modifier.getAmount() != current) {
             range.removeModifier(REACH_MODIFIER);
-            range.addTransientModifier(new AttributeModifier(REACH_MODIFIER, current, AttributeModifier.Operation.ADD_VALUE));
+            range.addTransientModifier(new AttributeModifier(REACH_MODIFIER, "thermal_shock_reforged:reach_modifier", current, AttributeModifier.Operation.ADDITION));
         }
         data.putInt(REACH_CURRENT, current);
         data.putInt(REACH_REMAINING, remaining);
-        entity.getPersistentData().putLong(REACH_CREATED, entity.level().getGameTime());
+        entity.getPersistentData().putLong(REACH_CREATED, entity.getLevel().getGameTime());
     }
 
     public static void refreshNoMelee(LivingEntity entity) {
@@ -74,12 +74,12 @@ public final class HeldWeaponState {
     }
 
     public static void refreshNoMelee(LivingEntity entity, int duration, int reduction) {
-        if (entity.level().isClientSide) return;
+        if (entity.getLevel().isClientSide) return;
         var data = entity.getPersistentData();
         String remaining = reduction == 20 ? SPEAR_REMAINING : REMAINING;
         String created = reduction == 20 ? SPEAR_CREATED : CREATED;
-        data.putInt(remaining, Math.max(data.getInt(remaining), Math.clamp(duration, 1, 3)));
-        data.putLong(created, entity.level().getGameTime());
+        data.putInt(remaining, Math.max(data.getInt(remaining), net.minecraft.util.Mth.clamp(duration, 1, 3)));
+        data.putLong(created, entity.getLevel().getGameTime());
     }
 
     public static boolean blocksMelee(LivingEntity entity) {
@@ -88,46 +88,46 @@ public final class HeldWeaponState {
     }
 
     public static void attack(AttackEntityEvent event) {
-        if (!event.getEntity().level().isClientSide && blocksMelee(event.getEntity())) event.setCanceled(true);
+        if (!event.getEntity().getLevel().isClientSide && blocksMelee(event.getEntity())) event.setCanceled(true);
     }
 
     public static void interact(PlayerInteractEvent.EntityInteract event) {
-        if (!event.getEntity().level().isClientSide && blocksMelee(event.getEntity())) {
+        if (!event.getEntity().getLevel().isClientSide && blocksMelee(event.getEntity())) {
             event.setCancellationResult(InteractionResult.PASS);
             event.setCanceled(true);
         }
     }
 
     public static void interactSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
-        if (!event.getEntity().level().isClientSide && blocksMelee(event.getEntity())) {
+        if (!event.getEntity().getLevel().isClientSide && blocksMelee(event.getEntity())) {
             event.setCancellationResult(InteractionResult.PASS);
             event.setCanceled(true);
         }
     }
 
     private static void clearLegacyModifier(LivingEntity entity) {
-        var range = entity.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
-        if (range != null && range.hasModifier(MODIFIER)) {
+        var range = entity.getAttribute(net.minecraftforge.common.ForgeMod.ATTACK_RANGE.get());
+        if (range != null && (range.getModifier(MODIFIER) != null)) {
             range.removeModifier(MODIFIER);
             ThermalShockReforged.LOGGER.debug("Removed legacy held weapon interaction modifier: entity={}", entity.getUUID());
         }
     }
 
     public static void tick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof LivingEntity entity) || entity.level().isClientSide) return;
+        if (!(event.getEntity() instanceof LivingEntity entity) || entity.getLevel().isClientSide) return;
         var data = entity.getPersistentData();
         if (!data.contains(REMAINING) && !data.contains(SPEAR_REMAINING) && !data.contains(ZOOM_REMAINING) && !data.contains(REACH_REMAINING)) {
             if (entity instanceof Player) clearLegacyModifier(entity);
             return;
         }
         clearLegacyModifier(entity);
-        if (data.contains(ZOOM_REMAINING) && (!entity.isAlive() || data.getLong(ZOOM_CREATED) != entity.level().getGameTime())) {
+        if (data.contains(ZOOM_REMAINING) && (!entity.isAlive() || data.getLong(ZOOM_CREATED) != entity.getLevel().getGameTime())) {
             var speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
             if (speed != null) speed.removeModifier(ZOOM_MODIFIER);
             data.remove(ZOOM_REMAINING); data.remove(ZOOM_CREATED);
         }
-        if (data.contains(REACH_REMAINING) && (!entity.isAlive() || data.getLong(REACH_CREATED) != entity.level().getGameTime())) {
-            var reachRange = entity.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
+        if (data.contains(REACH_REMAINING) && (!entity.isAlive() || data.getLong(REACH_CREATED) != entity.getLevel().getGameTime())) {
+            var reachRange = entity.getAttribute(net.minecraftforge.common.ForgeMod.ATTACK_RANGE.get());
             int hiddenRemaining = data.getInt(REACH_HIDDEN_REMAINING);
             if (hiddenRemaining > 0 && entity.isAlive()) data.putInt(REACH_HIDDEN_REMAINING, hiddenRemaining - 1);
             int remaining = entity.isAlive() ? data.getInt(REACH_REMAINING) - 1 : 0;
@@ -143,7 +143,7 @@ public final class HeldWeaponState {
                     data.remove(REACH_HIDDEN_REMAINING);
                     if (reachRange != null) {
                         reachRange.removeModifier(REACH_MODIFIER);
-                        reachRange.addTransientModifier(new AttributeModifier(REACH_MODIFIER, hidden, AttributeModifier.Operation.ADD_VALUE));
+                        reachRange.addTransientModifier(new AttributeModifier(REACH_MODIFIER, "thermal_shock_reforged:reach_modifier", hidden, AttributeModifier.Operation.ADDITION));
                     }
                 } else {
                     data.remove(REACH_REMAINING);
@@ -159,7 +159,7 @@ public final class HeldWeaponState {
             }
             data.remove(REACH_CREATED);
         }
-        if (data.contains(REMAINING) && (!entity.isAlive() || data.getLong(CREATED) != entity.level().getGameTime())) {
+        if (data.contains(REMAINING) && (!entity.isAlive() || data.getLong(CREATED) != entity.getLevel().getGameTime())) {
             int remaining = entity.isAlive() ? data.getInt(REMAINING) - 1 : 0;
             if (remaining > 0) data.putInt(REMAINING, remaining);
             else {
@@ -167,7 +167,7 @@ public final class HeldWeaponState {
                 data.remove(CREATED);
             }
         }
-        if (data.contains(SPEAR_REMAINING) && (!entity.isAlive() || data.getLong(SPEAR_CREATED) != entity.level().getGameTime())) {
+        if (data.contains(SPEAR_REMAINING) && (!entity.isAlive() || data.getLong(SPEAR_CREATED) != entity.getLevel().getGameTime())) {
             int remaining = entity.isAlive() ? data.getInt(SPEAR_REMAINING) - 1 : 0;
             if (remaining > 0) data.putInt(SPEAR_REMAINING, remaining);
             else {
@@ -182,22 +182,22 @@ public final class HeldWeaponState {
         var data = entity.getPersistentData();
         if (data.getInt(ZOOM_REMAINING) > 0) {
             var speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
-            if (speed != null && !speed.hasModifier(ZOOM_MODIFIER)) speed.addTransientModifier(new AttributeModifier(ZOOM_MODIFIER, -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            if (speed != null && (speed.getModifier(ZOOM_MODIFIER) == null)) speed.addTransientModifier(new AttributeModifier(ZOOM_MODIFIER, "thermal_shock_reforged:zoom_modifier", -1, AttributeModifier.Operation.MULTIPLY_TOTAL));
             data.putInt(ZOOM_REMAINING, 1); data.putLong(ZOOM_CREATED, Long.MIN_VALUE);
         }
         if (data.getInt(REACH_REMAINING) > 0) {
-            var range = entity.getAttribute(Attributes.ENTITY_INTERACTION_RANGE);
-            int amount = Math.clamp(data.getInt(REACH_CURRENT), 0, 5);
-            if (range != null && !range.hasModifier(REACH_MODIFIER)) range.addTransientModifier(new AttributeModifier(REACH_MODIFIER, amount, AttributeModifier.Operation.ADD_VALUE));
-            data.putInt(REACH_REMAINING, Math.clamp(data.getInt(REACH_REMAINING), 1, 3));
+            var range = entity.getAttribute(net.minecraftforge.common.ForgeMod.ATTACK_RANGE.get());
+            int amount = net.minecraft.util.Mth.clamp(data.getInt(REACH_CURRENT), 0, 5);
+            if (range != null && (range.getModifier(REACH_MODIFIER) == null)) range.addTransientModifier(new AttributeModifier(REACH_MODIFIER, "thermal_shock_reforged:reach_modifier", amount, AttributeModifier.Operation.ADDITION));
+            data.putInt(REACH_REMAINING, net.minecraft.util.Mth.clamp(data.getInt(REACH_REMAINING), 1, 3));
             data.putLong(REACH_CREATED, Long.MIN_VALUE);
         }
         if (data.getInt(REMAINING) > 0) {
-            data.putInt(REMAINING, Math.clamp(data.getInt(REMAINING), 1, 3));
+            data.putInt(REMAINING, net.minecraft.util.Mth.clamp(data.getInt(REMAINING), 1, 3));
             data.putLong(CREATED, Long.MIN_VALUE);
         }
         if (data.getInt(SPEAR_REMAINING) > 0) {
-            data.putInt(SPEAR_REMAINING, Math.clamp(data.getInt(SPEAR_REMAINING), 1, 3));
+            data.putInt(SPEAR_REMAINING, net.minecraft.util.Mth.clamp(data.getInt(SPEAR_REMAINING), 1, 3));
             data.putLong(SPEAR_CREATED, Long.MIN_VALUE);
         }
         clearLegacyModifier(entity);

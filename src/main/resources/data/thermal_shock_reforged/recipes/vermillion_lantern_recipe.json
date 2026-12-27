@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aba",
+    "aba",
+    "aba"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:ferrum_ingot"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:vermillion_roots"
+    }
+  },
+  "result": {
+    "count": 3,
+    "item": "thermal_shock_reforged:vermillion_lantern"
+  }
+}

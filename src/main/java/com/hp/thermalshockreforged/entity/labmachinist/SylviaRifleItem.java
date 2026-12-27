@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.entity.labmachinist;
 
+import com.hp.thermalshockreforged.animation.GeoItem;
+import com.hp.thermalshockreforged.animation.ClipController;
+import com.hp.thermalshockreforged.animation.AnimationSync;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.MaterialContent;
 import com.hp.thermalshockreforged.content.weapons.HeldWeaponState;
@@ -14,20 +22,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
+import com.hp.thermalshockreforged.backport.EntityTickEvent;
 
 public final class SylviaRifleItem extends Item implements GeoItem {
     private static final String CHARGE = "thermal_shock_reforged:sylvia_charge";
     private static final String REMAINING = "thermal_shock_reforged:sylvia_charge_remaining";
     private static final String CREATED = "thermal_shock_reforged:sylvia_charge_created";
     private final LabItemAnimationCache animations = new LabItemAnimationCache(this);
-    public SylviaRifleItem() { super(new Properties().durability(1000).rarity(Rarity.UNCOMMON)); GeoItem.registerSyncedAnimatable(this); }
+    public SylviaRifleItem() { super(new Properties().durability(1000).rarity(Rarity.UNCOMMON)); AnimationSync.registerItem(this); }
     @Override public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) { return false; }
     @Override public int getEnchantmentValue() { return 5; }
-    @Override public int getUseDuration(ItemStack stack, LivingEntity user) { return 20; }
+    @Override public int getUseDuration(ItemStack stack) { return 20; }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
@@ -39,8 +44,9 @@ public final class SylviaRifleItem extends Item implements GeoItem {
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
-    @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder, InteractionHand hand) {
-        if (!(wielder instanceof Player player) || !(player.level() instanceof ServerLevel server) || player.getCooldowns().isOnCooldown(this) || player.getPersistentData().getInt(REMAINING) <= 0 || player.getPersistentData().getInt(CHARGE) < 4) return false;
+    @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder) {
+        InteractionHand hand = wielder.getMainHandItem() == stack ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        if (!(wielder instanceof Player player) || !(player.getLevel() instanceof ServerLevel server) || player.getCooldowns().isOnCooldown(this) || player.getPersistentData().getInt(REMAINING) <= 0 || player.getPersistentData().getInt(CHARGE) < 4) return false;
         var ammo = MaterialContent.items().get("specialized_round").get(); if (!com.hp.thermalshockreforged.content.weapons.WeaponAmmo.has(player, ammo)) return false;
         var direction = player.getLookAngle();
         int emitted = LiteprismBeamEntity.fireSylviaLine(server, player);
@@ -54,7 +60,7 @@ public final class SylviaRifleItem extends Item implements GeoItem {
     @Override public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) { super.inventoryTick(stack, level, entity, slot, selected); if (level instanceof ServerLevel server) GeoItem.getOrAssignId(stack, server); if (selected && entity instanceof LivingEntity living) HeldWeaponState.refreshNoMelee(living); }
     public static int charge(LivingEntity owner) {
         var data = owner.getPersistentData();
-        return data.getInt(REMAINING) > 0 ? Math.clamp(data.getInt(CHARGE), 0, 255) : 0;
+        return data.getInt(REMAINING) > 0 ? net.minecraft.util.Mth.clamp(data.getInt(CHARGE), 0, 255) : 0;
     }
 
     public static int addCharge(LivingEntity owner, int duration) {
@@ -62,22 +68,22 @@ public final class SylviaRifleItem extends Item implements GeoItem {
         int charge = Math.min(255, charge(owner) + 1);
         data.putInt(CHARGE, charge);
         data.putInt(REMAINING, duration);
-        data.putLong(CREATED, owner.level().getGameTime());
+        data.putLong(CREATED, owner.getLevel().getGameTime());
         return charge;
     }
 
     public static void tickCharge(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof LivingEntity living) || living.level().isClientSide) return; var data = living.getPersistentData(); if (!data.contains(REMAINING)) return;
-        if (living.isAlive() && data.getLong(CREATED) == living.level().getGameTime()) return;
-        int remaining = living.isAlive() ? Math.clamp(data.getInt(REMAINING), 0, 45) - 1 : 0;
+        if (!(event.getEntity() instanceof LivingEntity living) || living.getLevel().isClientSide) return; var data = living.getPersistentData(); if (!data.contains(REMAINING)) return;
+        if (living.isAlive() && data.getLong(CREATED) == living.getLevel().getGameTime()) return;
+        int remaining = living.isAlive() ? net.minecraft.util.Mth.clamp(data.getInt(REMAINING), 0, 45) - 1 : 0;
         if (remaining > 0) data.putInt(REMAINING, remaining); else { data.remove(CHARGE); data.remove(REMAINING); data.remove(CREATED); }
     }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) { super.appendHoverText(stack, context, lines, flag); for (int i = 0; i < 5; i++) lines.add(Component.translatable("item.thermal_shock_reforged.sylvia_rifle.description_" + i)); }
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) { super.appendHoverText(stack, context, lines, flag); for (int i = 0; i < 5; i++) lines.add(Component.translatable("item.thermal_shock_reforged.sylvia_rifle.description_" + i)); }
     public void pruneAnimations() { animations.prune(); }
     public void clearAnimations() { animations.clear(); }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 0, state -> PlayState.STOP); for (String clip : List.of("1", "2")) procedure.triggerableAnim(clip, RawAnimation.begin().thenPlay(clip)); controllers.add(procedure);
-        controllers.add(new AnimationController<>(this, "idle", 0, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop("0"))));
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 0, state -> PlayState.STOP); for (String clip : List.of("1", "2")) procedure.triggerableAnim(clip, new AnimationBuilder().playOnce(clip)); controllers.addAnimationController(procedure);
+        controllers.addAnimationController(new ClipController<>(this, "idle", 0, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop("0"))));
     }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
 }

@@ -36,7 +36,7 @@ final class InfectionParticle extends TextureSheetParticle {
         private final ResourceLocation effect;
         Provider(SpriteSet sprites, String effect) {
             this.sprites = sprites;
-            this.effect = ResourceLocation.fromNamespaceAndPath("thermal_shock_reforged", effect);
+            this.effect = new ResourceLocation("thermal_shock_reforged", effect);
         }
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz) {

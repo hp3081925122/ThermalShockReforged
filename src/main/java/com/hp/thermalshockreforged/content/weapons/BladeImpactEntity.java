@@ -8,8 +8,7 @@ import com.hp.thermalshockreforged.world.timing.ServerEndTickTask;
 import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
 import java.util.Comparator;
 import java.util.UUID;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
@@ -27,6 +26,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
 public final class BladeImpactEntity extends Entity implements ServerEndTickTask {
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
     private int remaining = 5;
     private UUID owner;
     private UUID victim;
@@ -40,12 +43,12 @@ public final class BladeImpactEntity extends Entity implements ServerEndTickTask
         task.setPos(victim.getX(), victim.getY(), victim.getZ());
         if (!level.addFreshEntity(task)) ThermalShockReforged.LOGGER.warn("Unable to submit delayed blade impact: victim={}, owner={}", task.victim, task.owner);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed) discard();
             else ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -55,13 +58,13 @@ public final class BladeImpactEntity extends Entity implements ServerEndTickTask
         if (--remaining > 0) { ServerEndTickTasks.schedule(level, getUUID()); return; }
         armed = false; discard();
         if (shock) {
-            if (level.getEntity(victim) instanceof LivingEntity target) target.addEffect(new MobEffectInstance(StatusContent.ELECTRIFIED, 240, 1, false, false));
-            level.playSound(null, blockPosition(), BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "sparkexplode")), SoundSource.NEUTRAL, .6F, 3);
+            if (level.getEntity(victim) instanceof LivingEntity target) target.addEffect(new MobEffectInstance(StatusContent.ELECTRIFIED.get(), 240, 1, false, false));
+            level.playSound(null, blockPosition(), Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "sparkexplode")), SoundSource.NEUTRAL, .6F, 3);
             level.sendParticles(WeaponContent.BLUE_PLUS_BLAST.get(), getX(), getY(), getZ(), 1, .1, .1, .1, 0);
         } else {
-            level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1, 1);
+            level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1, 1);
             level.sendParticles(CavebloomerContent.RED_EXPLODE.get(), getX(), getY(), getZ(), 5, 1, 1, 1, 0);
-            var source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ModDamageTypes.THERM_IFRAME_BYPASS), level.getEntity(owner));
+            var source = com.hp.thermalshockreforged.content.ModDamageTypes.source(ModDamageTypes.THERM_IFRAME_BYPASS, level.getEntity(owner));
             var nearby = level.getEntitiesOfClass(Entity.class, new AABB(position(), position()).inflate(3), other -> !other.getUUID().equals(owner) && other != this && !(other instanceof ItemEntity) && !(other instanceof net.minecraft.world.entity.ExperienceOrb) && !(other instanceof TamableAnimal pet && pet.isTame()));
             nearby.sort(Comparator.comparingDouble(other -> other.distanceToSqr(position())));
             for (var target : nearby) target.hurt(source, 10);
@@ -74,7 +77,7 @@ public final class BladeImpactEntity extends Entity implements ServerEndTickTask
         if (victim != null) tag.putUUID("BladeVictim", victim);
     }
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
-        remaining = Math.clamp(tag.getInt("BladeRemaining"), 1, 5); shock = tag.getBoolean("BladeShock");
+        remaining = net.minecraft.util.Mth.clamp(tag.getInt("BladeRemaining"), 1, 5); shock = tag.getBoolean("BladeShock");
         owner = tag.hasUUID("BladeOwner") ? tag.getUUID("BladeOwner") : null; victim = tag.hasUUID("BladeVictim") ? tag.getUUID("BladeVictim") : null;
         armed = tag.getBoolean("BladeArmed") && owner != null && victim != null;
         noPhysics = true; setNoGravity(true);

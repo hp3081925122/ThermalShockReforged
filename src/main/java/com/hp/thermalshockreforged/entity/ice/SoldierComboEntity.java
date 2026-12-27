@@ -5,7 +5,7 @@ import com.hp.thermalshockreforged.content.status.StatusContent;
 import com.hp.thermalshockreforged.world.timing.*;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.*;
@@ -20,7 +20,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class SoldierComboEntity extends Entity implements ServerEndTickTask {
-    private static final ResourceKey<DamageType> ERRANT = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "errant_damage"));
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    private static final String ERRANT = new ResourceLocation(ThermalShockReforged.MOD_ID, "errant_damage").getPath();
     private UUID caster;
     private UUID target;
     private Vec3 casterPosition = Vec3.ZERO;
@@ -35,7 +39,7 @@ public final class SoldierComboEntity extends Entity implements ServerEndTickTas
         if (elapsed >= 22) return true;
         var task = IceContent.SOLDIER_COMBO.get().create(level);
         if (task == null) return false;
-        task.caster = owner.getUUID(); task.target = target; task.soundOrigin = BlockPos.containing(origin); task.dimension = level.dimension().location().toString();
+        task.caster = owner.getUUID(); task.target = target; task.soundOrigin = new BlockPos(origin); task.dimension = level.dimension().location().toString();
         task.phase = elapsed < 11 ? 0 : elapsed < 16 ? 1 : 2;
         task.remaining = (task.phase == 0 ? 11 : task.phase == 1 ? 16 : 22) - Math.max(0, elapsed);
         task.capture(owner); task.setPos(owner.position());
@@ -44,14 +48,14 @@ public final class SoldierComboEntity extends Entity implements ServerEndTickTas
     private void capture(IceCreatureEntity owner) {
         casterPosition = owner.position(); look = owner.getLookAngle();
         double value = owner.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        damage = Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0;
+        damage = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0;
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (caster != null && phase < 3 && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (caster != null && phase < 3 && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (caster == null || phase >= 3 || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             if (server.getEntity(caster) instanceof IceCreatureEntity owner) { capture(owner); setPos(owner.position()); }
             ServerEndTickTasks.schedule(server, getUUID());
@@ -71,7 +75,7 @@ public final class SoldierComboEntity extends Entity implements ServerEndTickTas
             sound(level, SoundEvents.PLAYER_ATTACK_SWEEP, 1, 2); strike(level, .6);
         } else if (committed == 1) {
             sound(level, SoundEvents.SHIELD_BLOCK, 1, 1);
-            if (owner != null) owner.addEffect(new MobEffectInstance(StatusContent.PARRYING, 6, 9));
+            if (owner != null) owner.addEffect(new MobEffectInstance(StatusContent.PARRYING.get(), 6, 9));
         } else {
             sound(level, custom("magnet_bow_25"), 1, 1); sound(level, custom("propulsionbootsactivate"), .5F, 1);
             strike(level, .3);
@@ -84,10 +88,10 @@ public final class SoldierComboEntity extends Entity implements ServerEndTickTas
         float dx = (float)(victim.getX() - casterPosition.x), dy = (float)(victim.getY() - casterPosition.y), dz = (float)(victim.getZ() - casterPosition.z);
         if (Mth.sqrt(dx * dx + dy * dy + dz * dz) > 2.5F) return;
         double amount = damage * 1.8 - victim.getArmorValue() * armorFactor;
-        if (Double.isFinite(amount) && amount > 0) victim.hurt(new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ERRANT)), (float)Math.min(amount, Float.MAX_VALUE));
+        if (Double.isFinite(amount) && amount > 0) victim.hurt(com.hp.thermalshockreforged.content.ModDamageTypes.source(ERRANT), (float)Math.min(amount, Float.MAX_VALUE));
     }
     private void sound(ServerLevel level, SoundEvent sound, float volume, float pitch) { level.playSound(null, soundOrigin, sound, SoundSource.HOSTILE, volume, pitch); }
-    private static SoundEvent custom(String name) { return BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, name)); }
+    private static SoundEvent custom(String name) { return Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, name)); }
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         if (caster != null) tag.putUUID("SoldierCaster", caster); if (target != null) tag.putUUID("SoldierTarget", target);
         tag.putDouble("SoldierX", casterPosition.x); tag.putDouble("SoldierY", casterPosition.y); tag.putDouble("SoldierZ", casterPosition.z);
@@ -100,8 +104,8 @@ public final class SoldierComboEntity extends Entity implements ServerEndTickTas
         casterPosition = new Vec3(tag.getDouble("SoldierX"), tag.getDouble("SoldierY"), tag.getDouble("SoldierZ"));
         look = new Vec3(tag.getDouble("SoldierLookX"), tag.getDouble("SoldierLookY"), tag.getDouble("SoldierLookZ"));
         soundOrigin = BlockPos.of(tag.getLong("SoldierSoundOrigin")); dimension = tag.getString("SoldierDimension");
-        double value = tag.getDouble("SoldierDamage"); damage = Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0;
-        phase = Math.clamp(tag.getInt("SoldierPhase"), 0, 3); remaining = Math.clamp(tag.getInt("SoldierRemaining"), 1, phase == 0 ? 11 : phase == 1 ? 5 : 6);
+        double value = tag.getDouble("SoldierDamage"); damage = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0;
+        phase = net.minecraft.util.Mth.clamp(tag.getInt("SoldierPhase"), 0, 3); remaining = net.minecraft.util.Mth.clamp(tag.getInt("SoldierRemaining"), 1, phase == 0 ? 11 : phase == 1 ? 5 : 6);
         if (!finite(casterPosition) || !finite(look)) phase = 3;
     }
     private static boolean finite(Vec3 value) { return Double.isFinite(value.x) && Double.isFinite(value.y) && Double.isFinite(value.z); }

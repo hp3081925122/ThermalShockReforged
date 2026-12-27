@@ -7,30 +7,29 @@ import java.util.List;
 import java.util.stream.IntStream;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.capabilities.*;
-import net.neoforged.neoforge.registries.*;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.*;
 
 public final class GeoDecorContent {
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, ThermalShockReforged.MOD_ID);
-    public static final List<DeferredHolder<ParticleType<?>, SimpleParticleType>> HOLOGRAM_PARTICLES = IntStream.rangeClosed(1, 5).mapToObj(index -> PARTICLES.register("holo_" + index, () -> new SimpleParticleType(false))).toList();
-    private static final Map<GeoDecorKind, DeferredBlock<GeoDecorBlock>> BLOCK_VALUES = new EnumMap<>(GeoDecorKind.class);
-    private static final Map<GeoDecorKind, DeferredItem<GeoDecorItem>> ITEM_VALUES = new EnumMap<>(GeoDecorKind.class);
-    private static final Map<GeoDecorKind, DeferredHolder<BlockEntityType<?>, BlockEntityType<GeoDecorBlockEntity>>> ENTITY_VALUES = new EnumMap<>(GeoDecorKind.class);
-    public static final DeferredBlock<DecorPartBlock> DECOR_PART = BLOCKS.register("decor_part", DecorPartBlock::new);
-    public static final DeferredBlock<JellercelCollisionBlock> JELLERCEL_COLLISION = BLOCKS.register("large_jellercell_collision", JellercelCollisionBlock::new);
-    public static final DeferredBlock<HologramConstructorBlock> HOLOGRAM_CONSTRUCTOR = BLOCKS.register("hologram_constructor", HologramConstructorBlock::new);
+    private static final DeferredRegister<net.minecraft.world.level.block.Block> BLOCKS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.BLOCKS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<net.minecraft.world.item.Item> ITEMS = DeferredRegister.create(net.minecraftforge.registries.ForgeRegistries.ITEMS, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registry.BLOCK_ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    private static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registry.PARTICLE_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final List<RegistryObject<SimpleParticleType>> HOLOGRAM_PARTICLES = IntStream.rangeClosed(1, 5).mapToObj(index -> PARTICLES.register("holo_" + index, () -> new SimpleParticleType(false))).toList();
+    private static final Map<GeoDecorKind, RegistryObject<GeoDecorBlock>> BLOCK_VALUES = new EnumMap<>(GeoDecorKind.class);
+    private static final Map<GeoDecorKind, RegistryObject<GeoDecorItem>> ITEM_VALUES = new EnumMap<>(GeoDecorKind.class);
+    private static final Map<GeoDecorKind, RegistryObject<BlockEntityType<GeoDecorBlockEntity>>> ENTITY_VALUES = new EnumMap<>(GeoDecorKind.class);
+    public static final RegistryObject<DecorPartBlock> DECOR_PART = BLOCKS.register("decor_part", DecorPartBlock::new);
+    public static final RegistryObject<JellercelCollisionBlock> JELLERCEL_COLLISION = BLOCKS.register("large_jellercell_collision", JellercelCollisionBlock::new);
+    public static final RegistryObject<HologramConstructorBlock> HOLOGRAM_CONSTRUCTOR = BLOCKS.register("hologram_constructor", HologramConstructorBlock::new);
     static {
-        ITEMS.registerSimpleBlockItem(JELLERCEL_COLLISION);
-        ITEMS.registerSimpleBlockItem(HOLOGRAM_CONSTRUCTOR);
+        ITEMS.register(JELLERCEL_COLLISION.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(JELLERCEL_COLLISION.get(), new net.minecraft.world.item.Item.Properties()));
+        ITEMS.register(HOLOGRAM_CONSTRUCTOR.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(HOLOGRAM_CONSTRUCTOR.get(), new net.minecraft.world.item.Item.Properties()));
         for (GeoDecorKind kind : GeoDecorKind.values()) {
-            DeferredBlock<GeoDecorBlock> block = BLOCKS.register(kind.id, () -> switch (kind) {
+            RegistryObject<GeoDecorBlock> block = BLOCKS.register(kind.id, () -> switch (kind) {
                 case SHALE_PILLAR, SHALE_PILLAR_VAR_2, SHALE_PILLAR_VAR_3, SHALE_PILLAR_VAR_4, SHALE_PILLAR_VAR_5, SHALE_PILLAR_VAR_6, SHALE_PILLAR_VAR_7, SHALE_PILLAR_VAR_8 -> new ShalePillarBlock(kind);
                 case FRIGID_ALTAR, FERROUS_ALTAR -> new AltarBlock(kind);
                 case PHOBOTITE_OUTCROP, PHOBOTITE_MANTLE_OUTCROP -> new PhobotiteOutcropBlock(kind);
@@ -82,11 +81,9 @@ public final class GeoDecorContent {
         ENTITIES.register(bus);
         PARTICLES.register(bus);
         BrimstoneCakeConsumption.register(bus);
-        bus.addListener(GeoDecorContent::capabilities);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(WorldTourRedemption::commands);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(WorldTourRedemption::clonePlayer);
+
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WorldTourRedemption::commands);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WorldTourRedemption::clonePlayer);
     }
-    private static void capabilities(RegisterCapabilitiesEvent event) {
-        for (var type : ENTITY_VALUES.values()) event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type.get(), (entity, side) -> entity.itemHandler(side));
-    }
+
 }

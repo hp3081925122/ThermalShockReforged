@@ -6,7 +6,7 @@ import com.hp.thermalshockreforged.world.timing.ServerEndTickTasks;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageType;
+
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,7 +24,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class TitanSwingEntity extends Entity implements ServerEndTickTask {
-    private static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "errant_damage"));
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    private static final String DAMAGE = new ResourceLocation(ThermalShockReforged.MOD_ID, "errant_damage").getPath();
     private UUID caster;
     private UUID target;
     private int targetEntityId;
@@ -52,13 +56,13 @@ public final class TitanSwingEntity extends Entity implements ServerEndTickTask 
         swing.armed = true;
         return server.addFreshEntity(swing);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     private SkeletalTitanEntity caster(ServerLevel server) { return caster != null && server.getEntity(caster) instanceof SkeletalTitanEntity owner ? owner : null; }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed) { discard(); return; }
             var owner = caster(server);
             if (owner != null) setPos(owner.position());
@@ -74,19 +78,19 @@ public final class TitanSwingEntity extends Entity implements ServerEndTickTask 
         else for (ServerLevel other : server.getServer().getAllLevels()) {
             if (other != server && caster != null && other.getEntity(caster) != null) { discard(); return; }
         }
-        server.playSound(null, BlockPos.containing(targetOrigin), SoundEvents.WITHER_BREAK_BLOCK, SoundSource.HOSTILE, 1, 1);
+        server.playSound(null, new BlockPos(targetOrigin), SoundEvents.WITHER_BREAK_BLOCK, SoundSource.HOSTILE, 1, 1);
         server.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY(), getZ(), 30, 3, 0, 3, 0);
         if (target != null && !target.equals(caster) && server.getEntity(target) instanceof LivingEntity victim && (!targetPlayer || victim.getId() == targetEntityId && originalPlayerTarget != null && originalPlayerTarget.get() == victim) && victim.isAlive()
             && victim.position().distanceTo(targetOrigin) <= 1.7 && victim.distanceToSqr(position()) <= 16) {
-            if (damage > 0) victim.hurt(new DamageSource(server.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE)), (float) damage);
+            if (damage > 0) victim.hurt(com.hp.thermalshockreforged.content.ModDamageTypes.source(DAMAGE), (float) damage);
             if (mantle) {
-                victim.igniteForSeconds(5);
+                victim.setSecondsOnFire(5);
                 server.sendParticles(ParticleTypes.FLAME, targetOrigin.x, targetOrigin.y, targetOrigin.z, 18, 1, 1, 1, 0);
             }
         }
         discard();
     }
-    private static double finiteDamage(double value) { return Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0; }
+    private static double finiteDamage(double value) { return Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0; }
     @Override protected void addAdditionalSaveData(CompoundTag tag) {
         if (caster != null) tag.putUUID("TitanSwingCaster", caster);
         if (target != null) tag.putUUID("TitanSwingTarget", target);
@@ -108,7 +112,7 @@ public final class TitanSwingEntity extends Entity implements ServerEndTickTask 
         originalPlayerTarget = null;
         targetOrigin = new Vec3(tag.getDouble("TitanSwingTargetX"), tag.getDouble("TitanSwingTargetY"), tag.getDouble("TitanSwingTargetZ"));
         damage = finiteDamage(tag.getDouble("TitanSwingDamage"));
-        elapsed = Math.clamp(tag.getInt("TitanSwingElapsed"), 0, 20);
+        elapsed = net.minecraft.util.Mth.clamp(tag.getInt("TitanSwingElapsed"), 0, 20);
         mantle = tag.getBoolean("TitanSwingMantle");
         armed = tag.getBoolean("TitanSwingArmed") && caster != null && target != null && elapsed < 20 && Double.isFinite(targetOrigin.x) && Double.isFinite(targetOrigin.y) && Double.isFinite(targetOrigin.z);
     }

@@ -1,4 +1,13 @@
 package com.hp.thermalshockreforged.entity.pots;
+import com.hp.thermalshockreforged.backport.AttackGoal;
+
+import com.hp.thermalshockreforged.animation.GeoEntity;
+import com.hp.thermalshockreforged.animation.ClipController;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import com.hp.thermalshockreforged.entity.gardenling.GardenlingEntity;
 import java.util.UUID;
@@ -16,14 +25,10 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class SkullscorEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<String> TEXTURE = SynchedEntityData.defineId(SkullscorEntity.class, EntityDataSerializers.STRING);
-    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory animations = GeckoLibUtil.createFactory(this);
     private boolean experiencePending;
     private UUID experienceAttacker;
     private boolean swinging;
@@ -31,14 +36,14 @@ public final class SkullscorEntity extends Monster implements GeoEntity {
     public SkullscorEntity(EntityType<? extends SkullscorEntity> type, Level level) { super(type, level); xpReward = 3; }
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.MAX_HEALTH, 8).add(Attributes.ARMOR, 4)
-                .add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.ATTACK_KNOCKBACK, 0.8).add(Attributes.STEP_HEIGHT, 0.6);
+                .add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.FOLLOW_RANGE, 16).add(Attributes.ATTACK_KNOCKBACK, 0.8).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (0.6) - 0.6F);
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { super.defineSynchedData(builder); builder.define(TEXTURE, "skullscor"); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(TEXTURE, "skullscor"); }
     public String texture() { return entityData.get(TEXTURE); }
     public void setTexture(String value) { entityData.set(TEXTURE, value); }
     public void setAnimation(String value) { triggerAnim("procedure", value); }
     @Override protected void registerGoals() {
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, false) {
+        goalSelector.addGoal(1, new AttackGoal(this, 1.2, false) {
             @Override protected boolean canPerformAttack(LivingEntity target) { return isTimeToAttack() && isWithinMeleeAttackRange(target); }
         });
         targetSelector.addGoal(2, new HurtByTargetGoal(this));
@@ -54,13 +59,13 @@ public final class SkullscorEntity extends Monster implements GeoEntity {
     @Override protected SoundEvent getDeathSound() { return SoundEvents.SPIDER_DEATH; }
     @Override protected void playStepSound(BlockPos pos, BlockState state) { playSound(SoundEvents.SPIDER_STEP, 0.15F, 1); }
     @Override public void aiStep() { super.aiStep(); updateSwingTime(); }
-    @Override protected void dropExperience(Entity attacker) { experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
+    @Override protected void dropExperience() { var attacker = getKillCredit(); experiencePending = true; experienceAttacker = attacker == null ? null : attacker.getUUID(); }
     @Override protected void tickDeath() {
         if (++deathTime >= 20 && !isRemoved()) {
             remove(RemovalReason.KILLED);
-            if (experiencePending && level() instanceof ServerLevel server) {
+            if (experiencePending && getLevel() instanceof ServerLevel server) {
                 experiencePending = false;
-                super.dropExperience(experienceAttacker == null ? null : server.getEntity(experienceAttacker));
+                super.dropExperience();
             }
         }
     }
@@ -73,23 +78,23 @@ public final class SkullscorEntity extends Monster implements GeoEntity {
         experiencePending = tag.getBoolean("SkullscorExperiencePending");
         experienceAttacker = tag.hasUUID("SkullscorExperienceAttacker") ? tag.getUUID("SkullscorExperienceAttacker") : null;
     }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 4, state -> PlayState.STOP);
-        for (String clip : new String[]{"idle", "walk", "attack"}) procedure.triggerableAnim(clip, RawAnimation.begin().thenPlay(clip));
-        controllers.add(new AnimationController<>(this, "movement", 4, state -> {
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 4, state -> PlayState.STOP);
+        for (String clip : new String[]{"idle", "walk", "attack"}) procedure.triggerableAnim(clip, new AnimationBuilder().playOnce(clip));
+        controllers.addAnimationController(new ClipController<>(this, "movement", 4, state -> {
             if (procedure.isPlayingTriggeredAnimation()) return PlayState.STOP;
-            return state.setAndContinue(RawAnimation.begin().thenLoop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"));
+            return ClipController.play(state, new AnimationBuilder().loop(state.isMoving() || Math.abs(state.getLimbSwingAmount()) >= 0.15F ? "walk" : "idle"));
         }));
-        controllers.add(new AnimationController<>(this, "attacking", 4, state -> {
-            if (getAttackAnim(state.getPartialTick()) > 0 && !swinging) { swinging = true; lastSwing = level().getGameTime(); }
-            if (swinging && lastSwing + 7 <= level().getGameTime()) swinging = false;
-            if (swinging && state.getController().getAnimationState() == AnimationController.State.STOPPED) {
-                state.getController().forceAnimationReset();
-                return state.setAndContinue(RawAnimation.begin().thenPlay("attack"));
+        controllers.addAnimationController(new ClipController<>(this, "attacking", 4, state -> {
+            if (getAttackAnim(state.getPartialTick()) > 0 && !swinging) { swinging = true; lastSwing = getLevel().getGameTime(); }
+            if (swinging && lastSwing + 7 <= getLevel().getGameTime()) swinging = false;
+            if (swinging && state.getController().getAnimationState() == software.bernie.geckolib3.core.AnimationState.Stopped) {
+                state.getController().markNeedsReload();
+                return ClipController.play(state, new AnimationBuilder().playOnce("attack"));
             }
             return PlayState.CONTINUE;
         }));
-        controllers.add(procedure);
+        controllers.addAnimationController(procedure);
     }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
 }

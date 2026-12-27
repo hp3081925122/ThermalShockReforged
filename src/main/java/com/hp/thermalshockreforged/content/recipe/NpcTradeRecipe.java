@@ -10,7 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -19,13 +18,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.ItemHandlerHelper;
 
-public record NpcTradeRecipe(List<FabricationRecipe.Cost> costs, int levels, ItemStack result, Optional<ResourceLocation> requires) implements DataRecipe {
+public record NpcTradeRecipe(List<FabricationRecipe.Cost> costs, int levels, ItemStack result, Optional<ResourceLocation> requires, net.minecraft.resources.ResourceLocation recipeId) implements DataRecipe {
+    public NpcTradeRecipe(List<FabricationRecipe.Cost> costs, int levels, ItemStack result, Optional<ResourceLocation> requires) {
+        this(costs, levels, result, requires, RecipeContent.id("generated/npctraderecipe"));
+    }
+
+    @Override public net.minecraft.resources.ResourceLocation getId() { return recipeId; }
+    @Override public NpcTradeRecipe withId(net.minecraft.resources.ResourceLocation id) {
+        return new NpcTradeRecipe(costs, levels, result, requires, id);
+    }
+
     public static final MapCodec<NpcTradeRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             FabricationRecipe.Cost.CODEC.listOf().optionalFieldOf("costs", List.of()).forGetter(NpcTradeRecipe::costs),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("levels", 0).forGetter(NpcTradeRecipe::levels),
-            ItemStack.STRICT_CODEC.fieldOf("result").forGetter(NpcTradeRecipe::result),
+            com.hp.thermalshockreforged.content.recipe.RecipeCodec.STACK.fieldOf("result").forGetter(NpcTradeRecipe::result),
             ResourceLocation.CODEC.optionalFieldOf("requires").forGetter(NpcTradeRecipe::requires)
     ).apply(instance, NpcTradeRecipe::new));
 
@@ -45,7 +53,7 @@ public record NpcTradeRecipe(List<FabricationRecipe.Cost> costs, int levels, Ite
 
     public boolean allowed(ServerPlayer player) {
         if (requires.isEmpty()) return true;
-        var advancement = player.server.getAdvancements().get(requires.get());
+        var advancement = player.server.getAdvancements().getAdvancement(requires.get());
         return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 
@@ -54,7 +62,7 @@ public record NpcTradeRecipe(List<FabricationRecipe.Cost> costs, int levels, Ite
     }
 
     private static boolean plain(ItemStack stack) {
-        return !stack.isDamaged() && !stack.isEnchanted() && !stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
+        return !stack.isDamaged() && !stack.isEnchanted() && !stack.hasCustomHoverName();
     }
 
     public boolean trade(ServerPlayer player) {
@@ -110,7 +118,7 @@ public record NpcTradeRecipe(List<FabricationRecipe.Cost> costs, int levels, Ite
         return true;
     }
 
-    @Override public ItemStack getResultItem(HolderLookup.Provider registries) { return result; }
+    @Override public ItemStack getResultItem() { return result; }
     @Override public RecipeSerializer<?> getSerializer() { return RecipeContent.NPC_TRADE.serializer().get(); }
     @Override public RecipeType<?> getType() { return RecipeContent.NPC_TRADE.type().get(); }
 }

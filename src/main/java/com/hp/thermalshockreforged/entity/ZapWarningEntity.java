@@ -41,9 +41,9 @@ public final class ZapWarningEntity extends AttackCarrierBody {
     }
     private void configureDamage(UUID owner, double value) {
         caster = owner;
-        damage = Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0;
+        damage = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0;
         damageConfigured = true;
-        if (detonationTask != null && level() instanceof ServerLevel server && server.getEntity(detonationTask) instanceof ZapDetonationEntity task) task.configure(caster, damage, ignoreCaster);
+        if (detonationTask != null && getLevel() instanceof ServerLevel server && server.getEntity(detonationTask) instanceof ZapDetonationEntity task) task.configure(caster, damage, ignoreCaster);
     }
     public static ZapWarningEntity spawn(ServerLevel level, BlockPos pos, UUID owner, double damage, boolean ignoreCaster) {
         var zap = ModEntities.ZAP.get().create(level);
@@ -51,13 +51,13 @@ public final class ZapWarningEntity extends AttackCarrierBody {
         zap.configureDamage(owner, damage); zap.ignoreCaster = ignoreCaster;
         zap.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, net.minecraft.util.Mth.wrapDegrees(level.random.nextFloat() * 360), 0);
         zap.yHeadRot = zap.getYRot(); zap.yBodyRot = zap.getYRot();
-        net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(zap, level, level.getCurrentDifficultyAt(pos), MobSpawnType.MOB_SUMMONED, null);
-        if (!zap.initialized || zap.isSpawnCancelled() || zap.isRemoved()) { zap.discard(); return null; }
+        com.hp.thermalshockreforged.backport.SpawnHooks.initialize(zap, level, level.getCurrentDifficultyAt(pos), MobSpawnType.MOB_SUMMONED, null);
+        if (!zap.initialized || zap.isRemoved()) { zap.discard(); return null; }
         if (!level.addFreshEntity(zap)) { zap.discard(); return null; }
         return zap;
     }
     private void initialize() {
-        if (initialized || !(level() instanceof ServerLevel server)) return;
+        if (initialized || !(getLevel() instanceof ServerLevel server)) return;
         initialized = true;
         origin = position(); originDimension = server.dimension().location().toString();
         if (!emitted) {
@@ -65,15 +65,15 @@ public final class ZapWarningEntity extends AttackCarrierBody {
             server.sendParticles(ModEntities.ZAP_PARTICLE.get(), origin.x, origin.y, origin.z, 0, 0, 0, 0, 1);
         }
     }
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data) {
-        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data);
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data, net.minecraft.nbt.CompoundTag spawnTag) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, spawnTag);
         if (!initialized && !damageConfigured) damage = 10;
         initialize();
         return result;
     }
     @Override public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel server)) return;
+        if (!(getLevel() instanceof ServerLevel server)) return;
         if (committed) { discard(); return; }
         initialize();
         if (!originDimension.equals(server.dimension().location().toString())) { committed = true; discard(); return; }
@@ -81,7 +81,7 @@ public final class ZapWarningEntity extends AttackCarrierBody {
         submitDetonation();
     }
     private void submitDetonation() {
-        if (!(level() instanceof ServerLevel server) || !initialized || committed || isRemoved() || detonationTask != null || submissionRetry > 0) return;
+        if (!(getLevel() instanceof ServerLevel server) || !initialized || committed || isRemoved() || detonationTask != null || submissionRetry > 0) return;
         var task = ZapDetonationEntity.submit(server, this, origin, caster, damage, ignoreCaster, remainingTicks);
         if (task != null) {
             detonationTask = task.getUUID(); remainingTicks = 0;
@@ -92,9 +92,9 @@ public final class ZapWarningEntity extends AttackCarrierBody {
         }
     }
     void completeDetonation(UUID task) { if (task.equals(detonationTask)) { committed = true; detonationTask = null; remainingTicks = 0; } }
-    @Override public void onAddedToLevel() {
-        super.onAddedToLevel();
-        if (detonationTask != null && level() instanceof ServerLevel server && server.getEntity(detonationTask) == null) {
+    @Override public void onAddedToWorld() {
+        super.onAddedToWorld();
+        if (detonationTask != null && getLevel() instanceof ServerLevel server && server.getEntity(detonationTask) == null) {
             committed = true;
             detonationTask = null;
             remainingTicks = 0;
@@ -103,7 +103,7 @@ public final class ZapWarningEntity extends AttackCarrierBody {
         submitDetonation();
     }
     @Override public void remove(RemovalReason reason) {
-        if ((reason.shouldDestroy() && reason != RemovalReason.KILLED || reason == RemovalReason.CHANGED_DIMENSION) && detonationTask != null && level() instanceof ServerLevel server && server.getEntity(detonationTask) instanceof ZapDetonationEntity task) task.cancel();
+        if ((reason.shouldDestroy() && reason != RemovalReason.KILLED || reason == RemovalReason.CHANGED_DIMENSION) && detonationTask != null && getLevel() instanceof ServerLevel server && server.getEntity(detonationTask) instanceof ZapDetonationEntity task) task.cancel();
         super.remove(reason);
     }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
@@ -121,18 +121,18 @@ public final class ZapWarningEntity extends AttackCarrierBody {
         caster = tag.hasUUID("Caster") ? tag.getUUID("Caster") : null;
         double value = tag.contains("ZapDamage") ? tag.getDouble("ZapDamage")
                 : CombatConfig.FORECAST_DAMAGE.getDefault() * (tag.contains("Multiplier") ? tag.getDouble("Multiplier") : 1);
-        damage = Double.isFinite(value) ? Math.clamp(value, 0, Float.MAX_VALUE) : 0;
+        damage = Double.isFinite(value) ? net.minecraft.util.Mth.clamp(value, 0, Float.MAX_VALUE) : 0;
         damageConfigured = tag.getBoolean("ZapDamageConfigured") || tag.contains("ZapDamage");
-        remainingTicks = tag.contains("RemainingTicks") ? Math.clamp(tag.getInt("RemainingTicks"), 0, 20) : 20;
+        remainingTicks = tag.contains("RemainingTicks") ? net.minecraft.util.Mth.clamp(tag.getInt("RemainingTicks"), 0, 20) : 20;
         detonationTask = tag.hasUUID("ZapDetonationTask") ? tag.getUUID("ZapDetonationTask") : null;
         if (detonationTask == null) remainingTicks = Math.max(1, remainingTicks);
-        submissionRetry = Math.clamp(tag.getInt("ZapSubmissionRetry"), 0, 20);
+        submissionRetry = net.minecraft.util.Mth.clamp(tag.getInt("ZapSubmissionRetry"), 0, 20);
         initialized = tag.getBoolean("WarningInitialized"); emitted = tag.getBoolean("WarningEmitted"); committed = tag.getBoolean("WarningCommitted");
         origin = new Vec3(tag.getDouble("WarningOriginX"), tag.getDouble("WarningOriginY"), tag.getDouble("WarningOriginZ"));
         if (!Double.isFinite(origin.x) || !Double.isFinite(origin.y) || !Double.isFinite(origin.z)) { committed = true; }
         originDimension = tag.getString("WarningDimension");
         if (!initialized && !tag.contains("WarningInitialized") && tag.contains("RemainingTicks")) {
-            initialized = true; emitted = true; origin = position(); originDimension = level().dimension().location().toString();
+            initialized = true; emitted = true; origin = position(); originDimension = getLevel().dimension().location().toString();
         }
     }
 }

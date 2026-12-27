@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "thermal_shock_reforged:permafrost"
+    },
+    {
+      "item": "thermal_shock_reforged:shale"
+    },
+    {
+      "item": "thermal_shock_reforged:shale"
+    },
+    {
+      "item": "thermal_shock_reforged:permafrost"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "item": "thermal_shock_reforged:frostrock"
+  }
+}

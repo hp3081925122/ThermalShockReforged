@@ -15,7 +15,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.damagesource.DamageTypes;
+
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -53,7 +53,7 @@ public final class LilJellyEntity extends AnimatedMonsterEntity implements Range
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0).add(Attributes.MAX_HEALTH, 99)
                 .add(Attributes.ARMOR, 99).add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 64)
-                .add(Attributes.FLYING_SPEED, 0).add(Attributes.STEP_HEIGHT, .6);
+                .add(Attributes.FLYING_SPEED, 0).add(net.minecraftforge.common.ForgeMod.STEP_HEIGHT_ADDITION.get(), (.6) - 0.6F);
     }
 
     @Override protected void registerGoals() {
@@ -81,32 +81,32 @@ public final class LilJellyEntity extends AnimatedMonsterEntity implements Range
     @Override public boolean hurt(DamageSource source, float damage) {
         Entity direct = source.getDirectEntity();
         if (direct instanceof AbstractArrow || direct instanceof Player || direct instanceof ThrownPotion || direct instanceof AreaEffectCloud
-                || source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.FALL) || source.is(DamageTypes.CACTUS)
-                || source.is(DamageTypes.DROWN) || source.is(DamageTypes.LIGHTNING_BOLT) || source.is(DamageTypes.EXPLOSION)
-                || source.is(DamageTypes.TRIDENT) || source.is(DamageTypes.FALLING_ANVIL) || source.is(DamageTypes.DRAGON_BREATH)
-                || source.is(DamageTypes.WITHER) || source.is(DamageTypes.WITHER_SKULL)) return false;
+                || "inFire".equals(source.getMsgId()) || "fall".equals(source.getMsgId()) || "cactus".equals(source.getMsgId())
+                || "drown".equals(source.getMsgId()) || "lightningBolt".equals(source.getMsgId()) || "explosion".equals(source.getMsgId())
+                || "trident".equals(source.getMsgId()) || "anvil".equals(source.getMsgId()) || "dragonBreath".equals(source.getMsgId())
+                || "wither".equals(source.getMsgId()) || "witherSkull".equals(source.getMsgId())) return false;
         return super.hurt(source, damage);
     }
 
     @Override public void performRangedAttack(LivingEntity target, float power) {
-        if (!level().isClientSide) MagnetCrossbowBulletEntity.shoot(this, target, getAttributeValue(Attributes.ATTACK_DAMAGE) * (5.0 / 3));
+        if (!getLevel().isClientSide) MagnetCrossbowBulletEntity.shoot(this, target, getAttributeValue(Attributes.ATTACK_DAMAGE) * (5.0 / 3));
     }
 
-    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data) {
-        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data);
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData data, net.minecraft.nbt.CompoundTag spawnTag) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, spawnTag);
         if (level instanceof ServerLevel server) server.sendParticles(ParticleTypes.POOF, getX(), getY(), getZ(), 5, .1, .1, .1, .1);
         return result;
     }
 
     @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (isAlive() && !isRemoved() && player.getItemInHand(hand).is(MaterialContent.items().get("empty_amaljelly_canister").get())) {
-            if (!level().isClientSide) {
+            if (!getLevel().isClientSide) {
                 discard();
                 AmaljellyCanisterItem.exchangeOne(player, hand, new ItemStack(LegacyContent.AMALJELLY_CANISTER.get()));
             }
-            return InteractionResult.sidedSuccess(level().isClientSide);
+            return InteractionResult.sidedSuccess(getLevel().isClientSide);
         }
         super.mobInteract(player, hand);
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.sidedSuccess(getLevel().isClientSide);
     }
 }

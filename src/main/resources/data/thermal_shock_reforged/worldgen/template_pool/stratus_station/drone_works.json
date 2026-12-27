@@ -1,4 +1,5 @@
 {
+  "name": "thermal_shock_reforged:stratus_station/drone_works",
   "fallback": "minecraft:empty",
   "elements": [
     {

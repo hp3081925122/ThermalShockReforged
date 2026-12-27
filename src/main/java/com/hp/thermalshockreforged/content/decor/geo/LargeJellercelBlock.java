@@ -16,7 +16,7 @@ public final class LargeJellercelBlock extends JellercelBlock {
             BlockPos pos = partPos(anchor, part);
             if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos) || !level.hasChunkAt(pos)) return false;
             BlockState state = level.getBlockState(pos);
-            if (state.hasBlockEntity() || (!state.canBeReplaced() && !JellercelCollisionBlock.belongsTo(level, pos, state, anchor, part))) return false;
+            if (state.hasBlockEntity() || (!state.getMaterial().isReplaceable() && !JellercelCollisionBlock.belongsTo(level, pos, state, anchor, part))) return false;
         }
         return true;
     }
@@ -25,7 +25,7 @@ public final class LargeJellercelBlock extends JellercelBlock {
         return available(context.getLevel(), context.getClickedPos()) ? super.getStateForPlacement(context) : null;
     }
 
-    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
+    @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
         super.onPlace(state, level, pos, previous, moving);
         if (level.isClientSide || previous.is(this)) return;
         if (!available(level, pos)) {
@@ -41,7 +41,7 @@ public final class LargeJellercelBlock extends JellercelBlock {
         }
     }
 
-    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
+    @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
         if (!level.isClientSide && !state.is(replacement.getBlock())) {
             for (int part = 1; part <= 7; part++) {
                 BlockPos at = partPos(pos, part);

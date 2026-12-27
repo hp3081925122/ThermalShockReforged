@@ -4,7 +4,7 @@ import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.bio.*;
 import com.hp.thermalshockreforged.entity.sopel.SopelEntityContent;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -16,8 +16,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.GameType;
 import com.hp.thermalshockreforged.entity.bio.BioMobs;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import static com.hp.thermalshockreforged.content.bio.BioContent.id;
 
 @GameTestHolder(ThermalShockReforged.MOD_ID)
@@ -34,7 +34,7 @@ public final class Beta09MigrationTests {
                 "really_big_albumen", "really_big_yolk", "resplendent_candleflower", "slaughter_stripes",
                 "slick_trail", "sopel_trophy", "spooky_shale_lamp", "sweetspice_block",
                 "vermillion_fungus_sapling" }) {
-            helper.assertTrue(BuiltInRegistries.BLOCK.getOptional(id(name)).isPresent(), "Missing BLOCK " + name);
+            Checks.require(helper, Registry.BLOCK.getOptional(id(name)).isPresent(), "Missing BLOCK " + name);
         }
         for (String name : new String[] {
                 "biofuser", "biosampler", "bloodysuckle", "butter",
@@ -56,7 +56,7 @@ public final class Beta09MigrationTests {
                 "spooky_shale_lamp", "summoned_pixie_spawn_egg", "summoned_servitor_spawn_egg", "surstromming",
                 "sweetspice", "sweetspice_block", "sweetspice_sickle", "swirly_pop",
                 "thermal_blade", "trilobite_cell", "vermillion_fungus_sapling" }) {
-            helper.assertTrue(BuiltInRegistries.ITEM.getOptional(id(name)).isPresent(), "Missing ITEM " + name);
+            Checks.require(helper, Registry.ITEM.getOptional(id(name)).isPresent(), "Missing ITEM " + name);
         }
         for (String name : new String[] {
                 "big_downstrike_attack_entity", "bloodysuckle_beam", "blue_downstrike_attack_entity", "butterbug",
@@ -64,17 +64,17 @@ public final class Beta09MigrationTests {
                 "flytrap", "havenling", "larvae", "laut_pain",
                 "mistake", "protoi_servitor", "red_downstrike_attack_entity", "slickpede",
                 "speedy_tracer_orb", "summoned_pixie", "summoned_servitor", "tracer_orb" }) {
-            helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.getOptional(id(name)).isPresent(), "Missing ENTITY_TYPE " + name);
+            Checks.require(helper, Registry.ENTITY_TYPE.getOptional(id(name)).isPresent(), "Missing ENTITY_TYPE " + name);
         }
         for (String name : new String[] {
                 "big_door_close", "big_door_open", "downstrike", "fusing",
                 "loq_disc_44", "loq_disc_someplace_26", "sampling", "servitor_shoots",
                 "servitor_windup", "sopel_disc", "sopel_hurt", "splooge" }) {
-            helper.assertTrue(BuiltInRegistries.SOUND_EVENT.getOptional(id(name)).isPresent(), "Missing SOUND_EVENT " + name);
+            Checks.require(helper, Registry.SOUND_EVENT.getOptional(id(name)).isPresent(), "Missing SOUND_EVENT " + name);
         }
         for (String name : new String[] {
                 "timed_heal", "vulner" }) {
-            helper.assertTrue(BuiltInRegistries.MOB_EFFECT.getOptional(id(name)).isPresent(), "Missing MOB_EFFECT " + name);
+            Checks.require(helper, Registry.MOB_EFFECT.getOptional(id(name)).isPresent(), "Missing MOB_EFFECT " + name);
         }
         for (String name : new String[] {
                 "ball_bust", "big_downstrike", "blue_downstrike", "cloro_flame",
@@ -82,7 +82,7 @@ public final class Beta09MigrationTests {
                 "poison_burst", "pyro_flame", "red_downstrike", "red_spin",
                 "servitor_death", "servitor_despawn", "servitor_spawn", "sopel_flame",
                 "vulner_sparkle" }) {
-            helper.assertTrue(BuiltInRegistries.PARTICLE_TYPE.getOptional(id(name)).isPresent(), "Missing PARTICLE_TYPE " + name);
+            Checks.require(helper, Registry.PARTICLE_TYPE.getOptional(id(name)).isPresent(), "Missing PARTICLE_TYPE " + name);
         }
         var recipes = helper.getLevel().getRecipeManager();
         for (String name : new String[] {
@@ -101,12 +101,12 @@ public final class Beta09MigrationTests {
                 "npc_trade/conc_trade_bloodysuckle", "npc_trade/conc_trade_spirewood", "npc_trade/conc_trade_spooky_lamp", "npc_trade/conc_trade_sweetspice",
                 "npc_trade/uma_trade_cryo_candle", "npc_trade/uma_trade_inexorable_candle", "npc_trade/uma_trade_pyro_candle", "npc_trade/uma_trade_resplendent_candle",
                 "npc_trade/une_trade_calling_card" }) {
-            helper.assertTrue(recipes.byKey(id(name)).isPresent(), "Missing recipe " + name);
+            Checks.require(helper, recipes.byKey(id(name)).isPresent(), "Missing recipe " + name);
         }
         for (String name : new String[] {
                 "biofuser_get", "calling_card_get", "egg_get", "gelshooter_get",
                 "helion_tuner_get", "sopel_kill", "spooky_month_1", "spooky_month_2" }) {
-            helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(id(name)) != null, "Missing advancement " + name);
+            Checks.require(helper, helper.getLevel().getServer().getAdvancements().getAdvancement(id(name)) != null, "Missing advancement " + name);
         }
         helper.succeed();
     }
@@ -117,26 +117,27 @@ public final class Beta09MigrationTests {
         helper.setBlock(local, BioContent.BLOCK.get());
         var pos = helper.absolutePos(local);
         var machine = (BiofuserBlockEntity) helper.getLevel().getBlockEntity(pos);
-        var player = new net.neoforged.neoforge.common.util.FakePlayer(helper.getLevel(),
+        var player = new net.minecraftforge.common.util.FakePlayer(helper.getLevel(),
                 new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "biofuser-test"));
         try {
-            player.moveTo(pos.getCenter());
+            player.setPos(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
             var menu = new BiofuserMenu(1, player.getInventory(), pos);
             player.containerMenu = menu;
-            helper.assertTrue(BioFusion.ALL.size() == 15, "Unexpected number of fusion paths");
+            Checks.require(helper, BioFusion.ALL.size() == 15, "Unexpected number of fusion paths");
             for (var rule : BioFusion.ALL) {
-                helper.assertTrue(!rule.result().isEmpty() && !rule.first().isEmpty() && !rule.second().isEmpty(), "Unresolved " + rule.input());
+                Checks.require(helper, !rule.result().isEmpty() && !rule.first().isEmpty() && !rule.second().isEmpty(), "Unresolved " + rule.input());
             }
             machine.setItem(0, new ItemStack(BioContent.item("sentrapede_cell")));
             machine.setItem(1, new ItemStack(BioContent.item("helion_slag")));
-            helper.assertTrue(!menu.clickMenuButton(player, 0), "Modification requires the tuner");
+            Checks.require(helper, !menu.clickMenuButton(player, 0), "Modification requires the tuner");
             machine.setItem(1, machine.getItem(0).copy());
             machine.setItem(2, new ItemStack(Items.STONE));
-            helper.assertTrue(!menu.clickMenuButton(player, 0) && machine.getItem(2).is(Items.STONE), "Blocked output was overwritten");
+            Checks.require(helper, !menu.clickMenuButton(player, 0) && machine.getItem(2).is(Items.STONE), "Blocked output was overwritten");
             machine.setItem(2, ItemStack.EMPTY);
-            helper.assertTrue(menu.clickMenuButton(player, 0), "Clone rejected");
-            helper.assertTrue(machine.getItem(0).isEmpty() && machine.getItem(1).isEmpty(), "Ingredients not consumed");
-            helper.assertTrue(machine.getItem(2).is(BioContent.item("sentrarius_spawn_egg"))
+            com.hp.thermalshockreforged.ThermalShockReforged.LOGGER.info("Biofuser clone check: menuValid={}, distanceSquared={}, inputs={}, {}", menu.stillValid(player), player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)), machine.getItem(0), machine.getItem(1));
+            Checks.require(helper, menu.clickMenuButton(player, 0), "Clone rejected");
+            Checks.require(helper, machine.getItem(0).isEmpty() && machine.getItem(1).isEmpty(), "Ingredients not consumed");
+            Checks.require(helper, machine.getItem(2).is(BioContent.item("sentrarius_spawn_egg"))
                     || machine.getItem(2).is(BioContent.item("rotten_cells")), "Unexpected clone result");
             helper.succeed();
         } finally {
@@ -150,41 +151,41 @@ public final class Beta09MigrationTests {
         boss.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(23);
         CompoundTag saved = new CompoundTag();
         boss.saveWithoutId(saved);
-        helper.assertTrue(saved.getBoolean("AttributesConfigured"), "Configuration marker missing");
+        Checks.require(helper, saved.getBoolean("AttributesConfigured"), "Configuration marker missing");
         var loaded = SopelEntityContent.SOPEL.get().create(helper.getLevel());
         loaded.load(saved);
-        helper.assertTrue(loaded.getAttribute(Attributes.ATTACK_DAMAGE).getBaseValue() == 23, "Reload overwrote custom damage");
+        Checks.require(helper, loaded.getAttribute(Attributes.ATTACK_DAMAGE).getBaseValue() == 23, "Reload overwrote custom damage");
         helper.succeed();
     }
 
     @GameTest(template = "migration_empty")
     public static void samplingCooldown(GameTestHelper helper) {
-        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var player = helper.makeMockPlayer();
         var target = helper.spawnWithNoFreeWill(BioMobs.SLICKPEDE.get(), 3, 2, 3);
         var sampler = new ItemStack(BioContent.item("biosampler"));
         player.setItemInHand(InteractionHand.MAIN_HAND, sampler);
         for (int i = 0; i < 2; i++) sampler.getItem().hurtEnemy(sampler, target, player);
         var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, target.getBoundingBox().inflate(1),
                 item -> item.getItem().is(BioContent.item("sentrapede_cell")));
-        helper.assertTrue(drops.size() == 1 && sampler.getDamageValue() == 1, "Sampling must charge once and drop one cell");
-        helper.assertTrue(target.hasEffect(MobEffects.WEAKNESS), "Sampling cooldown missing");
+        Checks.require(helper, drops.size() == 1 && sampler.getDamageValue() == 1, "Sampling must charge once and drop one cell");
+        Checks.require(helper, target.hasEffect(MobEffects.WEAKNESS), "Sampling cooldown missing");
         helper.succeed();
     }
 
     @GameTest(template = "migration_empty")
     public static void sopelAttackPhases(GameTestHelper helper) {
-        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var player = helper.makeMockPlayer();
         for (int phase = 0; phase < 2; phase++) {
             var boss = helper.spawnWithNoFreeWill(SopelEntityContent.SOPEL.get(), 3, 2, 3);
-            player.moveTo(boss.position().add(1, 0, 0));
+            player.setPos(boss.getX() + 1, boss.getY(), boss.getZ());
             boss.setHealth(boss.getMaxHealth() * (phase == 0 ? .75F : .25F));
             boss.doHurtTarget(player);
             var saved = new CompoundTag();
             boss.saveWithoutId(saved);
             var moves = phase == 0 ? java.util.Set.of("DASH", "BLUE_STRIKE", "TWIRL", "SLASH", "SUMMON")
                     : java.util.Set.of("DOUBLE_DASH", "TRIPLE_DASH", "RED_STRIKE", "SCATTER", "BARRAGE", "FAST_SLASH", "LEAP", "SUMMON");
-            helper.assertTrue(moves.contains(saved.getString("SopelMove")), "Unexpected attack for phase " + phase);
-            helper.assertTrue(saved.getInt("SopelDuration") > 0 && player.getUUID().equals(saved.getUUID("SopelTarget")), "Lost attack timeline or target");
+            Checks.require(helper, moves.contains(saved.getString("SopelMove")), "Unexpected attack for phase " + phase);
+            Checks.require(helper, saved.getInt("SopelDuration") > 0 && player.getUUID().equals(saved.getUUID("SopelTarget")), "Lost attack timeline or target");
             boss.discard();
         }
         helper.succeed();
@@ -192,16 +193,16 @@ public final class Beta09MigrationTests {
 
     @GameTest(template = "migration_empty")
     public static void sopelLoot(GameTestHelper helper) {
-        var player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.moveTo(helper.absolutePos(new BlockPos(3, 2, 3)).getCenter());
+        var player = helper.makeMockPlayer();
+        player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(new BlockPos(3, 2, 3))));
         var box = SopelEntityContent.BOX.get();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(box));
         box.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         var loot = helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(1));
-        helper.assertTrue(player.getMainHandItem().isEmpty(), "Reward box not consumed");
-        helper.assertTrue(loot.stream().filter(item -> item.getItem().is(BioContent.item("thermal_blade"))
+        Checks.require(helper, player.getMainHandItem().isEmpty(), "Reward box not consumed");
+        Checks.require(helper, loot.stream().filter(item -> item.getItem().is(BioContent.item("thermal_blade"))
                 || item.getItem().is(BioContent.item("shock_blade"))).count() == 1, "Expected exactly one blade");
-        helper.assertTrue(loot.stream().anyMatch(item -> item.getItem().is(BioContent.item("sopel_trophy"))), "Trophy missing");
+        Checks.require(helper, loot.stream().anyMatch(item -> item.getItem().is(BioContent.item("sopel_trophy"))), "Trophy missing");
         helper.succeed();
     }
 }

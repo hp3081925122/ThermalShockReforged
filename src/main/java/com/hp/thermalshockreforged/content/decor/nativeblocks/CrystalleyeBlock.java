@@ -1,4 +1,9 @@
 package com.hp.thermalshockreforged.content.decor.nativeblocks;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import com.hp.thermalshockreforged.backport.LegacyMaterial;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 
 import com.hp.thermalshockreforged.content.utility.UtilityContent;
 import net.minecraft.core.BlockPos;
@@ -9,14 +14,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
-import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.MaterialColor;
 import net.minecraft.world.phys.BlockHitResult;
 
 final class CrystalleyeBlock extends NativeDecorBlock {
     private final int style;
     CrystalleyeBlock(int style) {
-        super(Properties.of().mapColor(MapColor.COLOR_GRAY).instrument(NoteBlockInstrument.BASEDRUM).sound(SoundType.BASALT).strength(2, 30).lightLevel(state -> style == 0 ? 0 : 10).requiresCorrectToolForDrops(), new Traits(15, false, false, false, 0, 0, false, false), null, "block.thermal_shock_reforged." + (style == 0 ? "chiseled_mantlestone" : style == 1 ? "red_crystalleye_lamp" : "blue_crystalleye_lamp") + ".description_0");
+        super(Properties.of(LegacyMaterial.of(NoteBlockInstrument.BASEDRUM, PushReaction.NORMAL, false, false, false, false, false)).color(MaterialColor.COLOR_GRAY).sound(SoundType.BASALT).strength(2, 30).lightLevel(state -> style == 0 ? 0 : 10).requiresCorrectToolForDrops(), new Traits(15, false, false, false, 0, 0, false, false), null, "block.thermal_shock_reforged." + (style == 0 ? "chiseled_mantlestone" : style == 1 ? "red_crystalleye_lamp" : "blue_crystalleye_lamp") + ".description_0");
         this.style = style;
     }
     private boolean chisel(BlockState state, Level level, BlockPos pos, Player player) {
@@ -27,6 +31,12 @@ final class CrystalleyeBlock extends NativeDecorBlock {
         }
         return true;
     }
-    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return chisel(state, level, pos, player) ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; }
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return chisel(state, level, pos, player) ? InteractionResult.SUCCESS : InteractionResult.PASS; }
+    private InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) { return chisel(state, level, pos, player) ? InteractionResult.SUCCESS : InteractionResult.PASS; }
+    private InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) { return chisel(state, level, pos, player) ? InteractionResult.SUCCESS : InteractionResult.PASS; }
+
+    @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        InteractionResult result = useItemOn(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+        if (result != InteractionResult.PASS) return result;
+        return hand == InteractionHand.MAIN_HAND ? useWithoutItem(state, level, pos, player, hit) : InteractionResult.PASS;
+    }
 }

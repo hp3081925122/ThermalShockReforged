@@ -48,7 +48,7 @@ public final class SquallRenderer extends EntityRenderer<SquallEntity> {
     }
 
     private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float u, float v, float alpha) {
-        consumer.addVertex(pose, x, y, 0).setColor(1, 1, 1, alpha).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+        consumer.vertex(pose.pose(), x, y, 0).color(1F, 1F, 1F, alpha).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0, 1, 0).endVertex();
     }
 
     @Override public ResourceLocation getTextureLocation(SquallEntity entity) { return TEXTURE; }

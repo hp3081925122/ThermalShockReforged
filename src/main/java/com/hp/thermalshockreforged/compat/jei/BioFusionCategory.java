@@ -1,4 +1,5 @@
 package com.hp.thermalshockreforged.compat.jei;
+import com.hp.thermalshockreforged.client.LegacyGui;
 
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.content.bio.BioContent;
@@ -14,7 +15,7 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -32,8 +33,8 @@ final class BioFusionCategory implements IRecipeCategory<BiofusingRecipe> {
     @Override public int getWidth() { return 142; }
     @Override public int getHeight() { return 58; }
 
-    @Override public void draw(BiofusingRecipe display, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
-        graphics.blit(BACKGROUND, 25, 0, 92, 58, 0, 0, 46, 29, 46, 29);
+    @Override public void draw(BiofusingRecipe display, IRecipeSlotsView slots, PoseStack graphics, double mouseX, double mouseY) {
+        LegacyGui.blit(graphics, BACKGROUND, 25, 0, 92, 58, 0, 0, 46, 29, 46, 29);
     }
 
     @Override public void setRecipe(IRecipeLayoutBuilder builder, BiofusingRecipe display, IFocusGroup focuses) {

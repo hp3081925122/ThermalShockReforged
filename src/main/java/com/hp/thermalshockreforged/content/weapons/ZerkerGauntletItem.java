@@ -1,5 +1,13 @@
 package com.hp.thermalshockreforged.content.weapons;
 
+import com.hp.thermalshockreforged.animation.GeoItem;
+import com.hp.thermalshockreforged.animation.ClipController;
+import com.hp.thermalshockreforged.animation.AnimationSync;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+
 import com.hp.thermalshockreforged.ThermalShockReforged;
 import com.hp.thermalshockreforged.entity.ice.IceContent;
 import com.hp.thermalshockreforged.entity.ice.IceCreatureEntity;
@@ -15,21 +23,15 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoItem;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
 
 public final class ZerkerGauntletItem extends Item implements GeoItem {
     private final BoundedItemAnimationCache animations = new BoundedItemAnimationCache(this);
     public ZerkerGauntletItem() {
-        super(new Properties().durability(155).rarity(Rarity.UNCOMMON).attributes(ItemAttributeModifiers.builder()
-                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_ID, 8, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-                .add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.4, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND).build()));
-        GeoItem.registerSyncedAnimatable(this);
+        super(new Properties().durability(155).rarity(Rarity.UNCOMMON));
+        AnimationSync.registerItem(this);
     }
     @Override public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) { return false; }
     @Override public int getEnchantmentValue() { return 12; }
@@ -38,8 +40,9 @@ public final class ZerkerGauntletItem extends Item implements GeoItem {
         super.inventoryTick(stack, level, entity, slot, selected);
         if (level instanceof ServerLevel server) GeoItem.getOrAssignId(stack, server);
     }
-    @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder, InteractionHand hand) {
-        if (wielder.level() instanceof ServerLevel server) {
+    @Override public boolean onEntitySwing(ItemStack stack, LivingEntity wielder) {
+        InteractionHand hand = wielder.getMainHandItem() == stack ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        if (wielder.getLevel() instanceof ServerLevel server) {
             server.playSound(null, wielder.blockPosition(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.NEUTRAL, 1, 1);
             triggerAnim(wielder, GeoItem.getOrAssignId(stack, server), "procedure", "1");
         }
@@ -47,11 +50,11 @@ public final class ZerkerGauntletItem extends Item implements GeoItem {
     }
     @Override public boolean hurtEnemy(ItemStack stack, LivingEntity victim, LivingEntity attacker) {
         boolean result = super.hurtEnemy(stack, victim, attacker);
-        if (!(victim.level() instanceof ServerLevel server) || victim == attacker) return result;
+        if (!(victim.getLevel() instanceof ServerLevel server) || victim == attacker) return result;
         if (!(attacker instanceof Player player) || !player.getCooldowns().isOnCooldown(this)) {
             server.playSound(null, victim.blockPosition(), SoundEvents.SHIELD_BREAK, SoundSource.NEUTRAL, 1, 2);
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 35, 4, false, false));
-            double strength = 1 - Math.clamp(victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
+            double strength = 1 - net.minecraft.util.Mth.clamp(victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0, 1);
             if (strength > 0) {
                 victim.setDeltaMovement(victim.getDeltaMovement().lerp(new Vec3(0, 1, 0), strength));
                 victim.hurtMarked = true;
@@ -62,7 +65,7 @@ public final class ZerkerGauntletItem extends Item implements GeoItem {
             }
         }
         if (victim.getType() == IceContent.ICIDROZERK.get() && victim instanceof IceCreatureEntity ice && ice.hasCommittedDeath() && attacker instanceof ServerPlayer player) {
-            var advancement = player.server.getAdvancements().get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "icidrozerk_mace_kill_get"));
+            var advancement = player.server.getAdvancements().getAdvancement(new ResourceLocation(ThermalShockReforged.MOD_ID, "icidrozerk_mace_kill_get"));
             if (advancement != null) {
                 var progress = player.getAdvancements().getOrStartProgress(advancement);
                 if (!progress.isDone()) {
@@ -73,17 +76,23 @@ public final class ZerkerGauntletItem extends Item implements GeoItem {
         }
         return result;
     }
-    @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    @Override public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level context, List<Component> lines, TooltipFlag flag) {
         super.appendHoverText(stack, context, lines, flag);
         lines.add(Component.translatable("item.thermal_shock_reforged.titanium_mace.description_0"));
         lines.add(Component.translatable("item.thermal_shock_reforged.titanium_mace.description_1"));
     }
     public void pruneAnimations() { animations.prune(); }
     public void clearAnimations() { animations.clear(); }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        var procedure = new AnimationController<>(this, "procedure", 0, state -> PlayState.STOP).triggerableAnim("1", RawAnimation.begin().thenPlay("1"));
-        controllers.add(procedure);
-        controllers.add(new AnimationController<>(this, "idle", 0, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop("0"))));
+    @Override public void registerControllers(AnimationData controllers) {
+        var procedure = new ClipController<>(this, "procedure", 0, state -> PlayState.STOP).triggerableAnim("1", new AnimationBuilder().playOnce("1"));
+        controllers.addAnimationController(procedure);
+        controllers.addAnimationController(new ClipController<>(this, "idle", 0, state -> procedure.isPlayingTriggeredAnimation() ? PlayState.STOP : ClipController.play(state, new AnimationBuilder().loop("0"))));
     }
-    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animations; }
+    @Override public AnimationFactory getFactory() { return animations; }
+    @Override public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute, AttributeModifier> getDefaultAttributeModifiers(net.minecraft.world.entity.EquipmentSlot slot) {
+        if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND) return super.getDefaultAttributeModifiers(slot);
+        return com.google.common.collect.ImmutableMultimap.of(
+                Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier", 8, AttributeModifier.Operation.ADDITION),
+                Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier", -2.4, AttributeModifier.Operation.ADDITION));
+    }
 }

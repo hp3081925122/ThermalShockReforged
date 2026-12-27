@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " ab",
+    " cd",
+    "e  "
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:sweetspice"
+    },
+    "b": {
+      "item": "thermal_shock_reforged:hearth_honey"
+    },
+    "c": {
+      "item": "thermal_shock_reforged:sweetspice_block"
+    },
+    "d": {
+      "item": "thermal_shock_reforged:starfruit_item"
+    },
+    "e": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "thermal_shock_reforged:swirly_pop"
+  }
+}

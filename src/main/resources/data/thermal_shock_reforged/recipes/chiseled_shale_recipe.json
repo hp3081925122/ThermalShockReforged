@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "aaa",
+    "aaa",
+    "aaa"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:shale"
+    }
+  },
+  "result": {
+    "count": 9,
+    "item": "thermal_shock_reforged:chiseled_shale"
+  }
+}

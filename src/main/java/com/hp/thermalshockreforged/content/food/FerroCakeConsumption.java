@@ -5,7 +5,7 @@ import com.hp.thermalshockreforged.content.decor.geo.*;
 import com.hp.thermalshockreforged.world.timing.*;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.*;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.*;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
@@ -16,12 +16,16 @@ import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.*;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.*;
 
 public final class FerroCakeConsumption extends Entity implements ServerEndTickTask {
-    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ThermalShockReforged.MOD_ID);
-    public static final DeferredHolder<EntityType<?>, EntityType<FerroCakeConsumption>> TYPE = TYPES.register("ferro_cake_consumption", () -> EntityType.Builder.of(FerroCakeConsumption::new, MobCategory.MISC).noSummon().fireImmune().sized(.01F, .01F).clientTrackingRange(0).updateInterval(20).build(ThermalShockReforged.MOD_ID + ":ferro_cake_consumption"));
+    @Override public net.minecraft.network.protocol.Packet<?> getAddEntityPacket() {
+        return net.minecraftforge.network.NetworkHooks.getEntitySpawningPacket(this);
+    }
+
+    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registry.ENTITY_TYPE_REGISTRY, ThermalShockReforged.MOD_ID);
+    public static final RegistryObject<EntityType<FerroCakeConsumption>> TYPE = TYPES.register("ferro_cake_consumption", () -> EntityType.Builder.of(FerroCakeConsumption::new, MobCategory.MISC).noSummon().fireImmune().sized(.01F, .01F).clientTrackingRange(0).updateInterval(20).build(ThermalShockReforged.MOD_ID + ":ferro_cake_consumption"));
     private static final String TOKEN = "FerroCakeConsumption";
     private UUID owner;
     private int ownerDeaths;
@@ -53,7 +57,7 @@ public final class FerroCakeConsumption extends Entity implements ServerEndTickT
         }
         level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
         level.playSound(null, pos, SoundEvents.HONEY_BLOCK_BREAK, SoundSource.NEUTRAL, 1, 1);
-        level.playSound(null, pos, BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "nomnomnom")), SoundSource.NEUTRAL, .8F, 1);
+        level.playSound(null, pos, Registry.SOUND_EVENT.get(new ResourceLocation(ThermalShockReforged.MOD_ID, "nomnomnom")), SoundSource.NEUTRAL, .8F, 1);
         level.setBlock(pos, level.getBlockState(pos).setValue(FerroCakeBlock.CAKE_ANIMATION, 1), 3);
         feed(player);
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 260, 1));
@@ -61,12 +65,12 @@ public final class FerroCakeConsumption extends Entity implements ServerEndTickT
         return true;
     }
     private static void feed(ServerPlayer player) { player.getFoodData().eat(3, .5F); }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { }
-    @Override public boolean canChangeDimensions(Level from, Level to) { return false; }
-    @Override public void onAddedToLevel() { super.onAddedToLevel(); if (armed && !consumed && level() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
+    @Override protected void defineSynchedData() { }
+    @Override public boolean canChangeDimensions() { return false; }
+    @Override public void onAddedToWorld() { super.onAddedToWorld(); if (armed && !consumed && getLevel() instanceof ServerLevel server) ServerEndTickTasks.schedule(server, getUUID()); }
     @Override public void tick() {
         super.tick();
-        if (level() instanceof ServerLevel server) {
+        if (getLevel() instanceof ServerLevel server) {
             if (!armed || consumed || !dimension.equals(server.dimension().location().toString())) { discard(); return; }
             setPos(anchor.getX(), anchor.getY(), anchor.getZ()); ServerEndTickTasks.schedule(server, getUUID());
         }
@@ -94,7 +98,7 @@ public final class FerroCakeConsumption extends Entity implements ServerEndTickT
     @Override protected void readAdditionalSaveData(CompoundTag tag) {
         owner = tag.hasUUID("CakeOwner") ? tag.getUUID("CakeOwner") : null;
         ownerDeaths = Math.max(0, tag.getInt("CakeOwnerDeaths"));
-        anchor = BlockPos.of(tag.getLong("CakeAnchor")); dimension = tag.getString("CakeDimension"); phase = Math.clamp(tag.getInt("CakePhase"), 1, 3); remaining = Math.clamp(tag.getInt("CakeRemaining"), 1, 5);
+        anchor = BlockPos.of(tag.getLong("CakeAnchor")); dimension = tag.getString("CakeDimension"); phase = net.minecraft.util.Mth.clamp(tag.getInt("CakePhase"), 1, 3); remaining = net.minecraft.util.Mth.clamp(tag.getInt("CakeRemaining"), 1, 5);
         armed = tag.getBoolean("CakeArmed") && owner != null && tag.contains("CakeAnchor", 99) && ResourceLocation.tryParse(dimension) != null; consumed = tag.getBoolean("CakeConsumed");
         noPhysics = true; setNoGravity(true);
     }

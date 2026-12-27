@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "a"
+  ],
+  "key": {
+    "a": {
+      "item": "thermal_shock_reforged:ceruleum"
+    }
+  },
+  "result": {
+    "count": 1,
+    "item": "minecraft:light_blue_dye"
+  }
+}

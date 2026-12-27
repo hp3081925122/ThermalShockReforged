@@ -5,14 +5,13 @@ import com.hp.thermalshockreforged.content.fluids.FluidContent;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.client.model.DynamicFluidContainerModel;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraftforge.client.model.DynamicFluidContainerModel;
 
 public final class FluidClient {
     private FluidClient() { }
-    public static void extensions(RegisterClientExtensionsEvent event) {
+    public static void extensions(com.hp.thermalshockreforged.client.ClientBindings event) {
         event.registerFluidType(new Textures("springel", "springel32"), FluidContent.SPRINGELATIN_TYPE.get());
         event.registerFluidType(new Textures("bloodrubicon", "bloodrubicon"), FluidContent.BLOOD_TYPE.get());
     }
@@ -26,7 +25,7 @@ public final class FluidClient {
         ItemBlockRenderTypes.setRenderLayer(FluidContent.FLOWING_BLOOD.get(), RenderType.translucent());
     }
     private record Textures(String still, String flowing) implements IClientFluidTypeExtensions {
-        @Override public ResourceLocation getStillTexture() { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "block/" + still); }
-        @Override public ResourceLocation getFlowingTexture() { return ResourceLocation.fromNamespaceAndPath(ThermalShockReforged.MOD_ID, "block/" + flowing); }
+        @Override public ResourceLocation getStillTexture() { return new ResourceLocation(ThermalShockReforged.MOD_ID, "block/" + still); }
+        @Override public ResourceLocation getFlowingTexture() { return new ResourceLocation(ThermalShockReforged.MOD_ID, "block/" + flowing); }
     }
 }
